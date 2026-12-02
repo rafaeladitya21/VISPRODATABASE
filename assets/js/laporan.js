@@ -631,10 +631,13 @@
   function btItems() { return (S.data && S.data.biaya_tetap) || []; }
 
   function BiayaTetap() {
+    // Total dihitung untuk BULAN DEPAN: biaya yang mulai bulan depan ikut dijumlah
     var items = btItems(), ini = ymNow(), total = 0, nJalan = 0, nanti = 0;
-    items.forEach(function (b) { if (b.mulai <= ini) { total += b.nominal; nJalan++; } else nanti += b.nominal; });
+    var nd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    var depan = nd.getFullYear() + '-' + String(nd.getMonth() + 1).padStart(2, '0');
+    items.forEach(function (b) { if (b.mulai <= depan) { total += b.nominal; nJalan++; } else nanti += b.nominal; });
     $('#lk-bt-sub').textContent = items.length
-      ? 'Total ' + rp(total) + ' per bulan · otomatis tercatat sebagai pengeluaran'
+      ? 'Total ' + rp(total) + ' per bulan mulai ' + ymLabel(depan) + ' · otomatis tercatat sebagai pengeluaran'
       : 'Otomatis tercatat sebagai pengeluaran setiap bulan';
     $('#lk-bt-list').innerHTML = items.length ? items.map(function (b) {
       var info = [b.kategori, 'tiap tgl ' + b.tanggal,
@@ -647,9 +650,9 @@
         '<div class="lk-bt-item__main"><strong>' + esc(b.nama) + '</strong><small>' + esc(info.join(' · ')) + '</small></div>' +
         '<strong class="lk-bt-item__amt num">' + esc(rp(b.nominal)) + '<small> / bulan</small></strong>' + acts + '</li>';
     }).join('') +
-      // Baris total: biaya yang sudah berjalan bulan ini (yang baru mulai nanti disebut terpisah)
+      // Baris total: biaya yang berjalan mulai bulan depan (yang mulai lebih lama lagi disebut terpisah)
       '<li class="lk-bt-item lk-bt-total">' +
-        '<div class="lk-bt-item__main"><strong>Total per bulan</strong><small class="num">' + nJalan + ' biaya berjalan' +
+        '<div class="lk-bt-item__main"><strong>Total per bulan mulai ' + esc(ymLabel(depan)) + '</strong><small class="num">' + nJalan + ' biaya' +
           (nanti ? ' · + ' + esc(rp(nanti)) + ' belum berjalan (mulai nanti)' : '') + '</small></div>' +
         '<strong class="lk-bt-item__amt num">' + esc(rp(total)) + '<small> / bulan</small></strong>' +
         '<span class="lk-bt-total__pad" aria-hidden="true"></span></li>'
