@@ -1,7 +1,7 @@
 <?php
 /**
  * API form pendaftaran karyawan — PUBLIK (tanpa login), dijaga kode link (lihat includes/daftar.php).
- *   POST {k, name, whatsapp, email, alamat, role_kerja, tipe (inhouse|freelance|intern), bank, no_rekening, atas_nama, foto?, password, password2, situs}
+ *   POST {k, name, whatsapp, darurat_wa, darurat_nama, email, alamat, role_kerja, tipe (inhouse|freelance|intern), bank, no_rekening, atas_nama, foto?, password, password2, situs}
  *        foto = data URL opsional, sudah diperkecil di browser (≤ 80 KB) → foto profil akun (user_foto)
  *        → email / nama sudah ada (akun karyawan) : akun itu DIPERBARUI (WA, alamat, role, rekening; jabatan diatur Admin) — job, slip,
  *          riwayat tetap; nama, email login, kata sandi, tipe, gaji & status aktif tidak diubah.
@@ -31,6 +31,8 @@ try {
     $email = mb_strtolower(trim((string)($in['email'] ?? '')));
     $wa = trim((string)($in['whatsapp'] ?? ''));
     $alamat = trim(preg_replace('/\s+/u', ' ', (string)($in['alamat'] ?? '')));
+    $darWa = trim((string)($in['darurat_wa'] ?? ''));
+    $darNama = trim(preg_replace('/\s+/u', ' ', (string)($in['darurat_nama'] ?? '')));
     $role = trim(preg_replace('/\s+/u', ' ', (string)($in['role_kerja'] ?? '')));
     $tipe = (string)($in['tipe'] ?? '');
     $pass = (string)($in['password'] ?? '');
@@ -39,6 +41,11 @@ try {
     if (!preg_match('/^\+?[0-9 ()-]{8,20}$/', $wa) || strlen(preg_replace('/\D+/', '', $wa)) < 8) {
         json_error('Nomor telepon / WhatsApp tidak valid (8–20 digit).', 422);
     }
+    if (!preg_match('/^\+?[0-9 ()-]{8,20}$/', $darWa) || strlen(preg_replace('/\D+/', '', $darWa)) < 8) {
+        json_error('Nomor darurat tidak valid (8–20 digit).', 422);
+    }
+    if (preg_replace('/\D+/', '', $darWa) === preg_replace('/\D+/', '', $wa)) json_error('Nomor darurat harus nomor keluarga / kerabat, bukan nomor kamu sendiri.', 422);
+    if ($darNama === '' || mb_strlen($darNama) > 100) json_error('Isi nama & hubungan kontak darurat (maks. 100 karakter).', 422);
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) json_error('Alamat Gmail tidak valid.', 422);
     if (mb_strlen($alamat) < 10) json_error('Isi alamat rumah lengkap.', 422);
     if (mb_strlen($alamat) > 300) json_error('Alamat maksimal 300 karakter.', 422);
@@ -77,7 +84,7 @@ try {
 
     // Akun yang sudah ada → DIPERBARUI (tidak dibuat dobel, tidak ada yang dihapus):
     //   1) email sama, atau 2) nama sama persis (huruf besar/kecil & spasi diabaikan) dengan tepat SATU akun karyawan.
-    $cols = 'id, name, email, role, tipe, jabatan, whatsapp, alamat, role_kerja, bank, no_rekening, atas_nama, sekolah, kelas, magang_mulai, magang_selesai';
+    $cols = 'id, name, email, role, tipe, jabatan, whatsapp, darurat_wa, darurat_nama, alamat, role_kerja, bank, no_rekening, atas_nama, sekolah, kelas, magang_mulai, magang_selesai';
     $st = db()->prepare("SELECT $cols FROM users WHERE email = ?");
     $st->execute([$email]);
     $lama = $st->fetch() ?: null;
@@ -96,15 +103,15 @@ try {
         $id = (int)$lama['id'];
         // Rekening kosong (mis. intern) tidak menghapus rekening lama
         $adaRek = $noRek !== null;
-        db()->prepare('UPDATE users SET whatsapp = ?, alamat = ?, role_kerja = ?, bank = COALESCE(?, bank), no_rekening = COALESCE(?, no_rekening),
+        db()->prepare('UPDATE users SET whatsapp = ?, darurat_wa = ?, darurat_nama = ?, alamat = ?, role_kerja = ?, bank = COALESCE(?, bank), no_rekening = COALESCE(?, no_rekening),
                                          atas_nama = COALESCE(?, atas_nama), form_update_at = LOCALTIMESTAMP(0) WHERE id = ?')
-            ->execute([$wa, $alamat, $role, $bank, $noRek, $adaRek ? ($atas ?? $lama['name']) : null, $id]);
+            ->execute([$wa, $darWa, $darNama, $alamat, $role, $bank, $noRek, $adaRek ? ($atas ?? $lama['name']) : null, $id]);
         // Akun intern: sekolah, kelas & periode magang ikut diperbarui (guru pendamping tidak diubah)
         if ($magang && $lama['tipe'] === 'intern') {
             db()->prepare('UPDATE users SET sekolah = ?, kelas = ?, magang_mulai = ?, magang_selesai = ? WHERE id = ?')
                 ->execute([$magang['sekolah'], $magang['kelas'], $magang['mulai'], $magang['selesai'], $id]);
         }
-        $kunci = ['whatsapp', 'alamat', 'role_kerja', 'bank', 'no_rekening', 'atas_nama', 'sekolah', 'kelas', 'magang_mulai', 'magang_selesai'];
+        $kunci = ['whatsapp', 'darurat_wa', 'darurat_nama', 'alamat', 'role_kerja', 'bank', 'no_rekening', 'atas_nama', 'sekolah', 'kelas', 'magang_mulai', 'magang_selesai'];
         log_activity($id, 'daftar_update', 'users', $id, [
             'ip' => $ip,
             'sebelum' => array_intersect_key($lama, array_flip($kunci)),
@@ -117,11 +124,11 @@ try {
 
     try {
         $st = db()->prepare("INSERT INTO users (name, email, password_hash, must_change_password, role, jabatan, tipe, gaji_pokok, aktif,
-                                                whatsapp, alamat, role_kerja, bank, no_rekening, atas_nama, daftar_at, daftar_ip,
+                                                whatsapp, darurat_wa, darurat_nama, alamat, role_kerja, bank, no_rekening, atas_nama, daftar_at, daftar_ip,
                                                 sekolah, kelas, magang_mulai, magang_selesai, jam_masuk, jam_pulang, guru_id)
-                             VALUES (?, ?, ?, 0, 'karyawan', ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, LOCALTIMESTAMP(0), ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
+                             VALUES (?, ?, ?, 0, 'karyawan', ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, LOCALTIMESTAMP(0), ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
         $st->execute([$name, $email, password_hash($pass, PASSWORD_DEFAULT), null, $tipe,
-                      $wa, $alamat, $role, $bank, $noRek, $noRek !== null ? ($atas ?? $name) : null, $ip,
+                      $wa, $darWa, $darNama, $alamat, $role, $bank, $noRek, $noRek !== null ? ($atas ?? $name) : null, $ip,
                       $magang['sekolah'] ?? null, $magang['kelas'] ?? null, $magang['mulai'] ?? null, $magang['selesai'] ?? null,
                       $magang ? '08:00' : null, $magang ? '16:00' : null, $magang ? guru_by_sekolah($magang['sekolah']) : null]);
     } catch (PDOException $e) {

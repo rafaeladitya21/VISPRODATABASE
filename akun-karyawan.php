@@ -115,6 +115,16 @@ layout_start('Akun Karyawan', 'akun-karyawan');
         <input class="input" id="st-wa" name="whatsapp" type="tel" maxlength="20" placeholder="0812xxxxxxx">
         <p class="field__hint">Untuk pesan otomatis, mis. info jadwal job ke crew dari halaman Transaksi.</p>
       </div>
+      <div class="mform__grid2">
+        <div class="field">
+          <label class="field__label" for="st-darurat">Nomor darurat</label>
+          <input class="input" id="st-darurat" name="darurat_wa" type="tel" maxlength="20" placeholder="0812xxxxxxx">
+        </div>
+        <div class="field">
+          <label class="field__label" for="st-darurat-nama">Nama &amp; hubungan</label>
+          <input class="input" id="st-darurat-nama" name="darurat_nama" maxlength="100" placeholder="mis. Ibu – Siti">
+        </div>
+      </div>
       <div class="field">
         <label class="field__label" for="st-alamat">Alamat rumah</label>
         <textarea class="input" id="st-alamat" name="alamat" rows="2" maxlength="300" placeholder="Jalan, RT/RW, kelurahan, kecamatan, kota"></textarea>
@@ -304,7 +314,7 @@ layout_start('Akun Karyawan', 'akun-karyawan');
     <header class="mform__head">
       <div class="mform__heading">
         <h2 class="mform__title" id="dl-title">Form Pendaftaran Karyawan</h2>
-        <p class="mform__sub">Bagikan link ini ke karyawan. Karyawan baru masuk sebagai <strong>Pendaftar baru</strong> (belum bisa login sampai Anda aktifkan). Karyawan yang sudah punya akun (Gmail atau nama sama) cukup diperbarui datanya: WA, alamat, role, rekening. Job, slip, kata sandi, dan status akunnya tetap.</p>
+        <p class="mform__sub">Bagikan link ini ke karyawan. Karyawan baru masuk sebagai <strong>Pendaftar baru</strong> (belum bisa login sampai Anda aktifkan). Karyawan yang sudah punya akun (Gmail atau nama sama) cukup diperbarui datanya: WA, nomor darurat, alamat, role, rekening. Job, slip, kata sandi, dan status akunnya tetap.</p>
       </div>
       <button class="mform__close" type="button" data-close aria-label="Tutup">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -318,7 +328,7 @@ layout_start('Akun Karyawan', 'akun-karyawan');
           <input class="input" id="dl-link" readonly>
           <button type="button" class="btn btn--primary" id="dl-copy">Salin</button>
         </div>
-        <p class="field__hint">Isi form: nama lengkap, No. telepon/WhatsApp, Gmail, alamat rumah, role, In-house/Freelance, rekening, dan kata sandi.</p>
+        <p class="field__hint">Isi form: nama lengkap, No. telepon/WhatsApp, nomor darurat, Gmail, alamat rumah, role, In-house/Freelance, rekening, dan kata sandi.</p>
       </div>
       <div class="dl-actions">
         <button type="button" class="btn btn--primary" id="dl-buka">Buka form</button>

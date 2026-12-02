@@ -401,6 +401,8 @@
     f.jabatan.value = k ? (k.jabatan || '') : '';
     f.role_kerja.value = k && k.role_kerja ? k.role_kerja : '';
     f.alamat.value = k && k.alamat ? k.alamat : '';
+    f.darurat_wa.value = k && k.darurat_wa ? k.darurat_wa : '';
+    f.darurat_nama.value = k && k.darurat_nama ? k.darurat_nama : '';
     f.bank.value = k && k.bank ? k.bank : '';
     f.no_rekening.value = k && k.no_rekening ? k.no_rekening : '';
     f.atas_nama.value = k && k.atas_nama ? k.atas_nama : '';
@@ -642,6 +644,7 @@
       gaji_pokok: gp, password: f.password.value, aktif: f.aktif.checked, whatsapp: f.whatsapp.value,
       tarif_khusus: tipe === 'freelance' ? collectKhusus() : {},
       alamat: f.alamat.value,
+      darurat_wa: f.darurat_wa.value, darurat_nama: f.darurat_nama.value,
       role_kerja: tipe === 'intern' || tipe === 'guru' ? '' : f.role_kerja.value,
       bank: tipe === 'intern' || tipe === 'guru' ? '' : f.bank.value,
       no_rekening: tipe === 'intern' || tipe === 'guru' ? '' : f.no_rekening.value,

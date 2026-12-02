@@ -39,7 +39,7 @@ function staff_list(): array
 {
     $rows = db()->query("SELECT u.id, u.name, u.email, u.jabatan, u.tipe, u.gaji_pokok, u.aktif, u.foto,
             u.divisi, u.magang_mulai, u.magang_selesai, u.jam_masuk, u.jam_pulang, u.mentor_id, m.name AS mentor_name,
-            u.alamat, u.role_kerja, u.bank, u.no_rekening, u.atas_nama, u.daftar_at, u.form_update_at,
+            u.alamat, u.darurat_wa, u.darurat_nama, u.role_kerja, u.bank, u.no_rekening, u.atas_nama, u.daftar_at, u.form_update_at,
             u.whatsapp, u.sekolah, u.panggilan, u.kelas, u.kota_sekolah, u.logo_sekolah, u.guru_id, g.name AS guru_name, g.whatsapp AS guru_wa,
             (SELECT COUNT(*) FROM users x WHERE x.tipe = 'intern' AND x.aktif = 1
                AND (x.guru_id = u.id OR x.id IN (SELECT gs.intern_id FROM guru_siswa gs WHERE gs.guru_id = u.id))) AS siswa,
@@ -63,7 +63,7 @@ function staff_list(): array
         'tipe' => $r['tipe'], 'gaji_pokok' => (int)$r['gaji_pokok'], 'aktif' => (bool)$r['aktif'], 'foto' => $r['foto'],
         'jobs' => (int)$r['jobs'], 'pending' => (int)$r['pending'],
         'riwayat' => staff_riwayat_teks($r),   // '' = boleh dihapus permanen
-        'alamat' => $r['alamat'], 'role_kerja' => $r['role_kerja'], 'bank' => $r['bank'], 'no_rekening' => $r['no_rekening'], 'atas_nama' => $r['atas_nama'],
+        'alamat' => $r['alamat'], 'darurat_wa' => $r['darurat_wa'], 'darurat_nama' => $r['darurat_nama'], 'role_kerja' => $r['role_kerja'], 'bank' => $r['bank'], 'no_rekening' => $r['no_rekening'], 'atas_nama' => $r['atas_nama'],
         'form_update_at' => $r['form_update_at'],   // terakhir diperbarui sendiri lewat form pendaftaran
         'daftar_at' => $r['daftar_at'], 'pendaftar' => $r['daftar_at'] !== null && !(int)$r['aktif'],   // dari form, belum diaktifkan
         'tarif_khusus' => (object)($khusus[(int)$r['id']] ?? []),   // {tarif_output_id: {fee, tampil}}
@@ -163,6 +163,12 @@ function staff_input(array $in, bool $create): array
     if (mb_strlen($roleKerja) > 60) json_error('Role maksimal 60 karakter.', 422);
     $alamat = trim(preg_replace('/\s+/u', ' ', (string)($in['alamat'] ?? '')));
     if (mb_strlen($alamat) > 300) json_error('Alamat maksimal 300 karakter.', 422);
+    $darWa = trim((string)($in['darurat_wa'] ?? ''));
+    if ($darWa !== '' && (!preg_match('/^\+?[0-9 ()-]{8,20}$/', $darWa) || strlen(preg_replace('/\D+/', '', $darWa)) < 8)) {
+        json_error('Nomor darurat tidak valid (8–20 digit).', 422);
+    }
+    $darNama = trim(preg_replace('/\s+/u', ' ', (string)($in['darurat_nama'] ?? '')));
+    if (mb_strlen($darNama) > 100) json_error('Nama kontak darurat maksimal 100 karakter.', 422);
     $rek = daftar_rekening_input($in, false);
     if (is_string($rek)) json_error($rek, 422);
     if (($create || $password !== '') && strlen($password) < 8) json_error('Kata sandi minimal 8 karakter.', 422);
@@ -248,6 +254,7 @@ function staff_input(array $in, bool $create): array
         'role_kerja' => $tipe === 'guru' || $roleKerja === '' ? null : $roleKerja,
         'bank' => $rek[0], 'no_rekening' => $rek[1], 'atas_nama' => $rek[2],
         'alamat' => $alamat === '' ? null : $alamat,
+        'darurat_wa' => $darWa === '' ? null : $darWa, 'darurat_nama' => $darNama === '' ? null : $darNama,
     ] + $intern + $guru;
 }
 
@@ -323,12 +330,12 @@ try {
             $st = db()->prepare("INSERT INTO users (name, email, password_hash, must_change_password, role, jabatan, tipe, gaji_pokok, aktif,
                                                     divisi, magang_mulai, magang_selesai, jam_masuk, jam_pulang, mentor_id,
                                                     guru_id, kelas, whatsapp, sekolah, panggilan, kota_sekolah,
-                                                    role_kerja, bank, no_rekening, atas_nama, alamat)
-                                 VALUES (?, ?, ?, 0, 'karyawan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
+                                                    role_kerja, bank, no_rekening, atas_nama, alamat, darurat_wa, darurat_nama)
+                                 VALUES (?, ?, ?, 0, 'karyawan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
             $st->execute([$d['name'], $d['email'], password_hash($d['password'], PASSWORD_DEFAULT), $d['jabatan'], $d['tipe'], $d['gaji_pokok'], $d['aktif'],
                            $d['divisi'], $d['mulai'], $d['selesai'], $d['jam_masuk'], $d['jam_pulang'], $d['mentor_id'],
                            $d['guru_id'], $d['kelas'], $d['whatsapp'], $d['sekolah'], $d['panggilan'], $d['kota_sekolah'],
-                           $d['role_kerja'], $d['bank'], $d['no_rekening'], $d['atas_nama'], $d['alamat']]);
+                           $d['role_kerja'], $d['bank'], $d['no_rekening'], $d['atas_nama'], $d['alamat'], $d['darurat_wa'], $d['darurat_nama']]);
         } catch (PDOException $e) {
             if (is_unique_violation($e)) json_error('Email sudah dipakai akun lain.', 409);
             throw $e;
@@ -357,11 +364,11 @@ try {
             db()->prepare('UPDATE users SET name = ?, email = ?, jabatan = ?, tipe = ?, gaji_pokok = ?, aktif = ?,
                              divisi = ?, magang_mulai = ?, magang_selesai = ?, jam_masuk = ?, jam_pulang = ?, mentor_id = ?,
                              guru_id = ?, kelas = ?, whatsapp = ?, sekolah = ?, panggilan = ?, kota_sekolah = ?,
-                             role_kerja = ?, bank = ?, no_rekening = ?, atas_nama = ?, alamat = ? WHERE id = ?')
+                             role_kerja = ?, bank = ?, no_rekening = ?, atas_nama = ?, alamat = ?, darurat_wa = ?, darurat_nama = ? WHERE id = ?')
                 ->execute([$d['name'], $d['email'], $d['jabatan'], $d['tipe'], $d['gaji_pokok'], $d['aktif'],
                            $d['divisi'], $d['mulai'], $d['selesai'], $d['jam_masuk'], $d['jam_pulang'], $d['mentor_id'],
                            $d['guru_id'], $d['kelas'], $d['whatsapp'], $d['sekolah'], $d['panggilan'], $d['kota_sekolah'],
-                           $d['role_kerja'], $d['bank'], $d['no_rekening'], $d['atas_nama'], $d['alamat'], $id]);
+                           $d['role_kerja'], $d['bank'], $d['no_rekening'], $d['atas_nama'], $d['alamat'], $d['darurat_wa'], $d['darurat_nama'], $id]);
             // Bukan guru lagi → lepaskan siswa yang tadinya dibimbing
             if ($d['tipe'] !== 'guru') {
                 db()->prepare('UPDATE users SET guru_id = NULL WHERE guru_id = ?')->execute([$id]);

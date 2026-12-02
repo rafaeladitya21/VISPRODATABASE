@@ -1235,6 +1235,13 @@ const MH_MIGRATIONS = [
         );
         ALTER TABLE kas_buku ENABLE ROW LEVEL SECURITY;
         SQL,
+
+    // 52 — Kontak darurat karyawan (form Pendaftaran Karyawan & Akun Karyawan): nomor + nama/hubungan (mis. "Ibu – Siti")
+    52 => <<<'SQL'
+        ALTER TABLE users
+          ADD COLUMN darurat_wa   VARCHAR(20)  NULL,
+          ADD COLUMN darurat_nama VARCHAR(100) NULL;
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */

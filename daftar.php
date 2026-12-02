@@ -79,6 +79,15 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
             <input class="input input--lg" id="d-wa" name="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required placeholder="0812xxxxxxxx">
           </div>
           <div class="field">
+            <label class="field__label" for="d-darurat">Nomor darurat</label>
+            <input class="input input--lg" id="d-darurat" name="darurat_wa" type="tel" inputmode="tel" maxlength="20" autocomplete="off" required placeholder="0812xxxxxxxx">
+            <p class="field__hint">Keluarga / kerabat yang bisa dihubungi kalau terjadi sesuatu saat kerja. Bukan nomor kamu sendiri.</p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="d-darurat-nama">Nama &amp; hubungan kontak darurat</label>
+            <input class="input input--lg" id="d-darurat-nama" name="darurat_nama" maxlength="100" autocapitalize="words" required placeholder="mis. Ibu – Siti Aminah">
+          </div>
+          <div class="field">
             <label class="field__label" for="d-email">Gmail</label>
             <input class="input input--lg" id="d-email" name="email" type="email" inputmode="email" maxlength="190" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" required placeholder="nama@gmail.com">
             <p class="field__hint">Dipakai untuk masuk ke Management Hub.</p>
@@ -243,7 +252,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     });
 
     /* ---------- Draf otomatis: isian tidak hilang bila HP me-reload halaman (tanpa kata sandi) ---------- */
-    var DRAFT_KEY = 'mh-daftar-draft', DRAFT_FIELDS = ['name', 'whatsapp', 'email', 'alamat', 'role_kerja', 'bank', 'no_rekening', 'atas_nama',
+    var DRAFT_KEY = 'mh-daftar-draft', DRAFT_FIELDS = ['name', 'whatsapp', 'darurat_wa', 'darurat_nama', 'email', 'alamat', 'role_kerja', 'bank', 'no_rekening', 'atas_nama',
                                                        'sekolah', 'kelas', 'magang_mulai', 'magang_selesai'];
     function store() { try { return window.localStorage; } catch (e) { return null; } }
     function saveDraft() {
@@ -341,7 +350,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
 
     /* ---------- Kirim ---------- */
     // Pesan server → isian yang dimaksud
-    var FIELD_BY_MSG = [[/email|gmail/i, 'email'], [/telepon|whatsapp/i, 'whatsapp'], [/alamat/i, 'alamat'], [/rekening/i, 'no_rekening'], [/sekolah/i, 'sekolah'], [/kelas/i, 'kelas'],
+    var FIELD_BY_MSG = [[/email|gmail/i, 'email'], [/darurat/i, 'darurat_wa'], [/telepon|whatsapp/i, 'whatsapp'], [/alamat/i, 'alamat'], [/rekening/i, 'no_rekening'], [/sekolah/i, 'sekolah'], [/kelas/i, 'kelas'],
                         [/selesai magang/i, 'magang_selesai'], [/mulai magang/i, 'magang_mulai'],
                         [/bank/i, 'bank'], [/role/i, 'role_kerja'], [/sandi/i, 'password'], [/nama lengkap/i, 'name'], [/foto/i, 'foto']];
     function fieldFor(msg) {
@@ -361,6 +370,9 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       var v = function (n) { return String(f[n].value || '').trim(); };
       if (!v('name')) return fail('Isi nama lengkap.', f.name);
       if (v('whatsapp').replace(/\D/g, '').length < 8) return fail('Isi nomor telepon / WhatsApp yang benar (min. 8 angka).', f.whatsapp);
+      if (v('darurat_wa').replace(/\D/g, '').length < 8) return fail('Isi nomor darurat yang benar (min. 8 angka).', f.darurat_wa);
+      if (v('darurat_wa').replace(/\D/g, '') === v('whatsapp').replace(/\D/g, '')) return fail('Nomor darurat harus nomor keluarga / kerabat, bukan nomor kamu sendiri.', f.darurat_wa);
+      if (!v('darurat_nama')) return fail('Isi nama & hubungan kontak darurat (mis. Ibu – Siti).', f.darurat_nama);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return fail('Isi alamat Gmail yang benar.', f.email);
       if (v('alamat').length < 10) return fail('Isi alamat rumah lengkap.', f.alamat);
       var tipe = tipeNow(), intern = tipe === 'intern';
@@ -383,7 +395,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       if (f.password.value.length < 8) return fail('Kata sandi minimal 8 karakter.', f.password);
       if (f.password.value !== f.password2.value) return fail('Ulangi kata sandi tidak sama.', f.password2);
       var data = { k: form.dataset.k, tipe: tipe, foto: foto };
-      ['name', 'whatsapp', 'email', 'alamat', 'role_kerja', 'bank', 'atas_nama', 'password', 'password2', 'situs']
+      ['name', 'whatsapp', 'darurat_wa', 'darurat_nama', 'email', 'alamat', 'role_kerja', 'bank', 'atas_nama', 'password', 'password2', 'situs']
         .forEach(function (n) { data[n] = f[n].value; });
       if (intern) {
         data.bank = ''; data.atas_nama = '';   // intern tanpa rekening
