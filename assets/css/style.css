@@ -5895,3 +5895,8 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 
 /* Laporan: tombol Buku Kas | Tabungan dihapus → tombol Biaya Tetap rata kanan */
 .lp-switch { justify-content: flex-end; }
+
+/* Laporan: Runway Kas paling kiri, lalu Saldo / Masuk / Keluar */
+.lk-top { grid-template-columns: minmax(260px, 1.15fr) minmax(0, 3fr); }
+.lk-top > .lk-rw { order: -1; }
+@media (max-width: 1200px) { .lk-top { grid-template-columns: minmax(0, 1fr); } }
