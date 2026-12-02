@@ -6024,3 +6024,9 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 /* Transaksi mode kas: kotak Cari & tombol Transaksi Baru berujung bulat penuh (kapsul) */
 .tx-head-search .input, .main:has(#tk-modal) #tx-new { border-radius: 999px !important; corner-shape: round; }
 .main:has(#tk-modal) #tx-new { padding: 0 20px; }
+
+/* Transaksi mode kas: kolom Tanggal */
+.tx-kas .table th:first-child, .tx-kas__tgl { width: 140px; white-space: nowrap; color: var(--muted); }
+.tx-kas .table th:nth-child(2), .tx-kas .table td:nth-child(2) { width: auto; }
+.tx-kas .table th:nth-child(3), .tx-kas .table td:nth-child(3) { width: 200px; }
+.tx-kas .table th:nth-child(4), .tx-kas .table td:nth-child(4) { width: 170px; }

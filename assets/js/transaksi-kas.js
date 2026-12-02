@@ -16,12 +16,12 @@
       return (nama(r) + ' ' + (r.no_invoice || '') + ' ' + r.kategori).toLowerCase().indexOf(q) !== -1;
     }) : rows;
     if (!list.length) {
-      body.innerHTML = '<tr><td colspan="3" class="tx-kas__empty">' + (q ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada pemasukan atau pengeluaran.') + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="4" class="tx-kas__empty">' + (q ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada pemasukan atau pengeluaran.') + '</td></tr>';
       return;
     }
     body.innerHTML = list.map(function (r) {
       var masuk = r.jenis === 'masuk';
-      return '<tr><td>' + esc(nama(r)) + '</td>' +
+      return '<tr><td class="num tx-kas__tgl">' + esc(MH.date(r.tanggal)) + '</td><td>' + esc(nama(r)) + '</td>' +
         '<td class="r num">Rp ' + MH.num(r.nominal) + '</td>' +
         '<td><span class="tx-kas__type ' + (masuk ? 'is-in' : 'is-out') + '">' +
         '<i class="' + (masuk ? 'ri-arrow-left-down-line' : 'ri-arrow-right-up-line') + '" aria-hidden="true"></i>' +
@@ -35,7 +35,7 @@
       rows = (d.items || []).slice().reverse();   // API: terlama dulu → tampil terbaru dulu
       render();
     }, function (err) {
-      body.innerHTML = '<tr><td colspan="3" class="tx-kas__empty">Gagal memuat: ' + esc(err.message) + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="4" class="tx-kas__empty">Gagal memuat: ' + esc(err.message) + '</td></tr>';
     });
   }
 

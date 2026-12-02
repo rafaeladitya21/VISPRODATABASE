@@ -28,9 +28,9 @@ require_once __DIR__ . '/kas.php';
   <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>Nama</th><th class="r">Total</th><th>Type</th></tr>
+        <tr><th>Tanggal</th><th>Nama</th><th class="r">Total</th><th>Type</th></tr>
       </thead>
-      <tbody id="tx-kas-body"><tr><td colspan="3" class="tx-kas__empty">Memuat…</td></tr></tbody>
+      <tbody id="tx-kas-body"><tr><td colspan="4" class="tx-kas__empty">Memuat…</td></tr></tbody>
     </table>
   </div>
 </section>
