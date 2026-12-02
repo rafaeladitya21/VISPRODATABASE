@@ -497,9 +497,8 @@ function init() {
       tag.setAttribute('role', 'button');
       tag.setAttribute('aria-label', c.label + ' · ' + c.tipe + (c.crew ? ' · ' + c.crew : ''));
       tag.style.setProperty('--c', col);
-      const num = String(c.label).replace(/^CAM\s*/i, '').slice(0, 3) || String(i + 1);
-      tag.innerHTML = '<b></b><span></span>' + (c.crew ? '<em></em>' : '');
-      tag.querySelector('b').textContent = num;
+      // Kartu 2 baris: label kamera (tebal) di atas, nama operator (kecil) di bawah; garis kiri = warna tipe kamera
+      tag.innerHTML = '<span></span>' + (c.crew ? '<em></em>' : '');
       tag.querySelector('span').textContent = c.label;
       if (c.crew) tag.querySelector('em').textContent = c.crew;
       labels.appendChild(tag);
