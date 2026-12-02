@@ -71,6 +71,17 @@ function kas_buku_aktif(): int
     return 1 + (int)db()->query('SELECT COUNT(*) FROM kas_buku')->fetchColumn();
 }
 
+/**
+ * Filter SQL "transaksi milik buku aktif" untuk angka keuangan Dashboard (Revenue, Operasional, Net Profit, Piutang,
+ * grafik per bulan): hanya transaksi yang dibuat sesudah tutup buku terakhir. Belum pernah tutup buku → 'TRUE'.
+ * $col = kolom created_at transaksi, mis. 't.created_at'.
+ */
+function kas_buku_tx_sql(string $col = 'created_at'): string
+{
+    $m = db()->query('SELECT MAX(mulai_at)::text FROM kas_buku')->fetchColumn();
+    return $m ? $col . ' >= ' . db()->quote((string)$m) . '::timestamp' : 'TRUE';
+}
+
 /** Daftar buku: [{versi, label 'v.01', mulai (null untuk v.01), aktif}] — terbaru dulu */
 function kas_buku_list(): array
 {

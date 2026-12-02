@@ -2,7 +2,8 @@
 /**
  * GET api/summary.php?year=2026
  * KPI, komposisi operasional, revenue & laba per bulan, jumlah data, transaksi terbaru.
- * Transaksi berstatus "Batal" tidak dihitung.
+ * Transaksi berstatus "Batal" tidak dihitung. Angka keuangan hanya dari buku kas aktif (transaksi sesudah tutup buku,
+ * lihat kas_buku_tx_sql) — sesudah tutup buku Dashboard mulai lagi dari Rp 0.
  * Bulan dikelompokkan berdasarkan tanggal event; bila tanggal event kosong, dipakai tanggal dibuat.
  */
 declare(strict_types=1);
@@ -22,6 +23,8 @@ const EVENT_DATE_SQL = 'COALESCE(event_date, created_at::date)';
 
 try {
     $pdo = db();
+    $BK = kas_buku_tx_sql('created_at');     // buku aktif
+    $BKt = kas_buku_tx_sql('t.created_at');
 
     // KPI keseluruhan
     $k = $pdo->query("SELECT
@@ -33,13 +36,13 @@ try {
             COALESCE(SUM(total_transport), 0)   AS transport,
             COALESCE(SUM(total_crew), 0)        AS crew,
             COALESCE(SUM(total_equipment), 0)   AS equipment
-        FROM transactions WHERE status <> 'Batal'")->fetch();
+        FROM transactions WHERE status <> 'Batal' AND $BK")->fetch();
     $kpi = array_map('intval', $k);
 
     // Per bulan pada tahun terpilih
     $st = $pdo->prepare("SELECT EXTRACT(MONTH FROM " . EVENT_DATE_SQL . ")::int AS m, COUNT(*) AS n,
             SUM(revenue) AS revenue, SUM(total_operational) AS operational, SUM(net_profit) AS profit
-        FROM transactions WHERE status <> 'Batal' AND EXTRACT(YEAR FROM " . EVENT_DATE_SQL . ")::int = ?::int
+        FROM transactions WHERE status <> 'Batal' AND $BK AND EXTRACT(YEAR FROM " . EVENT_DATE_SQL . ")::int = ?::int
         GROUP BY m");
     $st->execute([$year]);
     $months = [];
@@ -52,7 +55,7 @@ try {
     }
 
     // Tahun yang punya data (+ tahun berjalan)
-    $years = $pdo->query("SELECT DISTINCT EXTRACT(YEAR FROM " . EVENT_DATE_SQL . ")::int FROM transactions WHERE status <> 'Batal'")->fetchAll(PDO::FETCH_COLUMN);
+    $years = $pdo->query("SELECT DISTINCT EXTRACT(YEAR FROM " . EVENT_DATE_SQL . ")::int FROM transactions WHERE status <> 'Batal' AND $BK")->fetchAll(PDO::FETCH_COLUMN);
     $years = array_map('intval', $years);
     $years[] = (int)date('Y');
     $years[] = $year;
@@ -63,7 +66,7 @@ try {
     $st = $pdo->prepare("SELECT t.id, t.invoice_no, t.event_name, t.status, COALESCE(t.event_date, t.created_at::date) AS tgl, c.name AS client,
             t.revenue, t.dp, t.total_operational, t.total_transport, t.total_crew, t.total_equipment
         FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id
-        WHERE t.status <> 'Batal' AND t.revenue > 0 AND EXTRACT(YEAR FROM COALESCE(t.event_date, t.created_at::date)) = ?
+        WHERE t.status <> 'Batal' AND $BKt AND t.revenue > 0 AND EXTRACT(YEAR FROM COALESCE(t.event_date, t.created_at::date)) = ?
         ORDER BY t.total_operational::numeric / t.revenue DESC, t.id");
     $st->execute([$year]);
     $opTx = array_map(fn($r) => [
@@ -86,7 +89,7 @@ try {
     $st = $pdo->prepare("SELECT EXTRACT(YEAR FROM " . EVENT_DATE_SQL . ")::int AS y, EXTRACT(MONTH FROM " . EVENT_DATE_SQL . ")::int AS m,
             (" . EVENT_DATE_SQL . " > current_date) AS proj,
             COUNT(*) AS n, SUM(revenue) AS revenue, SUM(total_operational) AS operational, SUM(net_profit) AS profit
-        FROM transactions WHERE status <> 'Batal' AND EXTRACT(YEAR FROM " . EVENT_DATE_SQL . ")::int IN (?::int, ?::int)
+        FROM transactions WHERE status <> 'Batal' AND $BK AND EXTRACT(YEAR FROM " . EVENT_DATE_SQL . ")::int IN (?::int, ?::int)
         GROUP BY y, m, proj");
     $st->execute($opYears);
     $opM = [];
