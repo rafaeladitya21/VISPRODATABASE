@@ -60,7 +60,7 @@
   var modal = document.getElementById('tk-modal');
   if (!modal) return;
   var form = document.getElementById('tk-form'), errBox = document.getElementById('tk-error'), saveBtn = document.getElementById('tk-save');
-  var KAT = (window.MH_DATA && MH_DATA.kas_kategori) || { masuk: [], keluar: [] }, jenis = 'masuk';
+  var jenis = 'masuk';
   MH.moneyInput(form.elements.nominal);
 
   // Customer (opsional): combobox dari api/customers.php; Vendor ikut terisi
@@ -91,7 +91,6 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on);
     });
-    form.elements.kategori.innerHTML = KAT[j].map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + '</option>'; }).join('');
   }
   function error(msg, input) {
     errBox.innerHTML = MH.errorHtml(msg);
@@ -122,7 +121,7 @@
     if (!f.tanggal.value) return error('Tanggal wajib diisi.', f.tanggal);
     saveBtn.disabled = true; saveBtn.classList.add('is-loading');
     MH.api('api/kas.php', { method: 'POST', timeout: 20000,
-      body: { jenis: jenis, keterangan: ket, nominal: nominal, tanggal: f.tanggal.value, kategori: f.kategori.value,
+      body: { jenis: jenis, keterangan: ket, nominal: nominal, tanggal: f.tanggal.value, kategori: 'Lain-lain',   // pilihan Kategori dihapus dari form → otomatis "Lain-lain"
               customer_id: cust ? cust.id : null } })
       .then(function () {
         MH.closeModal(modal);

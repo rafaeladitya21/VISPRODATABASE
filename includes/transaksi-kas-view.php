@@ -79,10 +79,6 @@ require_once __DIR__ . '/kas.php';
         <input class="input" id="tk-tanggal" name="tanggal" type="date" min="2000-01-01" max="2100-12-31">
       </div>
     </div>
-    <div class="field">
-      <label class="field__label" for="tk-kategori">Kategori</label>
-      <select class="input" id="tk-kategori" name="kategori"></select>
-    </div>
     <div id="tk-error" hidden></div>
     <div class="modal__actions">
       <button class="btn btn--secondary" type="button" data-close>Batal</button>
@@ -94,4 +90,4 @@ require_once __DIR__ . '/kas.php';
   </form>
 </dialog>
 <?php
-layout_end(['transaksi-kas.js'], ['kas_kategori' => KAS_KATEGORI]);
+layout_end(['transaksi-kas.js']);
