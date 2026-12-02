@@ -251,7 +251,6 @@
       tm += b.m; tk += b.k; tn += b.n; max = Math.max(max, b.m, b.k);
     });
     var rentang = { today: '7 hari terakhir', weekly: '8 minggu terakhir', yearly: '12 bulan terakhir' }[cmpMode];
-    $('#lk-tx-sum').textContent = rentang + ' · ' + MH.num(tn) + ' transaksi · masuk ' + ringkas(tm) + ' · keluar ' + ringkas(tk);
 
     // Skala: batas atas dibulatkan ke angka "rapi" → 4 garis bantu
     var step = function (v) { var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
