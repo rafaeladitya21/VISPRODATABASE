@@ -5980,3 +5980,11 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .lk-tx__lbl { position: absolute; left: 0; right: 0; bottom: -22px; text-align: center; font-size: 11px; color: var(--muted); white-space: nowrap; }
 .lk-tx__col.is-kini .lk-tx__lbl { color: var(--ink); font-weight: 500; }
 @media (max-width: 640px) { .lk-tx__chart { height: 280px; } .lk-tx__bars { padding: 0 8%; } .lk-tx__lbl { font-size: 10px; } }
+
+/* Transaksi (sementara): halaman awal hanya kotak Cari + tombol Transaksi Baru.
+   Judul, jumlah, dan daftar invoice disembunyikan; daftar muncul lagi begitu ada kata yang dicari. */
+.main:has(#tx-new) .page-head__title,
+.tx-finder .tx-finder__count,
+.tx-finder .tx-finder__toggle { display: none !important; }
+.tx-finder:has(#tx-search:placeholder-shown) #tx-results { display: none !important; }
+.main:has(#tx-new) .page-head { justify-content: flex-end; }
