@@ -194,7 +194,7 @@
       saldo: [saldoPada(t0), saldoPada(t1)], runway: [runwayPada(t0), runwayPada(t1)]
     };
   }
-  /** "▲ 12,5% 1 bulan" — goodUp: naik = baik (hijau); false untuk pengeluaran (naik = merah) */
+  /** "↗ 12,5% 1 bulan terakhir" (ikon Remix) — goodUp: naik = baik (hijau); false untuk pengeluaran (naik = merah) */
   function delta(pair, goodUp, label, fmt) {
     var cur = pair[0], prev = pair[1];
     if (!isFinite(cur) || !isFinite(prev)) return '';
@@ -202,14 +202,14 @@
     var vs = ' <span>' + esc(label) + ' terakhir</span>';
     var tip = ' title="' + esc(label + ' terakhir: ' + fmt(cur) + ' · ' + label + ' sebelumnya: ' + fmt(prev)) + '"';
     if (!prev) {
-      if (!cur) return '<p class="kpi__delta is-flat num"' + tip + '>– 0%' + vs + '</p>';
-      return '<p class="kpi__delta ' + ((cur > 0) === goodUp ? 'is-good' : 'is-bad') + ' num"' + tip + '>' + (cur > 0 ? '▲' : '▼') + ' baru' + vs + '</p>';
+      if (!cur) return '<p class="kpi__delta is-flat num"' + tip + '><i class="ri-subtract-line" aria-hidden="true"></i>0%' + vs + '</p>';
+      return '<p class="kpi__delta ' + ((cur > 0) === goodUp ? 'is-good' : 'is-bad') + ' num"' + tip + '>' + (cur > 0 ? '<i class="ri-arrow-right-up-line" aria-label="naik"></i>' : '<i class="ri-arrow-right-down-line" aria-label="turun"></i>') + 'baru' + vs + '</p>';
     }
     var pct = (cur - prev) / Math.abs(prev) * 100;
-    if (Math.abs(pct) < 0.05) return '<p class="kpi__delta is-flat num"' + tip + '>– 0%' + vs + '</p>';
+    if (Math.abs(pct) < 0.05) return '<p class="kpi__delta is-flat num"' + tip + '><i class="ri-subtract-line" aria-hidden="true"></i>0%' + vs + '</p>';
     var naik = pct > 0, cls = naik === goodUp ? 'is-good' : 'is-bad';
     var txt = Math.abs(pct).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
-    return '<p class="kpi__delta ' + cls + ' num"' + tip + '>' + (naik ? '▲ ' : '▼ ') + txt + vs + '</p>';
+    return '<p class="kpi__delta ' + cls + ' num"' + tip + '>' + (naik ? '<i class="ri-arrow-right-up-line" aria-label="naik"></i>' : '<i class="ri-arrow-right-down-line" aria-label="turun"></i>') + txt + vs + '</p>';
   }
   function setCmp(m) {
     cmpMode = m;

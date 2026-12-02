@@ -5948,3 +5948,8 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 /* Laporan: persentase selisih menempel di dasar tiap kartu atas */
 .lk-top > #lk-kpis > .kpi { display: flex; flex-direction: column; }
 .lk-top .kpi__delta { margin-top: auto; padding-top: 12px; }
+
+/* Laporan: ikon Remix naik/turun di sebelah persentase */
+.kpi__delta { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.kpi__delta > i { font-size: 16px; line-height: 1; }
+.kpi__delta > span { margin-left: 2px; }
