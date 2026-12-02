@@ -16,6 +16,7 @@
   var S = {
     tahun: now.getFullYear(), bulan: now.getMonth() + 1,   // bulan 0 = semua bulan
     data: null, rows: [],                                  // rows = item + saldo berjalan, urut terlama dulu
+    buku: 0,                                               // 0 = buku aktif (terbaru); lainnya = arsip v.0N
     filter: 'semua', q: '', flashId: null,
     seq: 0, busy: false
   };
@@ -35,7 +36,6 @@
   var minus = function (n) { return MINUS + ' ' + rp(n); };
   var signed = function (n) { return n < 0 ? minus(n) : rp(n); };
   var bulanOf = function (tgl) { return +String(tgl).slice(5, 7); };
-  var isAdj = function (r) { return r.sumber === 'penyesuaian'; };
   /** "2026-11-08 21:10:00" → "8 Nov 21.10" */
   function stamp(s) {
     var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
@@ -55,7 +55,7 @@
     opts = opts || {};
     var seq = ++S.seq;
     if (!opts.silent) skeleton();
-    return MH.api('api/kas.php?tahun=' + S.tahun, { timeout: 20000 }).then(function (d) {
+    return MH.api('api/kas.php?tahun=' + S.tahun + (S.buku ? '&buku=' + S.buku : ''), { timeout: 20000 }).then(function (d) {
       if (seq !== S.seq) return;
       S.data = d;
       var saldo = d.saldo_awal;
@@ -92,14 +92,12 @@
 
   /* ---------------- Ringkasan periode ---------------- */
   function hitung() {
-    var awal = S.data.saldo_awal, masuk = 0, keluar = 0, adj = 0, nAdj = 0, nMasuk = 0, nKeluar = 0, nManual = 0, nota = 0, rows = [];
+    var awal = S.data.saldo_awal, masuk = 0, keluar = 0, nMasuk = 0, nKeluar = 0, nManual = 0, nota = 0, rows = [];
     S.rows.forEach(function (r) {
       var b = bulanOf(r.tanggal);
       if (S.bulan && b < S.bulan) { awal += r.jenis === 'masuk' ? r.nominal : -r.nominal; return; }
       if (S.bulan && b !== S.bulan) return;
       rows.push(r);
-      // Penyesuaian saldo (patokan rekening): hanya menggeser saldo, bukan uang masuk/keluar
-      if (isAdj(r)) { adj += r.jenis === 'masuk' ? r.nominal : -r.nominal; nAdj++; return; }
       if (r.jenis === 'masuk') { masuk += r.nominal; nMasuk++; }
       else {
         keluar += r.nominal; nKeluar++;
@@ -107,7 +105,7 @@
       }
     });
     return { rows: rows, awal: awal, masuk: masuk, keluar: keluar, nMasuk: nMasuk, nKeluar: nKeluar, nManual: nManual,
-             nota: nota, adj: adj, nAdj: nAdj, saldo: awal + masuk - keluar + adj };
+             nota: nota, saldo: awal + masuk - keluar };
   }
 
   /* ---------------- Render ---------------- */
@@ -115,6 +113,7 @@
     $('#lk-content').hidden = false;
     $('#lk-content').setAttribute('aria-busy', 'false');
     periodeSelects();
+    bukuSelect();
     var R = hitung();
     KartuAngka(R);
     BannerNota(R);
@@ -161,10 +160,11 @@
       '<p class="kpi__value num">' + value + '</p>' + sub + '</article>';
   }
   function KartuAngka(R) {
+    var b = bukuIni();
     $('#lk-kpis').innerHTML =
-      kartu('Saldo Kas', esc(signed(R.saldo)), '<p class="kpi__sub">Saldo awal periode <span class="num">' + esc(signed(R.awal)) + '</span>' +
-        (R.nAdj ? ' · disesuaikan <span class="num">' + esc(R.adj < 0 ? minus(R.adj) : plus(R.adj)) + '</span>' : '') + '</p>' +
-        '<button class="lk-kpi-btn" type="button" data-patokan>Samakan dengan rekening</button>', 'kpi--dark') +
+      kartu('Saldo Kas', esc(signed(R.saldo)), '<p class="kpi__sub">Saldo awal periode <span class="num">' + esc(signed(R.awal)) + '</span></p>' +
+        '<p class="kpi__sub lk-buku-sub">Buku ' + esc(b.label) + (b.aktif ? ' · aktif' : ' · arsip') + (b.mulai ? ' · mulai ' + esc(MH.date(String(b.mulai).slice(0, 10))) : '') + '</p>' +
+        (b.aktif ? '<button class="lk-kpi-btn" type="button" data-tutup-buku>Tutup buku &amp; mulai dari Rp 0</button>' : ''), 'kpi--dark') +
       kartu('Uang Masuk', esc(plus(R.masuk)), '<p class="kpi__sub num">' + R.nMasuk + ' catatan</p>') +
       kartu('Uang Keluar', esc(minus(R.keluar)), '<p class="kpi__sub num">' + R.nKeluar + ' catatan</p>');
   }
@@ -223,7 +223,7 @@
   var bulanan = [];
   function GrafikBulanan() {
     bulanan = MH.BULAN.map(function () { return { masuk: 0, keluar: 0 }; });
-    S.rows.forEach(function (r) { if (!isAdj(r)) bulanan[bulanOf(r.tanggal) - 1][r.jenis] += r.nominal; });
+    S.rows.forEach(function (r) { bulanan[bulanOf(r.tanggal) - 1][r.jenis] += r.nominal; });
     var plot = $('#lk-plot');
     var W = Math.max(plot.clientWidth, 320), H = 240, L = 48, T = 10, B = 28, PH = H - T - B;
     var max = 0;
@@ -292,7 +292,7 @@
   function bars(el, rows, jenis, kosong) {
     var by = {}, total = 0;
     rows.forEach(function (r) {
-      if (r.jenis !== jenis || isAdj(r)) return;
+      if (r.jenis !== jenis) return;
       by[r.kategori] = (by[r.kategori] || 0) + r.nominal;
       total += r.nominal;
     });
@@ -319,7 +319,7 @@
     var mulai = Math.max(1, akhir - 2), nBulan = akhir - mulai + 1, keluar = 0;
     S.rows.forEach(function (r) {
       var b = bulanOf(r.tanggal);
-      if (r.jenis === 'keluar' && !isAdj(r) && b >= mulai && b <= akhir) keluar += r.nominal;
+      if (r.jenis === 'keluar' && b >= mulai && b <= akhir) keluar += r.nominal;
     });
     var burn = keluar / nBulan, AMAN = 6;
     var acuan = MH.BULAN_PENDEK[mulai - 1] + (nBulan > 1 ? '–' + MH.BULAN_PENDEK[akhir - 1] : '') + ' ' + S.tahun;
@@ -379,8 +379,8 @@
   }
   var FILTER = {
     semua: function () { return true; },
-    masuk: function (r) { return r.jenis === 'masuk' && !isAdj(r); },
-    keluar: function (r) { return r.jenis === 'keluar' && !isAdj(r); },
+    masuk: function (r) { return r.jenis === 'masuk'; },
+    keluar: function (r) { return r.jenis === 'keluar'; },
     tanpa: function (r) { return r.jenis === 'keluar' && r.sumber === 'manual' && !r.link_nota; }
   };
 
@@ -405,25 +405,7 @@
         '<span class="sr-only">Ubah lewat ' + where + '</span></span></td></tr>';
   }
 
-  /** Baris patokan saldo: saldo disamakan dengan rekening — transaksi sebelumnya tetap ada */
-  function barisPatokan(r) {
-    var meta = 'Patokan saldo · dibuat ' + esc(r.dicatat_nama || '—') + ' · ' + esc(stamp(r.dicatat_at));
-    var nilai = r.nominal ? (r.jenis === 'masuk' ? plus(r.nominal) : minus(r.nominal)) : rp(0);
-    return '<tr class="lk-auto lk-adj">' +
-      '<td class="nw num">' + esc(MH.date(r.tanggal)) + '</td>' +
-      '<td class="lk-ket"><strong>' + esc(r.keterangan) + '</strong>' +
-        '<span class="lk-tags"><span class="badge">Penyesuaian Saldo</span>' +
-        '<span class="badge badge--muted num">Saldo rekening ' + esc(signed(r.saldo)) + '</span></span>' +
-        '<small class="lk-meta">' + meta + ' · bukan uang masuk/keluar</small></td>' +
-      '<td class="r lk-adj__val" colspan="2">' + esc(nilai) + '</td>' +
-      '<td class="r lk-saldo">' + esc(signed(r.saldo)) + '</td>' +
-      '<td class="nw"></td>' +
-      '<td class="lk-aksi"><span class="lk-acts"><button class="btn-icon" type="button" data-pk-del="' + esc(String(r.id).slice(3)) + '"' +
-        ' aria-label="Batalkan patokan saldo" title="Batalkan patokan">' + MH.icon('trash') + '</button></span></td></tr>';
-  }
-
   function baris(r) {
-    if (isAdj(r)) return barisPatokan(r);
     if (r.sumber !== 'manual') return barisAuto(r);
     var meta = 'Dicatat ' + esc(r.dicatat_nama || '—') + ' · ' + esc(stamp(r.dicatat_at));
     if (r.diubah_at) meta += ' <span class="lk-edited">· diubah ' + esc(r.diubah_nama || '—') + ' · ' + esc(stamp(r.diubah_at)) + '</span>';
@@ -465,7 +447,7 @@
       return;
     }
     var masuk = 0, keluar = 0;
-    list.forEach(function (r) { if (isAdj(r)) return; if (r.jenis === 'masuk') masuk += r.nominal; else keluar += r.nominal; });
+    list.forEach(function (r) { if (r.jenis === 'masuk') masuk += r.nominal; else keluar += r.nominal; });
     $('#lk-body').innerHTML = list.map(baris).join('');
     $('#lk-foot').innerHTML = '<tr><td colspan="2">Total · <span class="num">' + list.length + '</span> catatan</td>' +
       '<td class="r">' + esc(plus(masuk)) + '</td><td class="r">' + esc(minus(keluar)) + '</td>' +
@@ -729,88 +711,51 @@
     toastTimer = setTimeout(function () { t.classList.remove('is-in'); }, 3500);
   }
 
-  /* ---------------- Patokan saldo: samakan saldo kas dengan rekening ----------------
-     Saldo di akhir tanggal X = saldo rekening; buku kas menambah baris penyesuaian, catatan lama tidak berubah. */
-  var pk = { dlg: $('#lk-pk'), form: $('#lk-pk-form') };
-  if (pk.form) MH.moneyInput($('#pk-saldo'));
-  function saldoSampai(tgl) {
-    // Saldo buku kas di akhir tanggal tgl (hanya dari data tahun yang dimuat)
-    var s = S.data ? S.data.saldo_awal : 0;
-    S.rows.forEach(function (r) { if (r.tanggal <= tgl && !(isAdj(r) && r.tanggal === tgl)) s = r.saldo; });   // patokan lama di tanggal ini akan diganti
-    return s;
+  /* ---------------- Buku kas (versi): tutup buku → buku baru mulai Rp 0, catatan lama jadi arsip v.01 dst ---------------- */
+  function bukuIni() {
+    var list = (S.data && S.data.buku_list) || [], no = S.data ? S.data.buku : 1;
+    return list.filter(function (b) { return b.versi === no; })[0] || { versi: no, label: 'v.' + String(no).padStart(2, '0'), aktif: true, mulai: null };
   }
-  function pkInfo() {
-    var tgl = $('#pk-tanggal').value, box = $('#pk-info');
-    if (!tgl || String(tgl).slice(0, 4) !== String(S.tahun)) { box.textContent = ''; return; }
-    var now = saldoSampai(tgl), target = MH.parseRupiah($('#pk-saldo').value) * ($('#pk-minus').checked ? -1 : 1);
-    var d = target - now;
-    box.innerHTML = 'Saldo buku kas akhir ' + esc(MH.date(tgl)) + ': <strong class="num">' + esc(signed(now)) + '</strong> → ' +
-      '<strong class="num">' + esc(signed(target)) + '</strong>' +
-      (d ? ' (penyesuaian <span class="num">' + esc(d < 0 ? minus(d) : plus(d)) + '</span>)' : '');
+  function bukuSelect() {
+    var sel = $('#lk-buku'), list = S.data.buku_list || [];
+    sel.closest('label').hidden = list.length < 2;      // belum pernah tutup buku → pilihan buku disembunyikan
+    sel.innerHTML = list.map(function (b) {
+      return '<option value="' + b.versi + '"' + (b.versi === S.data.buku ? ' selected' : '') + '>Buku ' + esc(b.label) +
+        (b.aktif ? ' · aktif' : ' · arsip') + '</option>';
+    }).join('');
+    document.body.classList.toggle('lk-arsip', !bukuIni().aktif);
   }
-  function openPatokan() {
-    if (!pk.dlg) return;
-    $('#pk-tanggal').value = today();
-    $('#pk-saldo').value = '0';
-    $('#pk-minus').checked = false;
-    $('#pk-ket').value = '';
-    $('#pk-error').innerHTML = '';
-    pkInfo();
-    MH.openModal(pk.dlg);
-  }
-  if (pk.form) {
-    ['#pk-tanggal', '#pk-saldo', '#pk-minus'].forEach(function (q) { $(q).addEventListener('input', pkInfo); $(q).addEventListener('change', pkInfo); });
-    $$('[data-close]', pk.dlg).forEach(function (b) { b.addEventListener('click', function () { MH.closeModal(pk.dlg); }); });
-    pk.form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var tgl = $('#pk-tanggal').value, raw = $('#pk-saldo').value.trim();
-      if (!tgl) { $('#pk-error').innerHTML = MH.errorHtml('Tanggal wajib diisi.'); return; }
-      if (raw === '') { $('#pk-error').innerHTML = MH.errorHtml('Saldo rekening wajib diisi (boleh 0).'); return; }
-      var saldo = MH.parseRupiah(raw) * ($('#pk-minus').checked ? -1 : 1);
-      var body = { tanggal: tgl, saldo: String(saldo), keterangan: $('#pk-ket').value.trim() };
-      MH.closeModal(pk.dlg);
-      MH.confirmDelete({
-        window: 'Patokan Saldo',
-        title: 'Samakan saldo kas jadi ' + signed(saldo) + '?',
-        meta: ['Akhir ' + MH.date(tgl)],
-        desc: 'Semua transaksi & catatan lama tetap ada. Buku kas menambah satu baris penyesuaian supaya saldo di akhir tanggal ini = saldo rekening.',
-        confirm: 'Simpan patokan',
-        toast: 'Saldo kas disamakan dengan rekening',
-        action: function (pin) {
-          S.busy = true;
-          return MH.api('api/kas.php?aksi=patokan', { method: 'POST', body: Object.assign({ pin: pin }, body), timeout: 20000 })
-            .then(function (d) { S.busy = false; return d; }, function (er) { S.busy = false; throw er; });
-        },
-        done: function () { load({ silent: true }); }
-      });
-    });
-  }
-  function hapusPatokan(id) {
-    var r = S.rows.filter(function (x) { return x.id === 'pk-' + id; })[0];
+  function tutupBuku() {
+    var b = bukuIni(), next = 'v.' + String(b.versi + 1).padStart(2, '0');
     MH.confirmDelete({
-      window: 'Batalkan Patokan',
-      title: 'Batalkan patokan saldo?',
-      meta: r ? [MH.date(r.tanggal), 'Saldo rekening ' + signed(r.saldo)] : [],
-      desc: 'Baris penyesuaian dihapus dan saldo kas kembali dihitung dari semua catatan.',
-      confirm: 'Batalkan patokan',
-      toast: 'Patokan saldo dibatalkan',
+      window: 'Tutup Buku',
+      title: 'Tutup buku ' + b.label + ' dan mulai ' + next + ' dari Rp 0?',
+      meta: ['Saldo, uang masuk & uang keluar mulai dari 0'],
+      desc: 'Tidak ada yang dihapus. Semua transaksi & catatan yang sudah ada disimpan sebagai arsip buku ' + b.label +
+        ' dan tetap bisa dibuka lewat pilihan Buku. Transaksi & catatan baru masuk buku ' + next + '.',
+      confirm: 'Tutup buku',
+      toast: 'Buku ' + next + ' dimulai dari Rp 0',
       action: function (pin) {
         S.busy = true;
-        return MH.api('api/kas.php?patokan=' + encodeURIComponent(id), { method: 'DELETE', body: { pin: pin }, timeout: 20000 })
+        return MH.api('api/kas.php?aksi=tutup_buku', { method: 'POST', body: { pin: pin }, timeout: 20000 })
           .then(function (d) { S.busy = false; return d; }, function (er) { S.busy = false; throw er; });
       },
-      done: function () { load({ silent: true }); }
+      done: function () { S.buku = 0; S.tahun = now.getFullYear(); load(); }
     });
   }
+  $('#lk-buku').addEventListener('change', function () {
+    var v = +this.value, aktif = (S.data.buku_list || []).filter(function (b) { return b.aktif; })[0];
+    S.buku = aktif && aktif.versi === v ? 0 : v;
+    load();
+  });
 
   /* ---------------- Event ---------------- */
   function byId(id) { id = +id; return S.rows.filter(function (r) { return r.sumber === 'manual' && r.id === id; })[0]; }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-catat],[data-edit],[data-attach],[data-del],[data-filter],[data-patokan],[data-pk-del]');
+    var t = e.target.closest('[data-catat],[data-edit],[data-attach],[data-del],[data-filter],[data-tutup-buku]');
     if (!t) return;
-    if (t.hasAttribute('data-patokan')) { openPatokan(); return; }
-    if (t.hasAttribute('data-pk-del')) { hapusPatokan(t.getAttribute('data-pk-del')); return; }
+    if (t.hasAttribute('data-tutup-buku')) { tutupBuku(); return; }
     if (t.hasAttribute('data-catat')) { openForm(t.getAttribute('data-catat')); return; }
     if (t.hasAttribute('data-filter')) { setFilter(t.getAttribute('data-filter')); return; }
     if (t.hasAttribute('data-edit') || t.hasAttribute('data-attach')) {

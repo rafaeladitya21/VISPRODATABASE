@@ -127,6 +127,10 @@ layout_start('Laporan Keuangan', 'laporan');
 
 <!-- Filter periode -->
 <div class="lk-period fbu">
+  <label hidden>
+    <span class="sr-only">Buku kas</span>
+    <select class="input" id="lk-buku" autocomplete="off" data-lpignore="true"></select>
+  </label>
   <label>
     <span class="sr-only">Bulan</span>
     <select class="input" id="lk-bulan" autocomplete="off" data-lpignore="true"></select>
@@ -282,49 +286,6 @@ layout_start('Laporan Keuangan', 'laporan');
   <div class="tb-tabs" id="tb-tabs" role="tablist" aria-label="Sheet tabungan"></div>
   <div id="tb-body" aria-busy="true"></div>
 </section>
-
-<!-- Patokan saldo: samakan saldo kas dengan rekening (catatan lama tidak dihapus) — assets/js/laporan.js → openPatokan() -->
-<dialog class="modal mform" id="lk-pk" aria-labelledby="lk-pk-title">
-  <form class="mform__form" id="lk-pk-form" novalidate autocomplete="off" data-form-type="other">
-    <header class="mform__head">
-      <div class="mform__heading">
-        <h2 class="mform__title" id="lk-pk-title">Samakan Saldo dengan Rekening</h2>
-        <p class="mform__sub">Isi saldo rekening perusahaan per akhir tanggal ini. Semua transaksi &amp; catatan lama tetap ada —
-          buku kas hanya menambah satu baris penyesuaian, lalu saldo berjalan lagi dari angka ini.</p>
-      </div>
-      <button class="mform__close" type="button" data-close aria-label="Tutup">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </header>
-    <div class="mform__body">
-      <div class="field">
-        <label class="field__label" for="pk-tanggal">Per akhir tanggal</label>
-        <input class="input" id="pk-tanggal" type="date" min="2000-01-01" max="2100-12-31">
-      </div>
-      <div class="field">
-        <label class="field__label" for="pk-saldo">Saldo rekening</label>
-        <div class="lk-prefix">
-          <span aria-hidden="true">Rp</span>
-          <input class="input input--money" id="pk-saldo" placeholder="0" maxlength="19" inputmode="numeric" data-lpignore="true">
-        </div>
-      </div>
-      <label class="check" for="pk-minus">
-        <input type="checkbox" id="pk-minus">
-        <span>Saldo minus</span>
-      </label>
-      <div class="field">
-        <label class="field__label" for="pk-ket">Keterangan <small class="muted">(opsional)</small></label>
-        <input class="input" id="pk-ket" maxlength="255" placeholder="Mis. Reset saldo, disamakan dengan rekening BCA" data-lpignore="true">
-      </div>
-      <p class="lk-hint" id="pk-info" aria-live="polite"></p>
-      <div id="pk-error"></div>
-    </div>
-    <footer class="mform__foot">
-      <button class="btn btn--secondary" type="button" data-close>Batal</button>
-      <button class="btn btn--primary" type="submit">Lanjut</button>
-    </footer>
-  </form>
-</dialog>
 
 <div class="inv-toast" id="lk-toast" role="status" aria-live="polite"></div>
 <?php layout_end(['laporan.js', 'tabungan.js', 'passcode.js'], [

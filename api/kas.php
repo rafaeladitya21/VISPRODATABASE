@@ -1,13 +1,13 @@
 <?php
 /**
  * API Laporan Keuangan (buku kas) — hanya Admin.
- *   GET ?tahun=2026  → { items (urut terlama dulu), saldo_awal (sebelum 1 Jan), tahun_list, stamp }
+ *   GET ?tahun=2026&buku=N → { items (urut terlama dulu), saldo_awal (sebelum 1 Jan), tahun_list, buku, buku_list, stamp }
+ *                    buku kosong = buku aktif (terbaru). Tiap buku mulai Rp 0 — lihat KAS_SEMUA_SQL.
  *   GET ?stamp=1     → { stamp } penanda perubahan (dicek berkala oleh halaman)
  *   POST {jenis, tanggal, kategori, nominal, keterangan, no_invoice?, link_nota?} → { item }
  *   PUT  {id, …sama dengan POST}                                                → { item }
  *   DELETE ?id= {pin} → soft delete, wajib kode sandi (dihapus_at); tidak pernah DELETE permanen
- *   POST {aksi:'patokan', tanggal, saldo, keterangan?} {pin} → patokan saldo = saldo rekening di akhir tanggal itu
- *   DELETE ?patokan=ID {pin} → batalkan patokan (soft delete); saldo kembali dari semua catatan
+ *   POST ?aksi=tutup_buku {pin} → tutup buku: buku baru mulai Rp 0 sekarang; catatan lama tetap ada di buku lama
  */
 declare(strict_types=1);
 define('API_REQUEST', true);
@@ -32,51 +32,37 @@ try {
         $akhir = sprintf('%04d-01-01', $tahun + 1);
 
         $stamp = kas_stamp();
-        // Catatan manual + baris otomatis dari Transaksi (lihat KAS_SEMUA_SQL)
-        $st = db()->prepare('SELECT * FROM ' . KAS_SEMUA_SQL . ' WHERE tanggal >= ? AND tanggal < ?
-                             ORDER BY tanggal, sumber = \'penyesuaian\', dicatat_at, sumber, id');
-        $st->execute([$awal, $akhir]);
+        $aktif = kas_buku_aktif();
+        $buku = (int)($_GET['buku'] ?? 0);
+        if ($buku < 1 || $buku > $aktif) $buku = $aktif;
+
+        // Catatan manual + baris otomatis dari Transaksi (lihat KAS_SEMUA_SQL), hanya buku ini
+        $st = db()->prepare('SELECT * FROM ' . KAS_SEMUA_SQL . ' WHERE buku = ? AND tanggal >= ? AND tanggal < ?
+                             ORDER BY tanggal, dicatat_at, sumber, id');
+        $st->execute([$buku, $awal, $akhir]);
         $items = array_map('kas_row', $st->fetchAll());
 
         $st = db()->prepare("SELECT COALESCE(SUM(CASE WHEN jenis = 'masuk' THEN nominal ELSE -nominal END), 0)
-                             FROM " . KAS_SEMUA_SQL . " WHERE tanggal < ?");
-        $st->execute([$awal]);
+                             FROM " . KAS_SEMUA_SQL . " WHERE buku = ? AND tanggal < ?");
+        $st->execute([$buku, $awal]);
         $saldoAwal = (int)$st->fetchColumn();
 
-        $years = db()->query('SELECT DISTINCT EXTRACT(YEAR FROM tanggal)::int AS y FROM ' . KAS_SEMUA_SQL . ' ORDER BY y')
-                     ->fetchAll(PDO::FETCH_COLUMN);
+        $st = db()->prepare('SELECT DISTINCT EXTRACT(YEAR FROM tanggal)::int AS y FROM ' . KAS_SEMUA_SQL . ' WHERE buku = ? ORDER BY y');
+        $st->execute([$buku]);
+        $years = $st->fetchAll(PDO::FETCH_COLUMN);
 
         json_response(['ok' => true, 'tahun' => $tahun, 'items' => $items, 'saldo_awal' => $saldoAwal,
                        'tahun_list' => array_map('intval', $years), 'stamp' => $stamp,
+                       'buku' => $buku, 'buku_list' => kas_buku_list(),
                        'biaya_tetap' => bt_list()]);
     }
 
-    if ($method === 'POST' && ($_GET['aksi'] ?? '') === 'patokan') {
-        $in = read_json();
-        require_pin('delete_kas', DELETE_CUSTOMER_PIN_HASH, $in['pin'] ?? null);   // wajib kode sandi
-        $d = kas_patokan_input($in);
-        $pdo = db();
-        $pdo->beginTransaction();
-        try {
-            // Satu patokan per tanggal: yang lama di tanggal sama diganti
-            $pdo->prepare('UPDATE kas_patokan SET dihapus_at = LOCALTIMESTAMP(0), dihapus_oleh = ? WHERE tanggal = ? AND dihapus_at IS NULL')
-                ->execute([$uid, $d['tanggal']]);
-            $pdo->prepare('INSERT INTO kas_patokan (tanggal, saldo, keterangan, dibuat_oleh) VALUES (?, ?, ?, ?)')
-                ->execute([$d['tanggal'], $d['saldo'], $d['keterangan'], $uid]);
-            $pdo->commit();
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            throw $e;
-        }
-        json_response(['ok' => true], 201);
-    }
-
-    if ($method === 'DELETE' && isset($_GET['patokan'])) {
-        require_pin('delete_kas', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
-        $st = db()->prepare('UPDATE kas_patokan SET dihapus_at = LOCALTIMESTAMP(0), dihapus_oleh = ? WHERE id = ? AND dihapus_at IS NULL');
-        $st->execute([$uid, (int)$_GET['patokan']]);
-        if (!$st->rowCount()) json_error('Patokan saldo tidak ditemukan — mungkin sudah dibatalkan.', 404);
-        json_response(['ok' => true]);
+    if ($method === 'POST' && ($_GET['aksi'] ?? '') === 'tutup_buku') {
+        require_pin('delete_kas', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);   // wajib kode sandi
+        $last = db()->query('SELECT MAX(mulai_at) > LOCALTIMESTAMP - interval \'1 minute\' FROM kas_buku')->fetchColumn();
+        if ($last) json_error('Buku baru baru saja dibuat. Tunggu sebentar sebelum tutup buku lagi.', 409);
+        db()->prepare('INSERT INTO kas_buku (dibuat_oleh) VALUES (?)')->execute([$uid]);
+        json_response(['ok' => true, 'buku' => kas_buku_aktif(), 'buku_list' => kas_buku_list()], 201);
     }
 
     if ($method === 'POST') {
