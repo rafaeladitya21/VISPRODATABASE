@@ -78,6 +78,18 @@ layout_start('Transaksi', 'transaksi');
   </div>
 </section>
 
+<!-- Tabel ringkas kas: Nama · Total · Type — assets/js/transaksi-kas.js (data api/kas.php, kotak Cari ikut menyaring) -->
+<section class="card card--flush tx-kas" aria-label="Pemasukan dan pengeluaran">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Nama</th><th class="r">Total</th><th>Type</th></tr>
+      </thead>
+      <tbody id="tx-kas-body"><tr><td colspan="3" class="tx-kas__empty">Memuat…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
 <div id="tx-load-error" hidden></div>
 
 <!-- Editor -->
@@ -532,5 +544,5 @@ layout_start('Transaksi', 'transaksi');
 <?php
 $inventory = array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'category' => $r['category'], 'qty' => (int)$r['qty']],
     db()->query('SELECT id, name, category, qty FROM inventory_items ORDER BY category, name')->fetchAll());
-layout_end(['dresscode.js', 'plot-kamera.js', 'transaksi.js'],['crew_accounts' => crew_accounts(), 'radius_event' => radius_intern(), 'inventory' => $inventory]);
+layout_end(['dresscode.js', 'plot-kamera.js', 'transaksi.js', 'transaksi-kas.js'],['crew_accounts' => crew_accounts(), 'radius_event' => radius_intern(), 'inventory' => $inventory]);
 ?>

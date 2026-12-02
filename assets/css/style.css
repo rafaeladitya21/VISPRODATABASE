@@ -5997,3 +5997,16 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 @supports (corner-shape: squircle) {
   .tx-head-search .input, .main:has(#tx-new) #tx-new { border-radius: 30px; corner-shape: squircle; }
 }
+
+/* Transaksi: tabel ringkas Nama · Total · Type di bawah kotak Cari (assets/js/transaksi-kas.js) */
+.tx-kas { margin-bottom: 20px; }
+.main:has(#tx-editor:not([hidden])) .tx-kas { display: none; }
+.tx-kas .table th:nth-child(2), .tx-kas .table td:nth-child(2) { width: 200px; }
+.tx-kas .table th:nth-child(3), .tx-kas .table td:nth-child(3) { width: 170px; }
+.tx-kas__empty { padding: 28px 16px !important; text-align: center; color: var(--muted); }
+.tx-kas__type { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+.tx-kas__type i { font-size: 14px; line-height: 1; }
+.tx-kas__type.is-in  { color: #15803D; background: #DCFCE7; }
+.tx-kas__type.is-out { color: #B91C1C; background: #FEE2E2; }
+[data-theme="dark"] .tx-kas__type.is-in  { color: #4ADE80; background: rgba(74, 222, 128, .14); }
+[data-theme="dark"] .tx-kas__type.is-out { color: #F87171; background: rgba(248, 113, 113, .14); }
