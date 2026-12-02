@@ -225,11 +225,10 @@
   function KartuAngka(R) {
     var b = bukuIni(), B = banding();
     $('#lk-kpis').innerHTML =
-      kartu('Saldo Kas', esc(signed(R.saldo)), delta(B.saldo, true, B.label) + '<p class="kpi__sub">Saldo awal periode <span class="num">' + esc(signed(R.awal)) + '</span></p>' +
-        ((S.data.buku_list || []).length > 1 ? '<p class="kpi__sub lk-buku-sub">Buku ' + esc(b.label) + (b.aktif ? ' · aktif' : ' · arsip') + (b.mulai ? ' · mulai ' + esc(MH.date(String(b.mulai).slice(0, 10))) : '') + '</p>' : '') +
+      kartu('Saldo Kas', esc(signed(R.saldo)), delta(B.saldo, true, B.label) +
         (b.aktif ? '' : '<a class="lk-kpi-btn" href="laporan.php">Kembali ke buku aktif</a>'), 'kpi--dark') +
-      kartu('Uang Masuk', esc(plus(R.masuk)), delta(B.masuk, true, B.label) + '<p class="kpi__sub num">' + R.nMasuk + ' catatan</p>') +
-      kartu('Uang Keluar', esc(minus(R.keluar)), delta(B.keluar, false, B.label) + '<p class="kpi__sub num">' + R.nKeluar + ' catatan</p>');
+      kartu('Uang Masuk', esc(plus(R.masuk)), delta(B.masuk, true, B.label)) +
+      kartu('Uang Keluar', esc(minus(R.keluar)), delta(B.keluar, false, B.label));
   }
 
   /* ---- Banner nota belum ada ---- */
@@ -451,7 +450,6 @@
         return delta(B.runway, true, B.label, function (v) { return (Math.floor(v * 10) / 10).toFixed(1).replace('.', ',') + ' bulan'; })
           .replace('kpi__delta', 'kpi__delta lk-rw__delta');
       })() +
-      '<p class="lk-rw__msg">' + esc(msg) + '</p>' +
       '<div class="lk-rw__bar" role="img" aria-label="Runway ' + esc(angka) + ' dari 12 bulan"><i style="width:' + isi.toFixed(1) + '%"></i></div>' +
       '<div class="lk-rw__ticks num" aria-hidden="true">' + ticks + '</div>';
   }

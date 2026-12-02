@@ -5930,3 +5930,5 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
    Hapus blok ini untuk menampilkan lagi grafik, rincian, tabel catatan, tombol header & Biaya Tetap. */
 #lk-content > :not(.lk-top) { display: none !important; }
 .page-head--bare, .topbar .lp-switch__bt, .lp-switch { display: none !important; }
+
+.lk-rw__delta { margin-bottom: 12px; }
