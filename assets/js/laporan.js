@@ -160,39 +160,76 @@
     return '<article class="card kpi' + (cls ? ' ' + cls : '') + '"><p class="kpi__label">' + label + '</p>' +
       '<p class="kpi__value num">' + value + '</p>' + sub + '</article>';
   }
-  /* ---- Perbandingan dengan bulan sebelumnya (hanya bila satu bulan dipilih & bukan Januari) ---- */
-  function bulanLalu() {
-    if (!S.bulan || S.bulan < 2) return null;
-    var m = S.bulan - 1, masuk = 0, keluar = 0;
-    S.rows.forEach(function (r) {
-      if (bulanOf(r.tanggal) !== m) return;
-      if (r.jenis === 'masuk') masuk += r.nominal; else keluar += r.nominal;
-    });
-    return { label: MH.BULAN_PENDEK[m - 1], masuk: masuk, keluar: keluar };
+  /* ---- Perbandingan: periode terakhir (7 hari / 1 bulan / 3 bulan / 1 tahun) vs periode sebelumnya ----
+     Tanggal acuan = hari ini, atau akhir bulan/tahun yang dipilih bila sudah lewat. Data: d.harian (seluruh buku). */
+  var CMP = { '7h': ['7 hari', 7, 0], '1b': ['1 bulan', 0, 1], '3b': ['3 bulan', 0, 3], '1t': ['1 tahun', 0, 12] };
+  var cmpMode = (function () { try { var v = localStorage.getItem('mh-lk-cmp'); return CMP[v] ? v : '1b'; } catch (e) { return '1b'; } })();
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function mundur(d, n) {           // n periode ke belakang dari tanggal d
+    var c = CMP[cmpMode];
+    if (c[1]) return new Date(d.getFullYear(), d.getMonth(), d.getDate() - c[1] * n);
+    var m = new Date(d.getFullYear(), d.getMonth() - c[2] * n, 1), akhirBln = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    return new Date(m.getFullYear(), m.getMonth(), Math.min(d.getDate(), akhirBln));
   }
-  /** "▲ 12,5% vs Nov" — goodUp: naik = baik (hijau); false untuk pengeluaran (naik = merah) */
-  function delta(cur, prev, goodUp, label) {
-    if (prev === null || prev === undefined || label === undefined) return '';
-    var vs = ' <span>vs ' + esc(label) + '</span>';
+  function banding() {
+    var H = (S.data && S.data.harian) || [];
+    var ref = S.bulan ? new Date(S.tahun, S.bulan, 0) : new Date(S.tahun, 11, 31);
+    if (ref > now) ref = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var t0 = iso(ref), t1 = iso(mundur(ref, 1)), t2 = iso(mundur(ref, 2));
+    var jumlah = function (a, b) {           // tanggal > a dan ≤ b
+      var m = 0, k = 0;
+      H.forEach(function (h) { if (h[0] > a && h[0] <= b) { m += h[1]; k += h[2]; } });
+      return { masuk: m, keluar: k };
+    };
+    var saldoPada = function (t) { var s = 0; H.forEach(function (h) { if (h[0] <= t) s += h[1] - h[2]; }); return s; };
+    var runwayPada = function (t) {          // saldo ÷ rata-rata pengeluaran per bulan (3 bulan terakhir)
+      var d = new Date(t + 'T00:00:00'), a = iso(new Date(d.getFullYear(), d.getMonth() - 3, d.getDate()));
+      var s = saldoPada(t), burn = jumlah(a, t).keluar / 3;
+      return s <= 0 ? 0 : burn > 0 ? s / burn : Infinity;
+    };
+    var cur = jumlah(t1, t0), prev = jumlah(t2, t1);
+    return {
+      label: CMP[cmpMode][0],
+      masuk: [cur.masuk, prev.masuk], keluar: [cur.keluar, prev.keluar],
+      saldo: [saldoPada(t0), saldoPada(t1)], runway: [runwayPada(t0), runwayPada(t1)]
+    };
+  }
+  /** "▲ 12,5% 1 bulan" — goodUp: naik = baik (hijau); false untuk pengeluaran (naik = merah) */
+  function delta(pair, goodUp, label, fmt) {
+    var cur = pair[0], prev = pair[1];
     if (!isFinite(cur) || !isFinite(prev)) return '';
+    fmt = fmt || rp;
+    var vs = ' <span>' + esc(label) + ' terakhir</span>';
+    var tip = ' title="' + esc(label + ' terakhir: ' + fmt(cur) + ' · ' + label + ' sebelumnya: ' + fmt(prev)) + '"';
     if (!prev) {
-      if (!cur) return '<p class="kpi__delta is-flat num">– 0%' + vs + '</p>';
-      return '<p class="kpi__delta ' + ((cur > 0) === goodUp ? 'is-good' : 'is-bad') + ' num">' + (cur > 0 ? '▲' : '▼') + ' baru' + vs + '</p>';
+      if (!cur) return '<p class="kpi__delta is-flat num"' + tip + '>– 0%' + vs + '</p>';
+      return '<p class="kpi__delta ' + ((cur > 0) === goodUp ? 'is-good' : 'is-bad') + ' num"' + tip + '>' + (cur > 0 ? '▲' : '▼') + ' baru' + vs + '</p>';
     }
     var pct = (cur - prev) / Math.abs(prev) * 100;
-    if (Math.abs(pct) < 0.05) return '<p class="kpi__delta is-flat num">– 0%' + vs + '</p>';
+    if (Math.abs(pct) < 0.05) return '<p class="kpi__delta is-flat num"' + tip + '>– 0%' + vs + '</p>';
     var naik = pct > 0, cls = naik === goodUp ? 'is-good' : 'is-bad';
     var txt = Math.abs(pct).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
-    return '<p class="kpi__delta ' + cls + ' num" title="' + esc(rp(prev)) + ' bulan lalu">' + (naik ? '▲ ' : '▼ ') + txt + vs + '</p>';
+    return '<p class="kpi__delta ' + cls + ' num"' + tip + '>' + (naik ? '▲ ' : '▼ ') + txt + vs + '</p>';
+  }
+  function setCmp(m) {
+    cmpMode = m;
+    try { localStorage.setItem('mh-lk-cmp', m); } catch (e) {}
+    $$('#lk-cmp [data-cmp]').forEach(function (b) {
+      var on = b.getAttribute('data-cmp') === m;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    if (S.data) { var R = hitung(); KartuAngka(R); Runway(R); }
   }
 
   function KartuAngka(R) {
-    var b = bukuIni(), L = bulanLalu();    $('#lk-kpis').innerHTML =
-      kartu('Saldo Kas', esc(signed(R.saldo)), (L ? delta(R.saldo, R.awal, true, L.label) : '') + '<p class="kpi__sub">Saldo awal periode <span class="num">' + esc(signed(R.awal)) + '</span></p>' +
+    var b = bukuIni(), B = banding();
+    $('#lk-kpis').innerHTML =
+      kartu('Saldo Kas', esc(signed(R.saldo)), delta(B.saldo, true, B.label) + '<p class="kpi__sub">Saldo awal periode <span class="num">' + esc(signed(R.awal)) + '</span></p>' +
         ((S.data.buku_list || []).length > 1 ? '<p class="kpi__sub lk-buku-sub">Buku ' + esc(b.label) + (b.aktif ? ' · aktif' : ' · arsip') + (b.mulai ? ' · mulai ' + esc(MH.date(String(b.mulai).slice(0, 10))) : '') + '</p>' : '') +
         (b.aktif ? '' : '<a class="lk-kpi-btn" href="laporan.php">Kembali ke buku aktif</a>'), 'kpi--dark') +
-      kartu('Uang Masuk', esc(plus(R.masuk)), (L ? delta(R.masuk, L.masuk, true, L.label) : '') + '<p class="kpi__sub num">' + R.nMasuk + ' catatan</p>') +
-      kartu('Uang Keluar', esc(minus(R.keluar)), (L ? delta(R.keluar, L.keluar, false, L.label) : '') + '<p class="kpi__sub num">' + R.nKeluar + ' catatan</p>');
+      kartu('Uang Masuk', esc(plus(R.masuk)), delta(B.masuk, true, B.label) + '<p class="kpi__sub num">' + R.nMasuk + ' catatan</p>') +
+      kartu('Uang Keluar', esc(minus(R.keluar)), delta(B.keluar, false, B.label) + '<p class="kpi__sub num">' + R.nKeluar + ' catatan</p>');
   }
 
   /* ---- Banner nota belum ada ---- */
@@ -377,9 +414,6 @@
       return k / (a - m0 + 1);
     };
     var burn = burnAt(akhir), saldo = R.saldo;
-    // Runway bulan lalu: saldo akhir bulan lalu (= saldo awal bulan ini) ÷ pengeluaran s/d bulan lalu
-    var L = bulanLalu(), burnL = L ? burnAt(S.bulan - 1) : 0;
-    var blnL = L ? (R.awal <= 0 ? 0 : burnL > 0 ? R.awal / burnL : Infinity) : null;
     var head = function (badge) {
       return '<div class="lk-rw__head"><h2 class="card__title" id="lk-rw-title">Runway kas</h2>' + (badge || '') + '</div>';
     };
@@ -412,7 +446,11 @@
     el.className = 'card lk-rw fbu is-' + st;
     el.innerHTML = head('<span class="lk-rw__badge">' + label + '</span>') +
       '<p class="lk-rw__big num">' + angka + '<small>bulan</small></p>' +
-      (L && bln !== Infinity && blnL !== Infinity ? delta(bln, blnL, true, L.label).replace('kpi__delta', 'kpi__delta lk-rw__delta') : '') +
+      (function () {
+        var B = banding();
+        return delta(B.runway, true, B.label, function (v) { return (Math.floor(v * 10) / 10).toFixed(1).replace('.', ',') + ' bulan'; })
+          .replace('kpi__delta', 'kpi__delta lk-rw__delta');
+      })() +
       '<p class="lk-rw__msg">' + esc(msg) + '</p>' +
       '<div class="lk-rw__bar" role="img" aria-label="Runway ' + esc(angka) + ' dari 12 bulan"><i style="width:' + isi.toFixed(1) + '%"></i></div>' +
       '<div class="lk-rw__ticks num" aria-hidden="true">' + ticks + '</div>' +
@@ -831,6 +869,11 @@
     if (b) setChartMode(b.getAttribute('data-mode'));
   });
   setChartMode(chartMode);
+  $('#lk-cmp').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cmp]');
+    if (b) setCmp(b.getAttribute('data-cmp'));
+  });
+  setCmp(cmpMode);
 
   var plot = $('#lk-plot');
   plot.addEventListener('click', function (e) {

@@ -69,7 +69,14 @@ try {
         $st->execute([$buku]);
         $years = $st->fetchAll(PDO::FETCH_COLUMN);
 
-        json_response(['ok' => true, 'tahun' => $tahun, 'items' => $items, 'saldo_awal' => $saldoAwal,
+        // Total per hari seluruh buku ini: [tanggal, masuk, keluar] — kartu atas membandingkan periode lintas tahun
+        $st = db()->prepare("SELECT tanggal::text AS t, SUM(CASE WHEN jenis = 'masuk' THEN nominal ELSE 0 END) AS m,
+                                    SUM(CASE WHEN jenis = 'keluar' THEN nominal ELSE 0 END) AS k
+                             FROM " . KAS_SEMUA_SQL . " WHERE buku = ? GROUP BY tanggal ORDER BY tanggal");
+        $st->execute([$buku]);
+        $harian = array_map(fn($r) => [$r['t'], (int)$r['m'], (int)$r['k']], $st->fetchAll());
+
+        json_response(['ok' => true, 'tahun' => $tahun, 'items' => $items, 'saldo_awal' => $saldoAwal, 'harian' => $harian,
                        'tahun_list' => array_map('intval', $years), 'stamp' => $stamp,
                        'buku' => $buku, 'buku_list' => kas_buku_list(),
                        'biaya_tetap' => bt_list()]);

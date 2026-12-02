@@ -5920,3 +5920,8 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .kpi--dark .kpi__delta.is-bad  { color: #F87171; }
 .kpi--dark .kpi__delta span, .kpi--dark .kpi__delta.is-flat { color: #A3A3A3; }
 .lk-rw__delta { margin-top: 6px; }
+
+/* Laporan: filter Bulan/Tahun rata kanan + pembanding 7 hari / 1 bulan / 3 bulan / 1 tahun */
+.lk-period { justify-content: flex-end; align-items: center; }
+.lk-cmp { margin-right: auto; }
+@media (max-width: 640px) { .lk-cmp { width: 100%; margin-right: 0; } .lk-cmp .seg__btn { flex: 1; } }
