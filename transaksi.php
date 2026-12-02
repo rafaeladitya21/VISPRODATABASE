@@ -41,14 +41,9 @@ layout_start('Transaksi', 'transaksi');
 if (!fitur_on($user, 'transaksi-client')) { require __DIR__ . '/includes/transaksi-kas-view.php'; return; }
 ?>
 <header class="page-head fbu">
-  <h1 class="sr-only">Transaksi</h1>
-  <!-- Kotak cari sendiri di pojok kiri (tanpa kartu); daftar invoice muncul di bawah saat mengetik -->
-  <label class="search tx-finder__search tx-head-search">
-    <span class="sr-only">Cari invoice</span>
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input class="input" type="search" id="tx-search" name="q_inv_2d6" placeholder="Cari no. invoice, customer, event…"
-           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
-  </label>
+  <div>
+    <h1 class="page-head__title">Transaksi</h1>
+  </div>
   <div class="page-head__actions">
     <button class="btn btn--primary" type="button" id="tx-new">
       <span class="spinner btn__spinner" aria-hidden="true"></span>
@@ -61,6 +56,12 @@ if (!fitur_on($user, 'transaksi-client')) { require __DIR__ . '/includes/transak
 <!-- A. Daftar invoice -->
 <section class="card fbu tx-finder">
   <div class="tx-finder__bar">
+    <label class="search tx-finder__search">
+      <span class="sr-only">Cari invoice</span>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="input" type="search" id="tx-search" name="q_inv_2d6" placeholder="Cari no. invoice, customer, event…"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
+    </label>
     <span class="tx-finder__count num" id="tx-count"></span>
     <button class="tx-finder__toggle" type="button" id="tx-list-toggle" aria-controls="tx-results" aria-expanded="true" hidden>
       <span>Daftar invoice</span>
@@ -77,18 +78,6 @@ if (!fitur_on($user, 'transaksi-client')) { require __DIR__ . '/includes/transak
         </tr>
       </thead>
       <tbody id="tx-results-body"></tbody>
-    </table>
-  </div>
-</section>
-
-<!-- Tabel ringkas kas: Nama · Total · Type — assets/js/transaksi-kas.js (data api/kas.php, kotak Cari ikut menyaring) -->
-<section class="card card--flush tx-kas" aria-label="Pemasukan dan pengeluaran">
-  <div class="table-wrap">
-    <table class="table">
-      <thead>
-        <tr><th>Nama</th><th class="r">Total</th><th>Type</th></tr>
-      </thead>
-      <tbody id="tx-kas-body"><tr><td colspan="3" class="tx-kas__empty">Memuat…</td></tr></tbody>
     </table>
   </div>
 </section>
@@ -580,5 +569,5 @@ if (!fitur_on($user, 'transaksi-client')) { require __DIR__ . '/includes/transak
 <?php
 $inventory = array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'category' => $r['category'], 'qty' => (int)$r['qty']],
     db()->query('SELECT id, name, category, qty FROM inventory_items ORDER BY category, name')->fetchAll());
-layout_end(['dresscode.js', 'plot-kamera.js', 'transaksi.js', 'transaksi-kas.js'],['crew_accounts' => crew_accounts(), 'radius_event' => radius_intern(), 'inventory' => $inventory]);
+layout_end(['dresscode.js', 'plot-kamera.js', 'transaksi.js'],['crew_accounts' => crew_accounts(), 'radius_event' => radius_intern(), 'inventory' => $inventory]);
 ?>
