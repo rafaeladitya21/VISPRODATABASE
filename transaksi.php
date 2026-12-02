@@ -37,8 +37,28 @@ function payment_options(): string
 
 layout_start('Transaksi', 'transaksi');
 
-// Admin tanpa fitur "Input Transaksi Client" (mis. Irfani): halaman ini hanya mencatat uang masuk / keluar
-if (!fitur_on($user, 'transaksi-client')) { require __DIR__ . '/includes/transaksi-kas-view.php'; return; }
+/* Dua fitur di Transaksi (tab di atas halaman):
+ *   ?tab=kas      → Keluar Masuk: catat uang masuk / keluar (includes/transaksi-kas-view.php)
+ *   ?tab=customer → Input Transaksi Customer: transaksi client/event (form lengkap di bawah)
+ * Admin tanpa fitur "Input Transaksi Client" (mis. Irfani) hanya mendapat Keluar Masuk, tanpa tab.
+ * ?inv= / ?new (tautan dari halaman lain) selalu membuka Input Transaksi Customer. */
+$bisaClient = fitur_on($user, 'transaksi-client');
+$txTab = ($_GET['tab'] ?? '') === 'customer' || isset($_GET['inv']) || isset($_GET['new']) ? 'customer' : 'kas';
+if (!$bisaClient) $txTab = 'kas';
+function tx_tabs(string $aktif, bool $bisaClient): void
+{
+    if (!$bisaClient) return;
+    $tabs = ['kas' => ['Keluar Masuk', 'ri-exchange-funds-line'], 'customer' => ['Input Transaksi Customer', 'ri-file-list-3-line']];
+    echo '<nav class="tx-tabs fbu" aria-label="Fitur transaksi">';
+    foreach ($tabs as $k => [$label, $ic]) {
+        $on = $k === $aktif;
+        echo '<a class="tx-tabs__btn' . ($on ? ' is-active' : '') . '" href="transaksi.php?tab=' . $k . '"' . ($on ? ' aria-current="page"' : '') . '>'
+           . '<i class="' . $ic . '" aria-hidden="true"></i>' . e($label) . '</a>';
+    }
+    echo '</nav>';
+}
+tx_tabs($txTab, $bisaClient);
+if ($txTab === 'kas') { require __DIR__ . '/includes/transaksi-kas-view.php'; return; }
 ?>
 <header class="page-head fbu">
   <div>

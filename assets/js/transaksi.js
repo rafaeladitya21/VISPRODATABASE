@@ -136,7 +136,7 @@
           editor.hidden = true;
           setListOpen(true);
           listToggle.hidden = true;
-          history.replaceState(null, '', 'transaksi.php');
+          history.replaceState(null, '', 'transaksi.php?tab=customer');
         }
         loadList();
       }
