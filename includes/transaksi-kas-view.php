@@ -53,7 +53,7 @@ require_once __DIR__ . '/kas.php';
       <label class="field__label" for="tk-ket" id="tk-ket-label">Nama transaksi</label>
       <input class="input" id="tk-ket" name="keterangan" maxlength="255" placeholder="Mis. Pelunasan wedding Rani &amp; Dafa" data-lpignore="true">
     </div>
-    <div class="field">
+    <div class="field" id="tk-cust-field">
       <label class="field__label" for="tk-cust">Nama customer <span class="lk-opt">(opsional)</span></label>
       <!-- Teks bebas: tidak ditautkan ke data Customer (Vendor tidak diisi dari form ini) -->
       <input class="input" id="tk-cust" name="customer_nama" maxlength="150" placeholder="Nama customer"
