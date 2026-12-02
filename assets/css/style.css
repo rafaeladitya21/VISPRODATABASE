@@ -5928,7 +5928,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 
 /* Laporan (sementara): hanya 4 kartu atas + filter periode yang tampil; bagian lain disembunyikan.
    Hapus blok ini untuk menampilkan lagi grafik, rincian, tabel catatan, tombol header & Biaya Tetap. */
-#lk-content > :not(.lk-top) { display: none !important; }
+#lk-content > :not(.lk-top):not(.lk-tx) { display: none !important; }
 .page-head--bare, .topbar .lp-switch__bt, .lp-switch { display: none !important; }
 
 .lk-rw__delta { margin-bottom: 12px; }
@@ -5959,3 +5959,24 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .main:has(#lk-content) *, .main:has(#lk-content) *::before, .main:has(#lk-content) *::after {
   animation: none !important; transition: none !important;
 }
+
+/* Laporan: grafik Transaksi (pemasukan vs pengeluaran) — batang berdampingan, tinggi cukup supaya tidak ceper */
+.lk-tx { margin-top: 0; }
+.lk-tx__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.lk-tx__sum { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.lk-tx__legend { margin: 0; }
+.lk-tx__dot--in, .lk-tx__cols .is-in   { background: var(--blue); }
+.lk-tx__dot--out, .lk-tx__cols .is-out { background: var(--red); }
+.lk-tx__chart { position: relative; height: 340px; margin-top: 20px; padding: 0 0 26px 44px; }
+.lk-tx__grid { position: absolute; inset: 0 0 26px 44px; display: flex; flex-direction: column; justify-content: space-between; }
+.lk-tx__grid span { position: relative; height: 0; border-top: 1px solid var(--line); }
+.lk-tx__grid span:last-child { border-top-color: var(--dash, var(--line)); }
+.lk-tx__grid small { position: absolute; right: calc(100% + 8px); top: -8px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.lk-tx__cols { position: relative; display: flex; height: 100%; }
+.lk-tx__col { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; cursor: default; }
+.lk-tx__col:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: 8px 8px 0 0; }
+.lk-tx__bars { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding: 0 18%; }
+.lk-tx__bars i { flex: 1; max-width: 28px; border-radius: 4px 4px 0 0; }
+.lk-tx__lbl { position: absolute; left: 0; right: 0; bottom: -22px; text-align: center; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.lk-tx__col.is-kini .lk-tx__lbl { color: var(--ink); font-weight: 500; }
+@media (max-width: 640px) { .lk-tx__chart { height: 280px; } .lk-tx__bars { padding: 0 8%; } .lk-tx__lbl { font-size: 10px; } }

@@ -147,6 +147,21 @@ layout_start('Laporan Keuangan', 'laporan');
   </section>
   </div>
 
+  <!-- Grafik transaksi: pemasukan vs pengeluaran per hari / minggu / bulan (ikut dropdown periode) — laporan.js → GrafikPeriode() -->
+  <section class="card lk-tx" aria-labelledby="lk-tx-title">
+    <div class="card__head lk-tx__head">
+      <div>
+        <h2 class="card__title" id="lk-tx-title">Transaksi</h2>
+        <p class="lk-tx__sum num" id="lk-tx-sum"></p>
+      </div>
+      <ul class="legend legend--row lk-tx__legend" aria-label="Legenda">
+        <li><i class="legend__dot lk-tx__dot--in"></i>Pemasukan</li>
+        <li><i class="legend__dot lk-tx__dot--out"></i>Pengeluaran</li>
+      </ul>
+    </div>
+    <div class="lk-tx__chart" id="lk-tx-chart"></div>
+  </section>
+
   <!-- Banner nota belum ada -->
   <div class="lk-warn" id="lk-warn" role="status" hidden></div>
 

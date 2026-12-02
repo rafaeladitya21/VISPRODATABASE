@@ -121,6 +121,7 @@
     GrafikBulanan();
     RincianKategori(R.rows);
     Runway(R);
+    GrafikPeriode();
     BiayaTetap();
     TabelBukuKas(R.rows);
   }
@@ -218,7 +219,68 @@
     cmpMode = m;
     try { localStorage.setItem('mh-lk-cmp', m); } catch (e) {}
     if ($('#lk-cmp').value !== m) $('#lk-cmp').value = m;
-    if (S.data) { var R = hitung(); KartuAngka(R); Runway(R); }
+    if (S.data) { var R = hitung(); KartuAngka(R); Runway(R); GrafikPeriode(); }
+  }
+
+  /* ---- Grafik transaksi: pemasukan vs pengeluaran (batang berdampingan) ----
+     Today → 7 hari terakhir per hari · Weekly → 8 minggu terakhir per minggu · Yearly → 12 bulan terakhir per bulan */
+  function GrafikPeriode() {
+    var el = $('#lk-tx-chart');
+    if (!el || !S.data) return;
+    var H = S.data.harian || [], today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), B = [], i;
+    var tgl = function (d) { return d.getDate() + ' ' + MH.BULAN_PENDEK[d.getMonth()]; };
+    if (cmpMode === 'yearly') {
+      for (i = 11; i >= 0; i--) {
+        var m0 = new Date(today.getFullYear(), today.getMonth() - i, 1), m1 = new Date(m0.getFullYear(), m0.getMonth() + 1, 0);
+        B.push({ a: iso(new Date(m0.getFullYear(), m0.getMonth(), 0)), b: iso(m1), label: MH.BULAN_PENDEK[m0.getMonth()],
+                 judul: MH.BULAN[m0.getMonth()] + ' ' + m0.getFullYear(), kini: i === 0 });
+      }
+    } else {
+      var hari = cmpMode === 'weekly' ? 7 : 1, n = cmpMode === 'weekly' ? 8 : 7;
+      for (i = n - 1; i >= 0; i--) {
+        var e = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i * hari), s = new Date(e.getFullYear(), e.getMonth(), e.getDate() - hari);
+        var s1 = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1);
+        B.push({ a: iso(s), b: iso(e), label: hari === 1 ? tgl(e) : tgl(s1), kini: i === 0,
+                 judul: hari === 1 ? tgl(e) + ' ' + e.getFullYear() : tgl(s1) + ' – ' + tgl(e) + ' ' + e.getFullYear() });
+      }
+    }
+    var tm = 0, tk = 0, tn = 0, max = 0;
+    B.forEach(function (b) {
+      b.m = 0; b.k = 0; b.n = 0;
+      H.forEach(function (h) { if (h[0] > b.a && h[0] <= b.b) { b.m += h[1]; b.k += h[2]; b.n += (h[3] || 0) + (h[4] || 0); } });
+      tm += b.m; tk += b.k; tn += b.n; max = Math.max(max, b.m, b.k);
+    });
+    var rentang = { today: '7 hari terakhir', weekly: '8 minggu terakhir', yearly: '12 bulan terakhir' }[cmpMode];
+    $('#lk-tx-sum').textContent = rentang + ' · ' + MH.num(tn) + ' transaksi · masuk ' + ringkas(tm) + ' · keluar ' + ringkas(tk);
+
+    // Skala: batas atas dibulatkan ke angka "rapi" → 4 garis bantu
+    var step = function (v) { var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
+    var top = max > 0 ? step(max / 4) * 4 : 4, grid = '';
+    for (i = 4; i >= 0; i--) grid += '<span><small class="num">' + (i ? esc(ringkas(top * i / 4).replace('Rp ', '')) : '0') + '</small></span>';
+    var h = function (v) { return v > 0 ? Math.max(v / top * 100, 1.5).toFixed(2) + '%' : '0'; };
+    el.innerHTML = '<div class="lk-tx__grid" aria-hidden="true">' + grid + '</div>' +
+      '<div class="lk-tx__cols" role="img" aria-label="Grafik pemasukan dan pengeluaran ' + esc(rentang) + '">' + B.map(function (b, j) {
+        return '<div class="lk-tx__col' + (b.kini ? ' is-kini' : '') + '" data-i="' + j + '">' +
+          '<div class="lk-tx__bars"><i class="is-in" style="height:' + h(b.m) + '"></i><i class="is-out" style="height:' + h(b.k) + '"></i></div>' +
+          '<span class="lk-tx__lbl">' + esc(b.label) + '</span></div>';
+      }).join('') + '</div><div class="chart__tip lk-tx__tip" hidden></div>';
+
+    var tip = el.querySelector('.lk-tx__tip');
+    el.querySelectorAll('.lk-tx__col').forEach(function (c) {
+      c.addEventListener('mouseenter', function () {
+        var b = B[+c.getAttribute('data-i')];
+        tip.innerHTML = '<strong>' + esc(b.judul) + '</strong>' +
+          '<span><i class="legend__dot lk-tx__dot--in"></i>Pemasukan<b class="num">' + esc(rp(b.m)) + '</b></span>' +
+          '<span><i class="legend__dot lk-tx__dot--out"></i>Pengeluaran<b class="num">' + esc(rp(b.k)) + '</b></span>' +
+          '<span class="chart__tip-muted">' + MH.num(b.n) + ' transaksi</span>';
+        tip.hidden = false;
+        var r = c.getBoundingClientRect(), box = el.getBoundingClientRect();
+        var left = r.left - box.left + r.width / 2 - tip.offsetWidth / 2;
+        tip.style.left = Math.max(0, Math.min(left, box.width - tip.offsetWidth)) + 'px';
+        tip.style.top = '0px';
+      });
+      c.addEventListener('mouseleave', function () { tip.hidden = true; });
+    });
   }
 
   function KartuAngka(R) {
