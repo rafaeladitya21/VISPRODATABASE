@@ -7,7 +7,9 @@
  *   POST {jenis, tanggal, kategori, nominal, keterangan, no_invoice?, link_nota?} → { item }
  *   PUT  {id, …sama dengan POST}                                                → { item }
  *   DELETE ?id= {pin} → soft delete, wajib kode sandi (dihapus_at); tidak pernah DELETE permanen
- *   POST ?aksi=tutup_buku {pin} → tutup buku: buku baru mulai Rp 0 sekarang; catatan lama tetap ada di buku lama
+ *   POST ?aksi=tutup_buku {pin} → KHUSUS SUPER ADMIN (dari Pengaturan › Buku Kas, tanpa kunci Laporan):
+ *                    buku baru mulai Rp 0 sekarang; catatan lama tetap ada di buku lama (arsip)
+ *   Buku arsip (buku ≠ aktif) hanya bisa dibuka Super Admin.
  */
 declare(strict_types=1);
 define('API_REQUEST', true);
@@ -15,10 +17,26 @@ require_once __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/pin.php';
 require_once __DIR__ . '/../includes/kas.php';
 require_once __DIR__ . '/../includes/laporan-lock.php';
-laporan_require_unlock();
 
 $method = $_SERVER['REQUEST_METHOD'];
 $uid = (int)$user['id'];
+
+// Tutup buku: dari Pengaturan (bukan halaman Laporan) → tidak lewat kunci Laporan, tapi wajib Super Admin + kode sandi
+if ($method === 'POST' && ($_GET['aksi'] ?? '') === 'tutup_buku') {
+    if (!is_super_admin($user)) json_error('Hanya Super Admin yang bisa tutup buku.', 403);
+    require_pin('delete_kas', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
+    try {
+        $last = db()->query('SELECT MAX(mulai_at) > LOCALTIMESTAMP - interval \'1 minute\' FROM kas_buku')->fetchColumn();
+        if ($last) json_error('Buku baru baru saja dibuat. Tunggu sebentar sebelum tutup buku lagi.', 409);
+        db()->prepare('INSERT INTO kas_buku (dibuat_oleh) VALUES (?)')->execute([$uid]);
+        json_response(['ok' => true, 'buku_list' => kas_buku_list()], 201);
+    } catch (PDOException $e) {
+        error_log('[kas] tutup buku: ' . $e->getMessage());
+        json_error('Gagal mengakses database.', 500);
+    }
+}
+
+laporan_require_unlock();
 
 try {
     if ($method === 'GET' && !empty($_GET['stamp'])) {
@@ -34,7 +52,7 @@ try {
         $stamp = kas_stamp();
         $aktif = kas_buku_aktif();
         $buku = (int)($_GET['buku'] ?? 0);
-        if ($buku < 1 || $buku > $aktif) $buku = $aktif;
+        if ($buku < 1 || $buku > $aktif || !is_super_admin($user)) $buku = $aktif;   // arsip: khusus Super Admin
 
         // Catatan manual + baris otomatis dari Transaksi (lihat KAS_SEMUA_SQL), hanya buku ini
         $st = db()->prepare('SELECT * FROM ' . KAS_SEMUA_SQL . ' WHERE buku = ? AND tanggal >= ? AND tanggal < ?
@@ -55,14 +73,6 @@ try {
                        'tahun_list' => array_map('intval', $years), 'stamp' => $stamp,
                        'buku' => $buku, 'buku_list' => kas_buku_list(),
                        'biaya_tetap' => bt_list()]);
-    }
-
-    if ($method === 'POST' && ($_GET['aksi'] ?? '') === 'tutup_buku') {
-        require_pin('delete_kas', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);   // wajib kode sandi
-        $last = db()->query('SELECT MAX(mulai_at) > LOCALTIMESTAMP - interval \'1 minute\' FROM kas_buku')->fetchColumn();
-        if ($last) json_error('Buku baru baru saja dibuat. Tunggu sebentar sebelum tutup buku lagi.', 409);
-        db()->prepare('INSERT INTO kas_buku (dibuat_oleh) VALUES (?)')->execute([$uid]);
-        json_response(['ok' => true, 'buku' => kas_buku_aktif(), 'buku_list' => kas_buku_list()], 201);
     }
 
     if ($method === 'POST') {

@@ -17,6 +17,7 @@ require_once __DIR__ . '/includes/pengumuman.php';
 require_once __DIR__ . '/includes/calc.php';
 require_once __DIR__ . '/includes/aktif.php';
 require_once __DIR__ . '/includes/sandi.php';
+require_once __DIR__ . '/includes/kas.php';
 require __DIR__ . '/includes/layout.php';
 
 // Tab: ?tab=harga-alat / ?tab=rekanan-rental / ?tab=log-aktif; selain itu tab pertama (Umum)
@@ -24,8 +25,23 @@ $tab = in_array($_GET['tab'] ?? '', ['harga-alat', 'rekanan-rental', 'log-aktif'
 
 // Tab Akses Admin (?tab=akses): hanya Super Admin — matikan fitur per Admin (includes/fitur.php)
 $isSuper = is_super_admin($user);
-if ($isSuper && ($_GET['tab'] ?? '') === 'akses') $tab = 'akses';
-$axAdmins = []; $axErr = null;
+if ($isSuper && in_array($_GET['tab'] ?? '', ['akses', 'buku-kas'], true)) $tab = $_GET['tab'];
+
+// Tab Buku Kas (?tab=buku-kas): hanya Super Admin — tutup buku (buku baru mulai Rp 0) & buka arsip v.01 dst
+$bkList = []; $bkErr = null;
+if ($isSuper) {
+    try {
+        $bkList = kas_buku_list();
+        $bkStat = [];
+        foreach (db()->query("SELECT buku, COUNT(*) AS n, COALESCE(SUM(CASE WHEN jenis = 'masuk' THEN nominal ELSE -nominal END), 0) AS saldo
+                                FROM " . KAS_SEMUA_SQL . ' GROUP BY buku') as $r) {
+            $bkStat[(int)$r['buku']] = ['n' => (int)$r['n'], 'saldo' => (int)$r['saldo']];
+        }
+    } catch (PDOException $e) {
+        error_log('[pengaturan] buku kas: ' . $e->getMessage());
+        $bkErr = 'Daftar buku kas tidak dapat dimuat.';
+    }
+}$axAdmins = []; $axErr = null;
 if ($isSuper) {
     try {
         $axAdmins = db()->query("SELECT id, name, email, aktif, fitur_off, password_enc FROM users
@@ -78,6 +94,8 @@ layout_start('Pengaturan', 'pengaturan');
   <?php if ($isSuper): ?>
   <button type="button" class="seg__btn" role="tab" id="tabbtn-akses" data-tab="akses" aria-controls="tab-akses"
           aria-selected="<?= $tab === 'akses' ? 'true' : 'false' ?>"<?= $tab === 'akses' ? '' : ' tabindex="-1"' ?>>Akses Admin</button>
+  <button type="button" class="seg__btn" role="tab" id="tabbtn-buku-kas" data-tab="buku-kas" aria-controls="tab-buku-kas"
+          aria-selected="<?= $tab === 'buku-kas' ? 'true' : 'false' ?>"<?= $tab === 'buku-kas' ? '' : ' tabindex="-1"' ?>>Buku Kas</button>
   <?php endif; ?>
 </nav>
 
@@ -462,6 +480,42 @@ layout_start('Pengaturan', 'pengaturan');
 </div>
 <?php endif; ?>
 
+<?php if ($isSuper): ?>
+<!-- Tab Buku Kas (khusus Super Admin): tutup buku → buku kas baru mulai Rp 0; catatan lama jadi arsip (assets/js/buku-kas.js) -->
+<div class="ptabs-panel" id="tab-buku-kas" role="tabpanel" aria-labelledby="tabbtn-buku-kas"<?= $tab === 'buku-kas' ? '' : ' hidden' ?>>
+  <section class="card fbu" aria-labelledby="bk-title">
+    <div class="card__head">
+      <div>
+        <h2 class="card__title" id="bk-title">Buku Kas</h2>
+        <p class="card__sub">Tutup buku = Laporan Keuangan mulai lagi dari Rp 0 (saldo, uang masuk &amp; uang keluar), seperti baru buka usaha.
+          Tidak ada yang dihapus: semua transaksi &amp; catatan sebelumnya tetap tersimpan sebagai arsip dan bisa dibuka di sini.</p>
+      </div>
+      <?php if (!$bkErr): ?>
+      <button class="btn btn--primary" type="button" id="bk-tutup" data-next="<?= e(sprintf('v.%02d', count($bkList) + 1)) ?>" data-now="<?= e($bkList[0]['label'] ?? 'v.01') ?>">
+        Tutup buku &amp; mulai dari Rp 0
+      </button>
+      <?php endif; ?>
+    </div>
+    <?php if ($bkErr): ?><p class="empty" role="alert"><?= e($bkErr) ?></p>
+    <?php else: ?>
+    <ul class="bk-list">
+      <?php foreach ($bkList as $b): $st = $bkStat[$b['versi']] ?? ['n' => 0, 'saldo' => 0]; ?>
+      <li class="bk-item<?= $b['aktif'] ? ' is-aktif' : '' ?>">
+        <div>
+          <strong>Buku <?= e($b['label']) ?></strong>
+          <span class="badge<?= $b['aktif'] ? '' : ' badge--muted' ?>"><?= $b['aktif'] ? 'Aktif' : 'Arsip' ?></span>
+          <p class="muted"><?= $b['mulai'] ? 'Mulai ' . e(date('j', strtotime($b['mulai'])) . ' ' . LOG_BLN[(int)date('n', strtotime($b['mulai'])) - 1] . ' ' . date('Y · H.i', strtotime($b['mulai']))) : 'Awal pencatatan' ?>
+            · <span class="num"><?= $st['n'] ?></span> catatan · saldo <span class="num"><?= $st['saldo'] < 0 ? '− ' : '' ?>Rp <?= number_format(abs($st['saldo']), 0, ',', '.') ?></span></p>
+        </div>
+        <a class="btn btn--secondary btn--sm" href="laporan.php<?= $b['aktif'] ? '' : '?bulan=0&buku=' . $b['versi'] ?>">Buka di Laporan</a>
+      </li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+  </section>
+</div>
+<?php endif; ?>
+
 <!-- Modal tambah / edit alat -->
 <dialog class="modal" id="eq-modal" aria-labelledby="eq-modal-title">
   <div class="window__bar">
@@ -698,4 +752,4 @@ layout_start('Pengaturan', 'pengaturan');
   </div>
 </dialog>
 
-<?php layout_end(array_merge(['pengaturan.js', 'lokasi-absen.js', 'pengumuman.js', 'harga-alat.js', 'rental.js'], $isSuper ? ['akses-admin.js'] : []), ['target' => PENGUMUMAN_TARGET]); ?>
+<?php layout_end(array_merge(['pengaturan.js', 'lokasi-absen.js', 'pengumuman.js', 'harga-alat.js', 'rental.js'], $isSuper ? ['akses-admin.js', 'buku-kas.js'] : []), ['target' => PENGUMUMAN_TARGET]); ?>

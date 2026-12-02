@@ -16,7 +16,7 @@
   var S = {
     tahun: now.getFullYear(), bulan: now.getMonth() + 1,   // bulan 0 = semua bulan
     data: null, rows: [],                                  // rows = item + saldo berjalan, urut terlama dulu
-    buku: 0,                                               // 0 = buku aktif (terbaru); lainnya = arsip v.0N
+    buku: 0,                                               // 0 = buku aktif (terbaru); lainnya = arsip v.0N (?buku=N)
     filter: 'semua', q: '', flashId: null,
     seq: 0, busy: false
   };
@@ -28,6 +28,7 @@
     if (t >= 2000 && t <= 2100) S.tahun = t;
     if (b !== null && +b >= 0 && +b <= 12) S.bulan = +b;
     if (['semua', 'masuk', 'keluar', 'tanpa'].indexOf(f) !== -1) S.filter = f;
+    if (+p.get('buku') >= 1) S.buku = +p.get('buku');   // arsip dari Pengaturan › Buku Kas (khusus Super Admin)
   })();
 
   /* ---------------- Format ---------------- */
@@ -113,7 +114,7 @@
     $('#lk-content').hidden = false;
     $('#lk-content').setAttribute('aria-busy', 'false');
     periodeSelects();
-    bukuSelect();
+    bukuMode();
     var R = hitung();
     KartuAngka(R);
     BannerNota(R);
@@ -163,8 +164,8 @@
     var b = bukuIni();
     $('#lk-kpis').innerHTML =
       kartu('Saldo Kas', esc(signed(R.saldo)), '<p class="kpi__sub">Saldo awal periode <span class="num">' + esc(signed(R.awal)) + '</span></p>' +
-        '<p class="kpi__sub lk-buku-sub">Buku ' + esc(b.label) + (b.aktif ? ' · aktif' : ' · arsip') + (b.mulai ? ' · mulai ' + esc(MH.date(String(b.mulai).slice(0, 10))) : '') + '</p>' +
-        (b.aktif ? '<button class="lk-kpi-btn" type="button" data-tutup-buku>Tutup buku &amp; mulai dari Rp 0</button>' : ''), 'kpi--dark') +
+        ((S.data.buku_list || []).length > 1 ? '<p class="kpi__sub lk-buku-sub">Buku ' + esc(b.label) + (b.aktif ? ' · aktif' : ' · arsip') + (b.mulai ? ' · mulai ' + esc(MH.date(String(b.mulai).slice(0, 10))) : '') + '</p>' : '') +
+        (b.aktif ? '' : '<a class="lk-kpi-btn" href="laporan.php">Kembali ke buku aktif</a>'), 'kpi--dark') +
       kartu('Uang Masuk', esc(plus(R.masuk)), '<p class="kpi__sub num">' + R.nMasuk + ' catatan</p>') +
       kartu('Uang Keluar', esc(minus(R.keluar)), '<p class="kpi__sub num">' + R.nKeluar + ' catatan</p>');
   }
@@ -711,51 +712,21 @@
     toastTimer = setTimeout(function () { t.classList.remove('is-in'); }, 3500);
   }
 
-  /* ---------------- Buku kas (versi): tutup buku → buku baru mulai Rp 0, catatan lama jadi arsip v.01 dst ---------------- */
+  /* ---------------- Buku kas (versi): tiap buku mulai Rp 0, catatan lama jadi arsip v.01 dst ---------------- */
   function bukuIni() {
     var list = (S.data && S.data.buku_list) || [], no = S.data ? S.data.buku : 1;
     return list.filter(function (b) { return b.versi === no; })[0] || { versi: no, label: 'v.' + String(no).padStart(2, '0'), aktif: true, mulai: null };
   }
-  function bukuSelect() {
-    var sel = $('#lk-buku'), list = S.data.buku_list || [];
-    sel.closest('label').hidden = list.length < 2;      // belum pernah tutup buku → pilihan buku disembunyikan
-    sel.innerHTML = list.map(function (b) {
-      return '<option value="' + b.versi + '"' + (b.versi === S.data.buku ? ' selected' : '') + '>Buku ' + esc(b.label) +
-        (b.aktif ? ' · aktif' : ' · arsip') + '</option>';
-    }).join('');
+  /** Arsip (?buku=N): tombol catat disembunyikan. Tutup buku & daftar arsip ada di Pengaturan › Buku Kas (Super Admin). */
+  function bukuMode() {
     document.body.classList.toggle('lk-arsip', !bukuIni().aktif);
   }
-  function tutupBuku() {
-    var b = bukuIni(), next = 'v.' + String(b.versi + 1).padStart(2, '0');
-    MH.confirmDelete({
-      window: 'Tutup Buku',
-      title: 'Tutup buku ' + b.label + ' dan mulai ' + next + ' dari Rp 0?',
-      meta: ['Saldo, uang masuk & uang keluar mulai dari 0'],
-      desc: 'Tidak ada yang dihapus. Semua transaksi & catatan yang sudah ada disimpan sebagai arsip buku ' + b.label +
-        ' dan tetap bisa dibuka lewat pilihan Buku. Transaksi & catatan baru masuk buku ' + next + '.',
-      confirm: 'Tutup buku',
-      toast: 'Buku ' + next + ' dimulai dari Rp 0',
-      action: function (pin) {
-        S.busy = true;
-        return MH.api('api/kas.php?aksi=tutup_buku', { method: 'POST', body: { pin: pin }, timeout: 20000 })
-          .then(function (d) { S.busy = false; return d; }, function (er) { S.busy = false; throw er; });
-      },
-      done: function () { S.buku = 0; S.tahun = now.getFullYear(); load(); }
-    });
-  }
-  $('#lk-buku').addEventListener('change', function () {
-    var v = +this.value, aktif = (S.data.buku_list || []).filter(function (b) { return b.aktif; })[0];
-    S.buku = aktif && aktif.versi === v ? 0 : v;
-    load();
-  });
-
   /* ---------------- Event ---------------- */
   function byId(id) { id = +id; return S.rows.filter(function (r) { return r.sumber === 'manual' && r.id === id; })[0]; }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-catat],[data-edit],[data-attach],[data-del],[data-filter],[data-tutup-buku]');
+    var t = e.target.closest('[data-catat],[data-edit],[data-attach],[data-del],[data-filter]');
     if (!t) return;
-    if (t.hasAttribute('data-tutup-buku')) { tutupBuku(); return; }
     if (t.hasAttribute('data-catat')) { openForm(t.getAttribute('data-catat')); return; }
     if (t.hasAttribute('data-filter')) { setFilter(t.getAttribute('data-filter')); return; }
     if (t.hasAttribute('data-edit') || t.hasAttribute('data-attach')) {

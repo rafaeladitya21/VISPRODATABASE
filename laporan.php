@@ -127,10 +127,6 @@ layout_start('Laporan Keuangan', 'laporan');
 
 <!-- Filter periode -->
 <div class="lk-period fbu">
-  <label hidden>
-    <span class="sr-only">Buku kas</span>
-    <select class="input" id="lk-buku" autocomplete="off" data-lpignore="true"></select>
-  </label>
   <label>
     <span class="sr-only">Bulan</span>
     <select class="input" id="lk-bulan" autocomplete="off" data-lpignore="true"></select>
