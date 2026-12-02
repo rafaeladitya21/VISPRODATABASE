@@ -16,7 +16,7 @@
       return (nama(r) + ' ' + (r.no_invoice || '') + ' ' + r.kategori + ' ' + (r.customer || '') + ' ' + (r.vendor || '')).toLowerCase().indexOf(q) !== -1;
     }) : rows;
     if (!list.length) {
-      body.innerHTML = '<tr><td colspan="6" class="tx-kas__empty">' + (q ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada pemasukan atau pengeluaran.') + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="7" class="tx-kas__empty">' + (q ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada pemasukan atau pengeluaran.') + '</td></tr>';
       return;
     }
     body.innerHTML = list.map(function (r) {
@@ -27,7 +27,11 @@
         '<td class="r num">Rp ' + MH.num(r.nominal) + '</td>' +
         '<td><span class="tx-kas__type ' + (masuk ? 'is-in' : 'is-out') + '">' +
         '<i class="' + (masuk ? 'ri-arrow-left-down-line' : 'ri-arrow-right-up-line') + '" aria-hidden="true"></i>' +
-        (masuk ? 'Pemasukan' : 'Pengeluaran') + '</span></td></tr>';
+        (masuk ? 'Pemasukan' : 'Pengeluaran') + '</span></td>' +
+        // Hapus hanya untuk catatan manual; baris otomatis (dari Transaksi Customer / Biaya Tetap) dihapus di sumbernya
+        '<td class="tx-kas__aksi">' + (r.sumber === 'manual'
+          ? '<button type="button" class="btn-icon" data-del-kas="' + r.id + '" aria-label="Hapus ' + esc(nama(r)) + '">' + MH.icon('trash') + '</button>'
+          : '') + '</td></tr>';
     }).join('');
   }
 
@@ -37,11 +41,31 @@
       rows = (d.items || []).slice().reverse();   // API: terlama dulu → tampil terbaru dulu
       render();
     }, function (err) {
-      body.innerHTML = '<tr><td colspan="6" class="tx-kas__empty">Gagal memuat: ' + esc(err.message) + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="7" class="tx-kas__empty">Gagal memuat: ' + esc(err.message) + '</td></tr>';
     });
   }
 
   if (search) search.addEventListener('input', MH.debounce(render, 150));
+  // Hapus catatan (soft delete di api/kas.php) — konfirmasi Ya / Tidak
+  body.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-del-kas]');
+    if (!b) return;
+    var id = +b.getAttribute('data-del-kas');
+    var r = rows.filter(function (x) { return x.sumber === 'manual' && x.id === id; })[0];
+    if (!r) return;
+    MH.confirmDelete({
+      window: 'Hapus Transaksi',
+      name: nama(r),
+      meta: [MH.date(r.tanggal), r.customer || '', (r.jenis === 'masuk' ? 'Pemasukan ' : 'Pengeluaran ') + 'Rp ' + MH.num(r.nominal)],
+      desc: 'Transaksi ini akan dihapus dari buku kas dan saldo dihitung ulang.',
+      toast: 'Transaksi dihapus',
+      action: function (pin) { return MH.api('api/kas.php?id=' + id, { method: 'DELETE', body: { pin: pin }, timeout: 20000 }); },
+      done: function () {
+        try { localStorage.setItem('mh-kas-changed', String(Date.now())); } catch (er) {}   // Laporan di tab lain ikut terbarui
+        load();
+      }
+    });
+  });
   // Editor transaksi ditutup → data mungkin berubah
   if (editor && window.MutationObserver) {
     new MutationObserver(function () { if (editor.hidden) load(); }).observe(editor, { attributes: true, attributeFilter: ['hidden'] });
