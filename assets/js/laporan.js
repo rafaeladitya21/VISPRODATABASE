@@ -453,8 +453,7 @@
       })() +
       '<p class="lk-rw__msg">' + esc(msg) + '</p>' +
       '<div class="lk-rw__bar" role="img" aria-label="Runway ' + esc(angka) + ' dari 12 bulan"><i style="width:' + isi.toFixed(1) + '%"></i></div>' +
-      '<div class="lk-rw__ticks num" aria-hidden="true">' + ticks + '</div>' +
-      '<p class="lk-rw__foot num">Saldo ' + esc(ringkas(saldo)) + ' · Pengeluaran ' + esc(ringkas(burn)) + '/bulan</p>';
+      '<div class="lk-rw__ticks num" aria-hidden="true">' + ticks + '</div>';
   }
   /** Rupiah ringkas: Rp 52,2 jt · Rp 1,4 M · Rp 850 rb */
   function ringkas(n) {
