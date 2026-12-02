@@ -130,7 +130,7 @@
     $('#lk-content').setAttribute('aria-busy', 'true');
     var sk = function (w, h) { return '<span class="lk-skel" style="width:' + w + ';height:' + h + 'px"></span>'; };
     $('#lk-kpis').innerHTML = [0, 1, 2].map(function (i) {
-      return '<article class="card kpi' + (i === 0 ? ' kpi--dark' : '') + '">' + sk('45%', 13) + sk('70%', 28) + sk('55%', 12) + '</article>';
+      return '<article class="card kpi' + '">' + sk('45%', 13) + sk('70%', 28) + sk('55%', 12) + '</article>';
     }).join('');
     $('#lk-warn').hidden = true;
     $('#lk-plot').innerHTML = '<div class="lk-skel lk-skel--chart"></div>';
