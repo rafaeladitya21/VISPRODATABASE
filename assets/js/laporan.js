@@ -864,7 +864,8 @@
   });
   setChartMode(chartMode);
   $('#lk-cmp').addEventListener('change', function () { setCmp(this.value); });
-  setCmp(cmpMode);
+  $('#lk-cmp').value = cmpMode;   // pilihan tersimpan → dropdown (select.js ikut sinkron lewat event change)
+  $('#lk-cmp').dispatchEvent(new Event('change'));
 
   var plot = $('#lk-plot');
   plot.addEventListener('click', function (e) {
