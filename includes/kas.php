@@ -213,12 +213,13 @@ function kas_ringkasan(): array
 /** Tanggal 1 bulan berjalan, 'YYYY-MM-01' */
 function bt_bulan_ini(): string { return date('Y-m-01'); }
 
-/** Biaya tetap yang masih berjalan atau baru akan mulai (selesai kosong / >= bulan ini) */
+/** Biaya tetap yang masih berjalan atau baru akan mulai. Yang sudah dihentikan (selesai = bulan ini) langsung hilang
+ *  dari daftar — tagihan bulan ini tetap tercatat di buku kas. */
 function bt_list(): array
 {
     $st = db()->prepare("SELECT b.id, b.nama, b.kategori, b.nominal, b.tanggal, b.mulai, b.selesai, u.name AS dibuat_nama
                            FROM biaya_tetap b LEFT JOIN users u ON u.id = b.dibuat_oleh
-                          WHERE b.selesai IS NULL OR b.selesai >= ?
+                          WHERE b.selesai IS NULL OR b.selesai > ?
                           ORDER BY b.nominal DESC, b.nama");
     $st->execute([bt_bulan_ini()]);
     return array_map(fn($r) => [
