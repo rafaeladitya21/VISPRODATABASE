@@ -16,7 +16,7 @@ require_once __DIR__ . '/kas.php';
            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
   </label>
   <div class="page-head__actions">
-    <button class="btn btn--primary" type="button" id="tx-new">
+    <button class="btn btn--secondary tk-new" type="button" id="tx-new">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       Transaksi Baru
     </button>

@@ -6016,3 +6016,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .tk-jenis { display: flex; margin-bottom: 16px; }
 .tk-jenis .seg__btn { flex: 1; }
 .tk-modal .grid2 { gap: 12px; }
+
+/* Transaksi mode kas: tombol Transaksi Baru senada dengan kotak Cari (putih, garis tipis, tinggi sama) */
+.tk-new { height: 44px; background: var(--white); border: 1px solid var(--line); color: var(--ink); }
+.tk-new:hover { border-color: var(--dash, var(--ink)); background: var(--white); }
