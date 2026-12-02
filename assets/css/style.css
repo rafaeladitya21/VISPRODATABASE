@@ -5990,3 +5990,10 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .main:has(#tx-new) .page-head { justify-content: space-between; align-items: center; }
 .tx-head-search { flex: 1; max-width: 420px; }
 .tx-head-search .input { background-color: var(--white); }
+
+/* Transaksi: sudut melengkung halus ala iOS (continuous corner / squircle) untuk kotak Cari & tombol Transaksi Baru.
+   corner-shape didukung Chrome/Edge terbaru; browser lain jatuh ke sudut bulat biasa. */
+.tx-head-search .input, .main:has(#tx-new) #tx-new { border-radius: 16px; }
+@supports (corner-shape: squircle) {
+  .tx-head-search .input, .main:has(#tx-new) #tx-new { border-radius: 30px; corner-shape: squircle; }
+}
