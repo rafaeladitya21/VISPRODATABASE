@@ -5986,5 +5986,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .main:has(#tx-new) .page-head__title,
 .tx-finder .tx-finder__count,
 .tx-finder .tx-finder__toggle { display: none !important; }
-.tx-finder:has(#tx-search:placeholder-shown) #tx-results { display: none !important; }
-.main:has(#tx-new) .page-head { justify-content: flex-end; }
+.main:has(#tx-search:placeholder-shown) .tx-finder { display: none !important; }
+.main:has(#tx-new) .page-head { justify-content: space-between; align-items: center; }
+.tx-head-search { flex: 1; max-width: 420px; }
+.tx-head-search .input { background-color: var(--white); }

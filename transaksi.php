@@ -38,9 +38,14 @@ function payment_options(): string
 layout_start('Transaksi', 'transaksi');
 ?>
 <header class="page-head fbu">
-  <div>
-    <h1 class="page-head__title">Transaksi</h1>
-  </div>
+  <h1 class="sr-only">Transaksi</h1>
+  <!-- Kotak cari sendiri di pojok kiri (tanpa kartu); daftar invoice muncul di bawah saat mengetik -->
+  <label class="search tx-finder__search tx-head-search">
+    <span class="sr-only">Cari invoice</span>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input class="input" type="search" id="tx-search" name="q_inv_2d6" placeholder="Cari no. invoice, customer, event…"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
+  </label>
   <div class="page-head__actions">
     <button class="btn btn--primary" type="button" id="tx-new">
       <span class="spinner btn__spinner" aria-hidden="true"></span>
@@ -53,12 +58,6 @@ layout_start('Transaksi', 'transaksi');
 <!-- A. Daftar invoice -->
 <section class="card fbu tx-finder">
   <div class="tx-finder__bar">
-    <label class="search tx-finder__search">
-      <span class="sr-only">Cari invoice</span>
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input class="input" type="search" id="tx-search" name="q_inv_2d6" placeholder="Cari no. invoice, customer, event…"
-             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
-    </label>
     <span class="tx-finder__count num" id="tx-count"></span>
     <button class="tx-finder__toggle" type="button" id="tx-list-toggle" aria-controls="tx-results" aria-expanded="true" hidden>
       <span>Daftar invoice</span>
