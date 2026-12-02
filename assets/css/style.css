@@ -5852,3 +5852,9 @@ button.ak-chip.is-solid { background: var(--ink); }
 .pk3-tag::after { width: 6px; height: 6px; margin-left: -3px; bottom: -3px; }
 .pk3-tag span { font-size: 10.5px; }
 .pk3-tag em { max-width: 110px; font-size: 9.5px; }
+
+/* ---------- Database Web (database-web.php) ---------- */
+.dw-table td { vertical-align: middle; }
+.dw-msg { min-width: 220px; max-width: 420px; white-space: pre-line; color: var(--muted-dark); }
+.dw-status-sel { height: 34px; min-width: 128px; padding: 0 10px; font-size: 13px; }
+.dw-btn { height: 34px; padding: 0 12px; font-size: 13px; }

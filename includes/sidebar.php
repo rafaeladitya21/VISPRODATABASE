@@ -19,6 +19,7 @@ const SIDEBAR_ICONS = [
     'clock'    => '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     'flow'     => '<rect x="8" y="2.5" width="8" height="5" rx="1.5"/><path d="M12 7.5v3.2M12 10.7l3.8 3.8L12 18.3l-3.8-3.8z"/><path d="M15.8 14.5H19v4"/><rect x="16" y="18.5" width="6" height="3" rx="1"/>',
     'cart'     => '<path d="M3 4h2.5l2.2 11h10.6l2.2-8H7"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',
+    'globe'    => '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/>',
     'book'     => '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5zM9 7.5h7M9 11h5"/>',
 ];
 /** Menu per area (admin / karyawan / magang). key => [label, href|null, ikon]; section label => item */
@@ -49,6 +50,7 @@ function sidebar_menu(string $area): array
         'MENU' => [
             'ringkasan'  => ['Dashboard',  'dashboard.php',  'grid'],
             'leads'      => ['Leads',      'leads.php',      'funnel'],
+            'database-web' => ['Database Web', 'database-web.php', 'globe'],
             'transaksi'  => ['Transaksi',  'transaksi.php',  'doc'],
             'jadwal'     => ['Jadwal & Timeline Crew', 'jadwal.php',     'calendar'],
             'customer'   => ['Customer',   'customer.php',   'users'],

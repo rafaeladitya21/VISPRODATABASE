@@ -14,6 +14,7 @@ declare(strict_types=1);
 const FITUR_ADMIN = [
     'ringkasan'     => ['Dashboard',              ['dashboard'],                                   ['summary', 'optarget']],
     'leads'         => ['Leads',                  ['leads'],                                       []],
+    'database-web'  => ['Database Web',           ['database-web'],                                ['leadsweb']],
     'transaksi'     => ['Transaksi',              ['transaksi'],                                   []],
     'jadwal'        => ['Jadwal & Timeline Crew', ['jadwal', 'timeline', 'tugas'],                 ['timeline']],
     'customer'      => ['Customer',               ['customer'],                                    []],

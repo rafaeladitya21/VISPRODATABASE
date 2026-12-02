@@ -9,12 +9,12 @@
 declare(strict_types=1);
 
 const MH_PAGES = ['index', 'login', 'logout', 'dashboard', 'transaksi', 'customer', 'harga-alat',
-                  'inventaris', 'jadwal', 'leads', 'spk', 'invoice', 'akun-karyawan', 'slip-gaji', 'pengaturan', 'slip-cetak',
+                  'inventaris', 'jadwal', 'leads', 'database-web', 'spk', 'invoice', 'akun-karyawan', 'slip-gaji', 'pengaturan', 'slip-cetak',
                   'intern', 'absensi', 'absensi-cetak', 'jurnal-magang', 'pengumuman', 'laporan', 'daftar', 'tugas', 'timeline', 'alur', 'pengadaan', 'label-inventaris', 'surat-ortu'];
 const MH_KARYAWAN_PAGES = ['index', 'beranda', 'jadwal', 'slip', 'pengadaan', 'plot'];
 const MH_MAGANG_PAGES   = ['index', 'beranda', 'jurnal', 'jadwal', 'plot'];
 const MH_GURU_PAGES     = ['index', 'siswa', 'rekap', 'cetak'];
-const MH_APIS  = ['auth', 'customers', 'equipment', 'inventory', 'leads', 'schedule', 'summary', 'transactions',
+const MH_APIS  = ['auth', 'customers', 'equipment', 'inventory', 'leads', 'leadsweb', 'schedule', 'summary', 'transactions',
                   'myslip', 'staff', 'tarif', 'settings', 'payroll', 'absen', 'jurnal', 'absensi', 'jurnalmagang', 'lokasi', 'pengumuman', 'guru', 'logosekolah', 'kas', 'biayatetap', 'laporanpin', 'google', 'fonnte', 'foto', 'daftar', 'tugas', 'cron', 'timeline', 'optarget', 'aktif', 'pengadaan', 'kpifreelance', 'checkin', 'bukti', 'security', 'tabungan', 'rental', 'aksesadmin'];
 
 $root = dirname(__DIR__);

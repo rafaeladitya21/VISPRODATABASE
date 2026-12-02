@@ -1188,6 +1188,22 @@ const MH_MIGRATIONS = [
                     ORDER BY (name ILIKE '%rafael%') DESC, (name ILIKE '%rafa%') DESC, id
                     LIMIT 1);
         SQL,
+
+    // 49 — Database Web: isi form "Let's talk" visualproduction.id (ditulis website lewat API Supabase).
+    //      Tabel sudah dibuat dari Supabase; IF NOT EXISTS agar database baru ikut punya.
+    49 => <<<'SQL'
+        CREATE TABLE IF NOT EXISTS leads_web (
+          id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          full_name  TEXT        NOT NULL,
+          whatsapp   TEXT        NOT NULL,
+          vendor     TEXT        NOT NULL,
+          message    TEXT        NOT NULL,
+          status     TEXT        NOT NULL DEFAULT 'baru',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+        ALTER TABLE leads_web ENABLE ROW LEVEL SECURITY;
+        CREATE INDEX IF NOT EXISTS idx_leads_web_created ON leads_web (created_at DESC);
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */
