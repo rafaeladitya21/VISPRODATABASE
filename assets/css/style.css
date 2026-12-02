@@ -5875,6 +5875,10 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 @media (max-width: 600px) { .bk-item { flex-direction: column; align-items: stretch; } }
 
 /* Transaksi: daftar invoice — event sudah lewat = stabilo merah */
-.table tr.tx-lewat td { background: var(--red-soft); }
-.table tr.tx-lewat td:first-child { box-shadow: inset 3px 0 0 var(--red); }
-.table tr.tx-lewat:hover td { background: var(--red-line); }
+.table tr.tx-lewat td { background: #FCA5A5; color: #450A0A; }
+.table tr.tx-lewat td .muted { color: #7F1D1D; }
+.table tr.tx-lewat td:first-child { box-shadow: inset 5px 0 0 #B91C1C; }
+.table tr.tx-lewat:hover td { background: #F87171; }
+[data-theme="dark"] .table tr.tx-lewat td { background: rgba(239, 68, 68, .45); color: #FFF; }
+[data-theme="dark"] .table tr.tx-lewat td .muted { color: #FECACA; }
+[data-theme="dark"] .table tr.tx-lewat:hover td { background: rgba(239, 68, 68, .6); }
