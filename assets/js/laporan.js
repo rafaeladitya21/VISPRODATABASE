@@ -160,14 +160,39 @@
     return '<article class="card kpi' + (cls ? ' ' + cls : '') + '"><p class="kpi__label">' + label + '</p>' +
       '<p class="kpi__value num">' + value + '</p>' + sub + '</article>';
   }
+  /* ---- Perbandingan dengan bulan sebelumnya (hanya bila satu bulan dipilih & bukan Januari) ---- */
+  function bulanLalu() {
+    if (!S.bulan || S.bulan < 2) return null;
+    var m = S.bulan - 1, masuk = 0, keluar = 0;
+    S.rows.forEach(function (r) {
+      if (bulanOf(r.tanggal) !== m) return;
+      if (r.jenis === 'masuk') masuk += r.nominal; else keluar += r.nominal;
+    });
+    return { label: MH.BULAN_PENDEK[m - 1], masuk: masuk, keluar: keluar };
+  }
+  /** "▲ 12,5% vs Nov" — goodUp: naik = baik (hijau); false untuk pengeluaran (naik = merah) */
+  function delta(cur, prev, goodUp, label) {
+    if (prev === null || prev === undefined || label === undefined) return '';
+    var vs = ' <span>vs ' + esc(label) + '</span>';
+    if (!isFinite(cur) || !isFinite(prev)) return '';
+    if (!prev) {
+      if (!cur) return '<p class="kpi__delta is-flat num">– 0%' + vs + '</p>';
+      return '<p class="kpi__delta ' + ((cur > 0) === goodUp ? 'is-good' : 'is-bad') + ' num">' + (cur > 0 ? '▲' : '▼') + ' baru' + vs + '</p>';
+    }
+    var pct = (cur - prev) / Math.abs(prev) * 100;
+    if (Math.abs(pct) < 0.05) return '<p class="kpi__delta is-flat num">– 0%' + vs + '</p>';
+    var naik = pct > 0, cls = naik === goodUp ? 'is-good' : 'is-bad';
+    var txt = Math.abs(pct).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
+    return '<p class="kpi__delta ' + cls + ' num" title="' + esc(rp(prev)) + ' bulan lalu">' + (naik ? '▲ ' : '▼ ') + txt + vs + '</p>';
+  }
+
   function KartuAngka(R) {
-    var b = bukuIni();
-    $('#lk-kpis').innerHTML =
-      kartu('Saldo Kas', esc(signed(R.saldo)), '<p class="kpi__sub">Saldo awal periode <span class="num">' + esc(signed(R.awal)) + '</span></p>' +
+    var b = bukuIni(), L = bulanLalu();    $('#lk-kpis').innerHTML =
+      kartu('Saldo Kas', esc(signed(R.saldo)), (L ? delta(R.saldo, R.awal, true, L.label) : '') + '<p class="kpi__sub">Saldo awal periode <span class="num">' + esc(signed(R.awal)) + '</span></p>' +
         ((S.data.buku_list || []).length > 1 ? '<p class="kpi__sub lk-buku-sub">Buku ' + esc(b.label) + (b.aktif ? ' · aktif' : ' · arsip') + (b.mulai ? ' · mulai ' + esc(MH.date(String(b.mulai).slice(0, 10))) : '') + '</p>' : '') +
         (b.aktif ? '' : '<a class="lk-kpi-btn" href="laporan.php">Kembali ke buku aktif</a>'), 'kpi--dark') +
-      kartu('Uang Masuk', esc(plus(R.masuk)), '<p class="kpi__sub num">' + R.nMasuk + ' catatan</p>') +
-      kartu('Uang Keluar', esc(minus(R.keluar)), '<p class="kpi__sub num">' + R.nKeluar + ' catatan</p>');
+      kartu('Uang Masuk', esc(plus(R.masuk)), (L ? delta(R.masuk, L.masuk, true, L.label) : '') + '<p class="kpi__sub num">' + R.nMasuk + ' catatan</p>') +
+      kartu('Uang Keluar', esc(minus(R.keluar)), (L ? delta(R.keluar, L.keluar, false, L.label) : '') + '<p class="kpi__sub num">' + R.nKeluar + ' catatan</p>');
   }
 
   /* ---- Banner nota belum ada ---- */
@@ -345,12 +370,16 @@
     var nowY = now.getFullYear(), nowM = now.getMonth() + 1;
     var akhir = S.bulan || (S.tahun === nowY ? nowM : 12);
     if (S.tahun === nowY) akhir = Math.min(akhir, nowM);
-    var mulai = Math.max(1, akhir - 2), nBulan = akhir - mulai + 1, keluar = 0;
-    S.rows.forEach(function (r) {
-      var b = bulanOf(r.tanggal);
-      if (r.jenis === 'keluar' && b >= mulai && b <= akhir) keluar += r.nominal;
-    });
-    var burn = keluar / nBulan, saldo = R.saldo;
+    // Pengeluaran rata-rata 3 bulan terakhir s/d bulan ke-a
+    var burnAt = function (a) {
+      var m0 = Math.max(1, a - 2), k = 0;
+      S.rows.forEach(function (r) { var b = bulanOf(r.tanggal); if (r.jenis === 'keluar' && b >= m0 && b <= a) k += r.nominal; });
+      return k / (a - m0 + 1);
+    };
+    var burn = burnAt(akhir), saldo = R.saldo;
+    // Runway bulan lalu: saldo akhir bulan lalu (= saldo awal bulan ini) ÷ pengeluaran s/d bulan lalu
+    var L = bulanLalu(), burnL = L ? burnAt(S.bulan - 1) : 0;
+    var blnL = L ? (R.awal <= 0 ? 0 : burnL > 0 ? R.awal / burnL : Infinity) : null;
     var head = function (badge) {
       return '<div class="lk-rw__head"><h2 class="card__title" id="lk-rw-title">Runway kas</h2>' + (badge || '') + '</div>';
     };
@@ -383,6 +412,7 @@
     el.className = 'card lk-rw fbu is-' + st;
     el.innerHTML = head('<span class="lk-rw__badge">' + label + '</span>') +
       '<p class="lk-rw__big num">' + angka + '<small>bulan</small></p>' +
+      (L && bln !== Infinity && blnL !== Infinity ? delta(bln, blnL, true, L.label).replace('kpi__delta', 'kpi__delta lk-rw__delta') : '') +
       '<p class="lk-rw__msg">' + esc(msg) + '</p>' +
       '<div class="lk-rw__bar" role="img" aria-label="Runway ' + esc(angka) + ' dari 12 bulan"><i style="width:' + isi.toFixed(1) + '%"></i></div>' +
       '<div class="lk-rw__ticks num" aria-hidden="true">' + ticks + '</div>' +

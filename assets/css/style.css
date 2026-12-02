@@ -5904,3 +5904,19 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 /* Laporan: judul halaman disembunyikan (hanya untuk pembaca layar) → tombol aksi rata kanan */
 .page-head--bare { justify-content: flex-end; }
 .page-head--bare .page-head__actions:empty { display: none; }
+
+/* Laporan: 4 kartu atas sama lebar (Runway · Saldo · Masuk · Keluar) + persentase naik/turun vs bulan lalu */
+.lk-top { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lk-top > #lk-kpis { display: contents; }
+.lk-top > .lk-rw { order: -1; }
+@media (max-width: 1200px) { .lk-top { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px)  { .lk-top { grid-template-columns: minmax(0, 1fr); } }
+.kpi__delta { margin: 0; font-size: 13px; font-weight: 500; }
+.kpi__delta span { font-weight: 400; color: var(--muted); }
+.kpi__delta.is-good { color: #16A34A; }
+.kpi__delta.is-bad  { color: var(--red); }
+.kpi__delta.is-flat { color: var(--muted); }
+.kpi--dark .kpi__delta.is-good { color: #4ADE80; }
+.kpi--dark .kpi__delta.is-bad  { color: #F87171; }
+.kpi--dark .kpi__delta span, .kpi--dark .kpi__delta.is-flat { color: #A3A3A3; }
+.lk-rw__delta { margin-top: 6px; }
