@@ -63,7 +63,6 @@ try {
     /* ---------- Rekanan ---------- */
     if (isset($_GET['rekanan'])) {
         if ($method === 'DELETE') {
-            require_pin('delete_rental', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
             $pdo->prepare('DELETE FROM rental_rekanan WHERE id = ?')->execute([(int)$_GET['rekanan']]);   // alat ikut (CASCADE)
             json_response(rental_full());
         }
@@ -88,7 +87,6 @@ try {
 
     /* ---------- Alat ---------- */
     if ($method === 'DELETE') {
-        require_pin('delete_rental', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
         $pdo->prepare('DELETE FROM rental_alat WHERE id = ?')->execute([(int)($_GET['id'] ?? 0)]);
         json_response(rental_full());
     }

@@ -228,7 +228,6 @@ try {
 
     /* ---------------- Hapus ---------------- */
     if ($method === 'DELETE') {
-        require_pin('delete_inventaris', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);   // wajib kode sandi hapus
         $id = (int)($_GET['id'] ?? 0);
         $pdo->beginTransaction();
         $item = inv_get($id, true);
@@ -361,9 +360,6 @@ try {
             } elseif ($action === 'unit_delete') {
                 // Unit tertentu hilang / dijual / dibuang → hapus unit itu saja, jumlah alat berkurang 1
                 if (($user['role'] ?? '') !== 'admin') $fail('Hanya Admin yang boleh menghapus unit.', 403);
-                $pdo->rollBack();
-                require_pin('delete_inventaris', DELETE_CUSTOMER_PIN_HASH, $in['pin'] ?? null);
-                $pdo->beginTransaction();
                 $unit = inv_unit_get($unitId, true);
                 if (!$unit) $fail('Unit tidak ditemukan.', 404);
                 $item = inv_get($unit['item_id'], true);

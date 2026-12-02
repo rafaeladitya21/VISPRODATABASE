@@ -678,7 +678,7 @@
 
   f.aktif.addEventListener('change', function () { syncTipe(); if (!f.aktif.checked) clearErr(f.gaji_pokok); });
 
-  /* ---------- Hapus akun (permanen, wajib kode sandi hapus) ----------
+  /* ---------- Hapus akun (permanen, konfirmasi Ya / Tidak) ----------
      Akun yang punya riwayat (job, slip, absen, jurnal, tugas) tidak bisa dihapus → nonaktifkan saja. */
   $('#st-del').addEventListener('click', function () {
     var k = editing;

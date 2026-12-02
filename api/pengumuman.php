@@ -98,7 +98,6 @@ try {
     }
 
     if ($method === 'DELETE') {
-        require_pin('delete_pengumuman', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);   // wajib kode sandi hapus
         $id = (int)($_GET['id'] ?? 0);
         $before = pg_row($id);
         if (!$before) json_error('Pengumuman tidak ditemukan.', 404);

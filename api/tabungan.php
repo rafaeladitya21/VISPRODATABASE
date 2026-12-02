@@ -213,7 +213,6 @@ try {
     }
 
     if ($method === 'DELETE' && isset($_GET['sheet'], $_GET['rincian'])) {
-        require_pin('delete_tabungan', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
         $st = $pdo->prepare('UPDATE tabungan
                                 SET rincian = COALESCE((SELECT jsonb_agg(x.v ORDER BY x.i)
                                                           FROM jsonb_array_elements(rincian) WITH ORDINALITY AS x(v, i)
@@ -224,7 +223,6 @@ try {
     }
 
     if ($method === 'DELETE' && isset($_GET['sheet'])) {
-        require_pin('delete_tabungan', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
         $st = $pdo->prepare('DELETE FROM tabungan WHERE id = ?');
         $st->execute([(int)$_GET['sheet']]);
         json_response(['ok' => true, 'sheets' => tb_sheets()]);
@@ -232,10 +230,6 @@ try {
 
     if ($method === 'DELETE' && isset($_GET['baris'])) {
         $r = tb_get_row((int)$_GET['baris']);
-        // Baris kosong (belum ada nominal) boleh langsung dihapus; yang berisi uang wajib kode sandi
-        if ((int)$r['setor'] > 0 || (int)$r['tarik'] > 0) {
-            require_pin('delete_tabungan', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
-        }
         $pdo->prepare('DELETE FROM tabungan_baris WHERE id = ?')->execute([(int)$r['id']]);
         json_response(['ok' => true]);
     }

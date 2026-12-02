@@ -74,7 +74,7 @@
   function satuanText(per) {
     return ['hari', 'jam', 'project'].filter(function (k) { return per && per[k]; }).map(function (k) { return ' · ' + per[k] + ' ' + k; }).join('');
   }
-  /* ---------- Hapus slip (dialog bersama MH.confirmDelete; kode sandi dicek di server) ---------- */
+  /* ---------- Hapus slip (dialog bersama MH.confirmDelete: Ya / Tidak) ---------- */
   function askDelete(s) {
     if (!s) return;
     var name = s.name || (s.karyawan && s.karyawan.name) || '';

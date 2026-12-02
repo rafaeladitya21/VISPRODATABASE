@@ -396,7 +396,6 @@ try {
 
     if ($method === 'DELETE') {
         // Wajib kode sandi hapus (dikirim di body, bukan di URL agar tidak tercatat di log)
-        require_pin('delete_karyawan', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
         $id = (int)($_GET['id'] ?? 0);
         $st = db()->prepare("SELECT u.id, u.name, u.email,
                 (SELECT COUNT(DISTINCT tc.transaction_id) FROM transaction_crew tc WHERE tc.user_id = u.id) AS jobs, " . STAFF_RIWAYAT_SQL . "

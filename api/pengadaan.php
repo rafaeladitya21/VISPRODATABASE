@@ -146,7 +146,6 @@ try {
 
     if ($method === 'DELETE') {
         if (!$admin) json_error('Akses ditolak.', 403);
-        require_pin('delete_pengadaan', DELETE_CUSTOMER_PIN_HASH, $in['pin'] ?? null);
         $p = pgd_ambil((int)($_GET['id'] ?? 0), true, $uid);
         $pdo->prepare('DELETE FROM pengadaan WHERE id = ?')->execute([$p['id']]);
         log_activity($uid, 'hapus_pengadaan', 'pengadaan', $p['id'], $p);

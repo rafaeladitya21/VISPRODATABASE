@@ -63,7 +63,6 @@ try {
     }
 
     if ($method === 'DELETE') {
-        require_pin('delete_transaksi', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);   // wajib kode sandi hapus
         $id = tx_id_by_invoice((string)($_GET['inv'] ?? ''));
         if (!$id) json_error('Invoice tidak ditemukan.', 404);
         db()->prepare('DELETE FROM transactions WHERE id = ?')->execute([$id]); // rincian ikut terhapus (CASCADE)

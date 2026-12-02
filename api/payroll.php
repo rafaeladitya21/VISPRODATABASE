@@ -249,7 +249,6 @@ try {
         $id = (int)($_GET['id'] ?? 0);
         $slip = slip_row_by_id($id);
         if (!$slip) json_error('Slip tidak ditemukan.', 404);
-        require_pin('delete_slip', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
         $k = karyawan_row((int)$slip['user_id']);
         $kode = slip_kode($slip, (string)($k['name'] ?? ''));
         db()->prepare('DELETE FROM slip WHERE id = ?')->execute([$id]);

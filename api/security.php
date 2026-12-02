@@ -113,7 +113,6 @@ try {
         json_response(sec_all());
     }
     if ($method === 'DELETE') {
-        require_pin('delete_cctv', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
         $st = $pdo->prepare('DELETE FROM security_devices WHERE id = ?');
         $st->execute([(int)($_GET['id'] ?? 0)]);
         if (!$st->rowCount()) json_error('Perangkat tidak ditemukan.', 404);

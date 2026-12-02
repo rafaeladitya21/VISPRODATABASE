@@ -24,7 +24,7 @@ $uid = (int)$user['id'];
 // Tutup buku: dari Pengaturan (bukan halaman Laporan) → tidak lewat kunci Laporan, tapi wajib Super Admin + kode sandi
 if ($method === 'POST' && ($_GET['aksi'] ?? '') === 'tutup_buku') {
     if (!is_super_admin($user)) json_error('Hanya Super Admin yang bisa tutup buku.', 403);
-    require_pin('delete_kas', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
+    require_pin('tutup_buku', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);   // tutup buku tetap pakai kode sandi
     try {
         $last = db()->query('SELECT MAX(mulai_at) > LOCALTIMESTAMP - interval \'1 minute\' FROM kas_buku')->fetchColumn();
         if ($last) json_error('Buku baru baru saja dibuat. Tunggu sebentar sebelum tutup buku lagi.', 409);
@@ -103,7 +103,6 @@ try {
     }
 
     if ($method === 'DELETE') {
-        require_pin('delete_kas', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);   // wajib kode sandi hapus
         $id = (int)($_GET['id'] ?? 0);
         $n = kas_as_user($uid, function (PDO $pdo) use ($id) {
             $st = $pdo->prepare('UPDATE kas SET dihapus_at = LOCALTIMESTAMP(0) WHERE id = ? AND dihapus_at IS NULL');

@@ -68,7 +68,6 @@ try {
     }
 
     if ($method === 'DELETE') {
-        require_pin('delete_biaya_tetap', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);   // wajib kode sandi hapus
         $pdo->beginTransaction();
         try {
             $old = bt_find((int)($_GET['id'] ?? 0), $ini);

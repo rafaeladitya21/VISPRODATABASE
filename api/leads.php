@@ -366,7 +366,6 @@ try {
 
     /* ---------------- Hapus ---------------- */
     if ($method === 'DELETE') {
-        require_pin('delete_lead', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);   // wajib kode sandi hapus
         $id = (int)($_GET['id'] ?? 0);
         $st = $pdo->prepare('DELETE FROM leads WHERE id = ?');   // riwayat ikut terhapus (CASCADE)
         $st->execute([$id]);

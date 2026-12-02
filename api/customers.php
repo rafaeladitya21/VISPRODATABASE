@@ -107,7 +107,6 @@ try {
 
     if ($method === 'DELETE') {
         // Wajib kode sandi (dikirim di body, bukan di URL agar tidak tercatat di log)
-        require_pin('delete_customer', DELETE_CUSTOMER_PIN_HASH, read_json()['pin'] ?? null);
 
         $code = (string)($_GET['code'] ?? '');
         $st = db()->prepare('SELECT c.id, COUNT(t.id) AS n FROM customers c LEFT JOIN transactions t ON t.customer_id = c.id

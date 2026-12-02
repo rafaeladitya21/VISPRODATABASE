@@ -519,15 +519,25 @@
     cd.setErr(o.error || '', !!o.error);
     setTimeout(function () { (o.blocked ? cd.dlg.querySelector('[data-cdlg-cancel]') : o.noPin ? cd.ok : cd.pin).focus(); }, 30);
   }
-  MH.confirmDelete = function (o) {
+  function cdOpen(o) {
     if (!cd) cdBuild();
     cd.busy = false;
     cd.returnFocus = document.activeElement;
     cdRender(o);
     if (!cd.dlg.open) { if (typeof cd.dlg.showModal === 'function') cd.dlg.showModal(); else cd.dlg.setAttribute('open', ''); }
+  }
+  /** Hapus: cukup konfirmasi "Anda yakin?" Ya / Tidak — TANPA kode sandi (needPin: true = tetap minta kode sandi, mis. tutup buku) */
+  MH.confirmDelete = function (o) {
+    if (o.needPin) { cdOpen(o); return; }
+    cdOpen(Object.assign({}, o, {
+      noPin: true,
+      title: o.title || ('Anda yakin ingin menghapus ' + (o.name || 'data ini') + '?'),
+      confirm: !o.confirm || o.confirm === 'Hapus' ? 'Ya, hapus' : o.confirm,
+      cancelLabel: o.cancelLabel || 'Tidak'
+    }));
   };
-  /** Nama umum untuk dialog kode sandi yang bukan hapus (mis. buka Laporan) — komponen yang sama */
-  MH.pinDialog = MH.confirmDelete;
+  /** Dialog kode sandi yang bukan hapus (mis. buka Laporan) — komponen yang sama, kolom kode sandi tampil */
+  MH.pinDialog = cdOpen;
 
   // Klik backdrop menutup modal
   document.addEventListener('click', function (e) {

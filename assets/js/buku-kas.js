@@ -13,6 +13,7 @@
       desc: 'Tidak ada yang dihapus. Semua transaksi & catatan yang sudah ada disimpan sebagai arsip buku ' + now +
         '. Transaksi & catatan baru masuk buku ' + next + '.',
       confirm: 'Tutup buku',
+      needPin: true,   // tutup buku tetap pakai kode sandi
       action: function (pin) {
         return MH.api('api/kas.php?aksi=tutup_buku', { method: 'POST', body: { pin: pin }, timeout: 20000 });
       },
