@@ -23,10 +23,12 @@ const KAS_COLS = 'id, tanggal, jenis, kategori, nominal, keterangan, no_invoice,
  * Baris otomatis tidak disimpan di tabel kas — diubah lewat halaman Transaksi.
  * + Biaya tetap: satu pengeluaran per bulan dari biaya_tetap.mulai s/d selesai (maks. bulan berjalan),
  *   pada tanggal biaya_tetap.tanggal. Bulan depan baru muncul saat bulannya tiba.
- * Kolom: id (teks), sumber ('manual'|'transaksi'|'tetap'), tanggal, jenis, kategori, nominal, keterangan,
+ * + Patokan saldo (kas_patokan): satu baris 'penyesuaian' di akhir tanggal patokan sebesar selisih saldo rekening
+ *   dengan saldo buku kas saat itu → saldo berjalan = saldo rekening. Bukan uang masuk/keluar (tidak ikut total).
+ * Kolom: id (teks), sumber ('manual'|'transaksi'|'tetap'|'penyesuaian'), tanggal, jenis, kategori, nominal, keterangan,
  *        no_invoice, link_nota, dicatat_nama, dicatat_at, diubah_nama, diubah_at
  */
-const KAS_SEMUA_SQL = "(
+const KAS_SEMUA_SQL = "(WITH kr AS (
     SELECT k.id::text AS id, 'manual' AS sumber, k.tanggal, k.jenis::text AS jenis, k.kategori::text AS kategori,
            k.nominal, k.keterangan::text AS keterangan, k.no_invoice::text AS no_invoice, k.link_nota,
            k.dicatat_nama::text AS dicatat_nama, k.dicatat_at, k.diubah_nama::text AS diubah_nama, k.diubah_at
@@ -54,6 +56,24 @@ const KAS_SEMUA_SQL = "(
      CROSS JOIN LATERAL generate_series(b.mulai::timestamp,
            LEAST(COALESCE(b.selesai, date_trunc('month', CURRENT_DATE)::date), date_trunc('month', CURRENT_DATE)::date)::timestamp,
            interval '1 month') AS m
+), pk AS (
+    -- selisih = saldo rekening patokan − saldo semua catatan s/d akhir tanggal patokan
+    SELECT p.id, p.tanggal, p.keterangan, p.dibuat_at, u.name::text AS nama,
+           p.saldo - (SELECT COALESCE(SUM(CASE WHEN kr.jenis = 'masuk' THEN kr.nominal ELSE -kr.nominal END), 0)
+                        FROM kr WHERE kr.tanggal <= p.tanggal) AS selisih
+      FROM kas_patokan p
+      LEFT JOIN users u ON u.id = p.dibuat_oleh
+     WHERE p.dihapus_at IS NULL
+), pj AS (
+    -- patokan sebelumnya sudah menggeser saldo → penyesuaian berikutnya cukup selisihnya
+    SELECT pk.*, (pk.selisih - COALESCE(LAG(pk.selisih) OVER (ORDER BY pk.tanggal), 0))::bigint AS adj FROM pk
+)
+    SELECT * FROM kr
+    UNION ALL
+    SELECT 'pk-' || pj.id, 'penyesuaian', pj.tanggal, CASE WHEN pj.adj >= 0 THEN 'masuk' ELSE 'keluar' END,
+           'Penyesuaian Saldo', abs(pj.adj), COALESCE(NULLIF(pj.keterangan, ''), 'Saldo disamakan dengan rekening'),
+           NULL::text, NULL::text, pj.nama, pj.dibuat_at, NULL::text, NULL::timestamp
+      FROM pj
 ) AS ks";
 
 /** Link folder Drive untuk tombol "Folder Nota" ('' = tombol disembunyikan) */
@@ -107,7 +127,7 @@ function kas_input(array $in): array
 /** Baris view → JSON (nominal int, waktu "YYYY-MM-DD HH:MM:SS") */
 function kas_row(array $r): array
 {
-    $sumber = in_array($r['sumber'] ?? '', ['transaksi', 'tetap'], true) ? $r['sumber'] : 'manual';
+    $sumber = in_array($r['sumber'] ?? '', ['transaksi', 'tetap', 'penyesuaian'], true) ? $r['sumber'] : 'manual';
     return [
         'id' => $sumber !== 'manual' ? (string)$r['id'] : (int)$r['id'], 'sumber' => $sumber, 'tanggal' => (string)$r['tanggal'], 'jenis' => (string)$r['jenis'],
         'kategori' => (string)$r['kategori'], 'nominal' => (int)$r['nominal'],
@@ -150,6 +170,7 @@ function kas_stamp(): string
             (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM kas) || '|' ||
             (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM transactions) || '|' ||
             (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM biaya_tetap) || '|' ||
+            (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM kas_patokan) || '|' ||
             to_char(CURRENT_DATE, 'YYYYMM'))")->fetchColumn();   // ganti bulan → baris biaya tetap baru
 }
 
@@ -161,14 +182,36 @@ function kas_ringkasan(): array
 {
     $r = db()->query("SELECT
             COALESCE(SUM(CASE WHEN jenis = 'masuk' THEN nominal ELSE -nominal END), 0) AS saldo,
-            COALESCE(SUM(nominal) FILTER (WHERE jenis = 'masuk'
+            COALESCE(SUM(nominal) FILTER (WHERE jenis = 'masuk' AND sumber <> 'penyesuaian'
                 AND date_trunc('month', tanggal) = date_trunc('month', CURRENT_DATE)), 0) AS masuk_bulan,
-            COALESCE(SUM(nominal) FILTER (WHERE jenis = 'keluar'
+            COALESCE(SUM(nominal) FILTER (WHERE jenis = 'keluar' AND sumber <> 'penyesuaian'
                 AND date_trunc('month', tanggal) = date_trunc('month', CURRENT_DATE)), 0) AS keluar_bulan,
             COUNT(*) FILTER (WHERE jenis = 'keluar' AND sumber = 'manual' AND link_nota IS NULL
                 AND EXTRACT(YEAR FROM tanggal) = EXTRACT(YEAR FROM CURRENT_DATE)) AS tanpa_nota
         FROM " . KAS_SEMUA_SQL)->fetch();
     return array_map('intval', $r);
+}
+
+/* ---------------- Patokan saldo (samakan dengan rekening) ---------------- */
+
+/** Validasi form patokan: tanggal (akhir hari itu) + saldo rekening (boleh 0 / minus) */
+function kas_patokan_input(array $in): array
+{
+    $tanggal = (string)($in['tanggal'] ?? '');
+    $d = DateTime::createFromFormat('!Y-m-d', $tanggal);
+    if ($tanggal === '' || !$d || $d->format('Y-m-d') !== $tanggal) json_error('Tanggal wajib diisi.');
+    $y = (int)$d->format('Y');
+    if ($y < 2000 || $y > 2100) json_error('Tanggal tidak valid.');
+
+    $raw = trim((string)($in['saldo'] ?? ''));
+    if ($raw === '') json_error('Saldo rekening wajib diisi (boleh 0).');
+    $minus = str_starts_with($raw, '-') || str_starts_with($raw, '−');
+    $saldo = to_rupiah(ltrim($raw, "-− "));
+    if ($minus) $saldo = -$saldo;
+
+    $ket = trim(preg_replace('/\s+/u', ' ', (string)($in['keterangan'] ?? '')));
+    if (mb_strlen($ket) > 255) json_error('Keterangan maksimal 255 karakter.');
+    return ['tanggal' => $tanggal, 'saldo' => $saldo, 'keterangan' => $ket === '' ? null : $ket];
 }
 
 /* ---------------- Biaya tetap bulanan ---------------- */
