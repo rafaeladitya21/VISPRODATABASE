@@ -5900,3 +5900,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .lk-top { grid-template-columns: minmax(260px, 1.15fr) minmax(0, 3fr); }
 .lk-top > .lk-rw { order: -1; }
 @media (max-width: 1200px) { .lk-top { grid-template-columns: minmax(0, 1fr); } }
+
+/* Laporan: judul halaman disembunyikan (hanya untuk pembaca layar) → tombol aksi rata kanan */
+.page-head--bare { justify-content: flex-end; }
+.page-head--bare .page-head__actions:empty { display: none; }

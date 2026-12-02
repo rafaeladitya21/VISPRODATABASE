@@ -18,11 +18,8 @@ laporan_touch();
 $folder = kas_drive_folder();
 layout_start('Laporan Keuangan', 'laporan');
 ?>
-<header class="page-head fbu">
-  <div>
-    <h1 class="page-head__title">Laporan Keuangan</h1>
-    <p class="page-head__sub">Arus kas masuk &amp; keluar · nota tersimpan di Google Drive</p>
-  </div>
+<header class="page-head page-head--bare fbu">
+  <h1 class="sr-only">Laporan Keuangan</h1>
   <div class="page-head__actions">
     <?php if ($folder !== ''): ?>
     <a class="btn btn--secondary" href="<?= e($folder) ?>" target="_blank" rel="noopener noreferrer">
