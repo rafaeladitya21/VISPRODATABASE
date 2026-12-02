@@ -447,13 +447,7 @@
       // Kiri: angka besar + persentase · kanan: perkiraan habis + garis 1–12
       '<div class="lk-rw__row"><div class="lk-rw__left">' +
       '<p class="lk-rw__big num">' + angka + '<small>bulan</small></p>' +
-      (function () {
-        var B = banding();
-        return delta(B.runway, true, B.label, function (v) { return (Math.floor(v * 10) / 10).toFixed(1).replace('.', ',') + ' bulan'; })
-          .replace('kpi__delta', 'kpi__delta lk-rw__delta');
-      })() +
       '</div><div class="lk-rw__right">' +
-      '<p class="lk-rw__msg">' + esc(msg) + '</p>' +
       '<div class="lk-rw__bar" role="img" aria-label="Runway ' + esc(angka) + ' dari 12 bulan"><i style="width:' + isi.toFixed(1) + '%"></i></div>' +
       '<div class="lk-rw__ticks num" aria-hidden="true">' + ticks + '</div></div></div>';
   }
