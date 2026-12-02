@@ -5924,7 +5924,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 /* Laporan: filter Bulan/Tahun rata kanan + pembanding 7 hari / 1 bulan / 3 bulan / 1 tahun */
 .lk-period { justify-content: flex-end; align-items: center; }
 .lk-cmp { margin-right: auto; }
-@media (max-width: 640px) { .lk-cmp { width: 100%; margin-right: 0; } .lk-cmp .seg__btn { flex: 1; } }
+.lk-cmp .input { min-width: 140px; }
 
 /* Laporan (sementara): hanya 4 kartu atas + filter periode yang tampil; bagian lain disembunyikan.
    Hapus blok ini untuk menampilkan lagi grafik, rincian, tabel catatan, tombol header & Biaya Tetap. */

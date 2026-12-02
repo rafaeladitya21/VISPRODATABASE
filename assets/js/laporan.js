@@ -217,11 +217,7 @@
   function setCmp(m) {
     cmpMode = m;
     try { localStorage.setItem('mh-lk-cmp', m); } catch (e) {}
-    $$('#lk-cmp [data-cmp]').forEach(function (b) {
-      var on = b.getAttribute('data-cmp') === m;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', on);
-    });
+    if ($('#lk-cmp').value !== m) $('#lk-cmp').value = m;
     if (S.data) { var R = hitung(); KartuAngka(R); Runway(R); }
   }
 
@@ -867,10 +863,7 @@
     if (b) setChartMode(b.getAttribute('data-mode'));
   });
   setChartMode(chartMode);
-  $('#lk-cmp').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-cmp]');
-    if (b) setCmp(b.getAttribute('data-cmp'));
-  });
+  $('#lk-cmp').addEventListener('change', function () { setCmp(this.value); });
   setCmp(cmpMode);
 
   var plot = $('#lk-plot');

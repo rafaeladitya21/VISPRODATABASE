@@ -125,11 +125,14 @@ layout_start('Laporan Keuangan', 'laporan');
 <!-- Filter periode -->
 <div class="lk-period fbu">
   <!-- Pembanding persentase di kartu atas: periode terakhir vs periode sebelumnya — assets/js/laporan.js → banding() -->
-  <div class="seg lk-cmp" role="group" aria-label="Bandingkan dengan periode sebelumnya" id="lk-cmp">
-    <button class="seg__btn" type="button" data-cmp="today" aria-pressed="false">Today</button>
-    <button class="seg__btn is-active" type="button" data-cmp="weekly" aria-pressed="true">Weekly</button>
-    <button class="seg__btn" type="button" data-cmp="yearly" aria-pressed="false">Yearly</button>
-  </div>
+  <label class="lk-cmp">
+    <span class="sr-only">Periode</span>
+    <select class="input" id="lk-cmp" autocomplete="off" data-lpignore="true">
+      <option value="today">Today</option>
+      <option value="weekly" selected>Weekly</option>
+      <option value="yearly">Yearly</option>
+    </select>
+  </label>
   <!-- Pilihan Bulan / Tahun dihapus: halaman selalu menampilkan bulan berjalan (atau ?bulan=&tahun= di URL) -->
 </div>
 
