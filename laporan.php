@@ -131,14 +131,7 @@ layout_start('Laporan Keuangan', 'laporan');
     <button class="seg__btn" type="button" data-cmp="3b" aria-pressed="false">3 bulan</button>
     <button class="seg__btn" type="button" data-cmp="1t" aria-pressed="false">1 tahun</button>
   </div>
-  <label>
-    <span class="sr-only">Bulan</span>
-    <select class="input" id="lk-bulan" autocomplete="off" data-lpignore="true"></select>
-  </label>
-  <label>
-    <span class="sr-only">Tahun</span>
-    <select class="input" id="lk-tahun" autocomplete="off" data-lpignore="true"></select>
-  </label>
+  <!-- Pilihan Bulan / Tahun dihapus: halaman selalu menampilkan bulan berjalan (atau ?bulan=&tahun= di URL) -->
 </div>
 
 <div id="lk-content" aria-busy="true">

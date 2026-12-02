@@ -50,7 +50,7 @@ function layout_start(string $title, string $active): void
     <?php render_sidebar($active, $user); ?>
     <div class="nav-scrim" data-nav-close aria-hidden="true"></div>
     <main class="main" id="main">
-      <!-- Header kanan atas: Alur Kerja (Admin) · mode gelap/terang (assets/js/app.js → [data-theme-toggle]) · Keluar.
+      <!-- Header kanan atas: mode gelap/terang (assets/js/app.js → [data-theme-toggle]) · Keluar.
            Di HP: tombol ☰ + logo + judul halaman di kiri; menu (sidebar) muncul sebagai drawer dari kiri. -->
       <div class="topbar" role="toolbar" aria-label="Akun &amp; tampilan">
         <button type="button" class="topbar__menu" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false" data-nav-open>
@@ -60,11 +60,6 @@ function layout_start(string $title, string $active): void
           <span class="topbar__mark"><img src="assets/img/logo-mark.png" alt=""></span>
           <span class="topbar__title"><?= e($title) ?></span>
         </a>
-        <?php if (user_area($user) === 'admin' && fitur_on($user, 'alur')): ?>
-        <a class="topbar__btn<?= $active === 'alur' ? ' is-active' : '' ?>" href="alur.php"<?= $active === 'alur' ? ' aria-current="page"' : '' ?>>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><?= SIDEBAR_ICONS['flow'] ?></svg><span>Alur Kerja</span>
-        </a>
-        <?php endif; ?>
         <button type="button" class="topbar__btn topbar__theme" role="switch" aria-checked="false" aria-label="Mode gelap" data-theme-toggle>
           <svg class="icon topbar__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
           <svg class="icon topbar__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>

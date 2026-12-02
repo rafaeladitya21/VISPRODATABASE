@@ -144,6 +144,7 @@
   }
 
   function periodeSelects() {
+    if (!$('#lk-tahun') || !$('#lk-bulan')) return;   // pilihan Bulan/Tahun tidak ada di halaman
     var years = (S.data.tahun_list || []).concat([now.getFullYear(), S.tahun]);
     years = years.filter(function (y, i) { return years.indexOf(y) === i; }).sort(function (a, b) { return b - a; });
     $('#lk-tahun').innerHTML = years.map(function (y) {
@@ -884,11 +885,11 @@
   plot.addEventListener('focusin', function (e) { tip(e.target.closest('.chart__month')); });
   plot.addEventListener('focusout', function () { tip(null); });
 
-  $('#lk-bulan').addEventListener('change', function () {
+  if ($('#lk-bulan')) $('#lk-bulan').addEventListener('change', function () {
     S.bulan = +this.value;
     render();
   });
-  $('#lk-tahun').addEventListener('change', function () {
+  if ($('#lk-tahun')) $('#lk-tahun').addEventListener('change', function () {
     S.tahun = +this.value;
     load();
   });
