@@ -159,6 +159,17 @@ layout_start('Laporan Keuangan', 'laporan');
     <div class="lk-tx__chart" id="lk-tx-chart"></div>
   </section>
 
+  <!-- Tabel catatan = sama dengan Transaksi › Keluar Masuk, ikut dropdown periode — laporan.js → TabelPeriode() -->
+  <section class="card card--flush tx-kas lk-catat" aria-labelledby="lk-catat-title">
+    <div class="card__head lk-catat__head"><h2 class="card__title" id="lk-catat-title">Catatan</h2><span class="lk-catat__n num" id="lk-catat-n"></span></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Tanggal</th><th>Nama</th><th>Customer</th><th>Vendor</th><th class="r">Total</th><th>Type</th></tr></thead>
+        <tbody id="lk-catat-body"><tr><td colspan="6" class="tx-kas__empty">Memuat…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
   <!-- Banner nota belum ada -->
   <div class="lk-warn" id="lk-warn" role="status" hidden></div>
 

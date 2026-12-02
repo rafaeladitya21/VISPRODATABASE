@@ -124,6 +124,7 @@
     RincianKategori(R.rows);
     Runway(R);
     GrafikPeriode();
+    TabelPeriode();
     BiayaTetap();
     TabelBukuKas(R.rows);
   }
@@ -197,7 +198,8 @@
     return {
       label: CMP[cmpMode][0],
       masuk: [cur.masuk, prev.masuk], keluar: [cur.keluar, prev.keluar],
-      saldo: [saldoPada(t0), saldoPada(t1)], runway: [runwayPada(t0), runwayPada(t1)]
+      saldo: [saldoPada(t0), saldoPada(t1)], runway: [runwayPada(t0), runwayPada(t1)],
+      dari: t1, sampai: t0   // periode terakhir: tanggal > dari dan ≤ sampai
     };
   }
   /** "↗ 12,5% 1 bulan terakhir" (ikon Remix) — goodUp: naik = baik (hijau); false untuk pengeluaran (naik = merah) */
@@ -221,7 +223,39 @@
     cmpMode = m;
     try { localStorage.setItem('mh-lk-cmp', m); } catch (e) {}
     if ($('#lk-cmp').value !== m) $('#lk-cmp').value = m;
-    if (S.data) { var R = hitung(); KartuAngka(R); Runway(R); GrafikPeriode(); }
+    if (S.data) { var R = hitung(); KartuAngka(R); Runway(R); GrafikPeriode(); TabelPeriode(); }
+  }
+
+  /* ---- Tabel catatan periode (sama dengan Transaksi › Keluar Masuk): data api/kas.php?semua=1, disimpan per stamp ---- */
+  var semua = { stamp: null, items: [], loading: false };
+  function TabelPeriode() {
+    var body = $('#lk-catat-body');
+    if (!body || !S.data) return;
+    if (semua.stamp !== S.data.stamp) {
+      if (semua.loading) return;
+      semua.loading = true;
+      MH.api('api/kas.php?semua=1' + (S.buku ? '&buku=' + S.buku : ''), { timeout: 20000 }).then(function (d) {
+        semua = { stamp: S.data ? S.data.stamp : d.stamp, items: d.items || [], loading: false };
+        TabelPeriode();
+      }, function (err) {
+        semua.loading = false;
+        body.innerHTML = '<tr><td colspan="6" class="tx-kas__empty">Gagal memuat: ' + esc(err.message) + '</td></tr>';
+      });
+      return;
+    }
+    var B = banding(), dash = '<span class="tx-kas__dash">—</span>';
+    var list = semua.items.filter(function (r) { return r.tanggal > B.dari && r.tanggal <= B.sampai; }).reverse();
+    $('#lk-catat-n').textContent = list.length ? MH.num(list.length) + ' catatan · ' + CMP[cmpMode][4].toLowerCase() : '';
+    body.innerHTML = list.length ? list.map(function (r) {
+      var masuk = r.jenis === 'masuk';
+      return '<tr><td class="num tx-kas__tgl">' + esc(MH.date(r.tanggal)) + '</td>' +
+        '<td>' + esc(r.keterangan || r.kategori || r.no_invoice || '—') + '</td>' +
+        '<td>' + (r.customer ? esc(r.customer) : dash) + '</td><td>' + (r.vendor ? esc(r.vendor) : dash) + '</td>' +
+        '<td class="r num">Rp ' + MH.num(r.nominal) + '</td>' +
+        '<td><span class="tx-kas__type ' + (masuk ? 'is-in' : 'is-out') + '"><i class="' +
+        (masuk ? 'ri-arrow-left-down-line' : 'ri-arrow-right-up-line') + '" aria-hidden="true"></i>' +
+        (masuk ? 'Pemasukan' : 'Pengeluaran') + '</span></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="tx-kas__empty">Belum ada catatan di ' + esc(CMP[cmpMode][4].toLowerCase()) + '.</td></tr>';
   }
 
   /* ---- Grafik transaksi: pemasukan vs pengeluaran (batang berdampingan) ----
