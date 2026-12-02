@@ -6039,6 +6039,39 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .tx-kas .table td:nth-child(4) { color: var(--muted); }
 .tx-kas .table th.tx-kas__aksi, .tx-kas .table td.tx-kas__aksi { width: 52px; padding-left: 0; padding-right: 8px; text-align: right; }
 .tx-kas__dash { color: var(--muted); }
+.tx-kas__sub { display: none; }
+
+/* Transaksi mode kas (Irfani) di HP: header, tab & tabel jadi kartu per transaksi */
+@media (max-width: 900px) {
+  .main:has(#tk-modal) .page-head { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 16px; }
+  .tx-head-search { max-width: none; }
+  .main:has(#tk-modal) #tx-new { width: 100%; justify-content: center; }
+  .tx-tabs { display: flex; width: 100%; }
+  .tx-tabs__btn { flex: 1; justify-content: center; padding: 0 10px; }
+}
+@media (max-width: 640px) {
+  .tx-tabs__btn { font-size: 13px; gap: 4px; }
+  .tx-kas .table-wrap { overflow: visible; }
+  .tx-kas .table thead { display: none; }
+  .tx-kas .table, .tx-kas .table tbody { display: block; }
+  .tx-kas .table tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; row-gap: 4px;
+    padding: 12px 6px 12px 14px; border-bottom: 1px solid var(--line-2);
+  }
+  .tx-kas .table tbody tr:last-child { border-bottom: 0; }
+  .tx-kas .table td { display: block; width: auto !important; height: auto; padding: 0; border: 0; }
+  .tx-kas .table td:nth-child(1), .tx-kas .table td:nth-child(3), .tx-kas .table td:nth-child(4) { display: none; }
+  .tx-kas .table td.tx-kas__nama { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
+  .tx-kas .table td:nth-child(5) { grid-column: 2; grid-row: 1; font-weight: 600; }
+  .tx-kas .table td:nth-child(6) { grid-column: 2; grid-row: 2; text-align: right; }
+  .tx-kas .table td.tx-kas__aksi { grid-column: 3; grid-row: 1 / span 2; padding: 0; }
+  .tx-kas .table td.tx-kas__empty { display: block; grid-column: 1 / -1; padding: 20px 8px !important; }
+  .tx-kas__name { display: block; font-weight: 500; overflow-wrap: anywhere; }
+  .tx-kas__sub { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .tx-kas__type { padding: 2px 8px 2px 6px; font-size: 11px; }
+  .rw-now__big { font-size: 36px; }
+  .rw-form__foot .btn { width: 100%; justify-content: center; }
+}
 
 /* Transaksi: tab dua fitur — Keluar Masuk · Input Transaksi Customer */
 .tx-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 16px; background: var(--white); border: 1px solid var(--line); border-radius: 999px; }

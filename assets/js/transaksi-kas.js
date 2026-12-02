@@ -21,7 +21,10 @@
     }
     body.innerHTML = list.map(function (r) {
       var masuk = r.jenis === 'masuk';
-      return '<tr><td class="num tx-kas__tgl">' + esc(MH.date(r.tanggal)) + '</td><td>' + esc(nama(r)) + '</td>' +
+      // tx-kas__sub: baris kecil Tanggal · Customer · Vendor — hanya tampil di HP (kolomnya disembunyikan di sana)
+      var sub = [MH.date(r.tanggal), r.customer, r.vendor].filter(Boolean).map(esc).join(' · ');
+      return '<tr><td class="num tx-kas__tgl">' + esc(MH.date(r.tanggal)) + '</td>' +
+        '<td class="tx-kas__nama"><span class="tx-kas__name">' + esc(nama(r)) + '</span><span class="tx-kas__sub num">' + sub + '</span></td>' +
         '<td>' + (r.customer ? esc(r.customer) : '<span class="tx-kas__dash">—</span>') + '</td>' +
         '<td>' + (r.vendor ? esc(r.vendor) : '<span class="tx-kas__dash">—</span>') + '</td>' +
         '<td class="r num">Rp ' + MH.num(r.nominal) + '</td>' +
@@ -87,26 +90,7 @@
   var jenis = 'masuk';
   MH.moneyInput(form.elements.nominal);
 
-  // Customer (opsional): combobox dari api/customers.php; Vendor ikut terisi
-  var customers = [], cust = null, custIn = document.getElementById('tk-cust'), vendorIn = document.getElementById('tk-vendor');
-  MH.api('api/customers.php').then(function (d) { customers = d.items || []; }, function () {});
-  function setCust(c) {
-    cust = c;
-    custIn.value = c ? c.name + ' (' + c.code + ')' : '';
-    vendorIn.value = c ? (c.vendor || '') : '';
-  }
-  MH.combobox(custIn, {
-    source: function () { return customers; },
-    filter: function (c, q) { return (c.code + ' ' + c.name + ' ' + (c.vendor || '')).toLowerCase().indexOf(q) !== -1; },
-    render: function (c) {
-      return '<span class="combo__code num">' + esc(c.code) + '</span><span class="combo__name">' + esc(c.name) + '</span>' +
-             '<span class="combo__meta">' + esc(c.vendor || '') + '</span>';
-    },
-    onSelect: function (c) { setCust(c); }
-  });
-  custIn.addEventListener('blur', function () {   // ketikan yang tidak dipilih → kembali ke pilihan (kosong = tanpa customer)
-    setTimeout(function () { if (!custIn.value.trim()) setCust(null); else setCust(cust); }, 150);
-  });
+  // Customer & Vendor (opsional): diketik bebas — TIDAK ditautkan ke data Customer (disimpan sebagai teks di kas)
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function setJenis(j) {
     jenis = j;
@@ -127,7 +111,6 @@
     errBox.hidden = true;
     form.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
     setJenis('masuk');
-    setCust(null);
     form.elements.tanggal.value = today();
     MH.openModal(modal);
     setTimeout(function () { form.elements.keterangan.focus(); }, 50);
@@ -146,7 +129,7 @@
     saveBtn.disabled = true; saveBtn.classList.add('is-loading');
     MH.api('api/kas.php', { method: 'POST', timeout: 20000,
       body: { jenis: jenis, keterangan: ket, nominal: nominal, tanggal: f.tanggal.value, kategori: 'Lain-lain',   // pilihan Kategori dihapus dari form → otomatis "Lain-lain"
-              customer_id: cust ? cust.id : null } })
+              customer_nama: f.customer_nama.value.trim(), vendor_nama: f.vendor_nama.value.trim() } })
       .then(function () {
         MH.closeModal(modal);
         MH.toast((jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran') + ' tersimpan');

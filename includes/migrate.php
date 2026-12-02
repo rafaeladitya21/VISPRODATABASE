@@ -1256,6 +1256,22 @@ const MH_MIGRATIONS = [
             LEFT JOIN users u2 ON u2.id = k.diubah_oleh
            WHERE k.dihapus_at IS NULL;
         SQL,
+
+    // 54 — Transaksi mode kas (Irfani): Customer & Vendor diketik bebas, TIDAK ditautkan ke tabel customers
+    54 => <<<'SQL'
+        ALTER TABLE kas
+          ADD COLUMN customer_nama VARCHAR(150) NULL,
+          ADD COLUMN vendor_nama   VARCHAR(150) NULL;
+        CREATE OR REPLACE VIEW kas_laporan WITH (security_invoker = true) AS
+          SELECT k.id, k.tanggal, k.jenis, k.kategori, k.nominal, k.keterangan, k.no_invoice, k.link_nota,
+                 k.dicatat_oleh, k.dicatat_at, k.diubah_oleh, k.diubah_at,
+                 u1.name AS dicatat_nama, u2.name AS diubah_nama, k.customer_id,
+                 k.customer_nama, k.vendor_nama
+            FROM kas k
+            LEFT JOIN users u1 ON u1.id = k.dicatat_oleh
+            LEFT JOIN users u2 ON u2.id = k.diubah_oleh
+           WHERE k.dihapus_at IS NULL;
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */

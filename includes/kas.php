@@ -35,14 +35,14 @@ const KAS_SEMUA_SQL = "(
            k.tanggal, k.jenis::text AS jenis, k.kategori::text AS kategori,
            k.nominal, k.keterangan::text AS keterangan, k.no_invoice::text AS no_invoice, k.link_nota,
            k.dicatat_nama::text AS dicatat_nama, k.dicatat_at, k.diubah_nama::text AS diubah_nama, k.diubah_at,
-           k.customer_id
+           k.customer_id, k.customer_nama::text AS customer_nama, k.vendor_nama::text AS vendor_nama
       FROM kas_laporan k
     UNION ALL
     SELECT 'tx-' || t.id || '-' || x.k, 'transaksi',
            (1 + (SELECT COUNT(*) FROM kas_buku kb WHERE kb.mulai_at <= t.created_at))::int,
            COALESCE(t.event_date, t.created_at::date), x.jenis, x.kategori,
            x.nominal, COALESCE(NULLIF(t.event_name::text, ''), c.name::text, t.invoice_no::text), t.invoice_no::text, NULL,
-           NULL, t.created_at, NULL, NULL, t.customer_id
+           NULL, t.created_at, NULL, NULL, t.customer_id, NULL::text, NULL::text
       FROM transactions t
       LEFT JOIN customers c ON c.id = t.customer_id
      CROSS JOIN LATERAL (VALUES
@@ -58,7 +58,7 @@ const KAS_SEMUA_SQL = "(
            (1 + (SELECT COUNT(*) FROM kas_buku kb WHERE date_trunc('month', kb.mulai_at) < m))::int,
            (m::date + (b.tanggal - 1)), 'keluar', b.kategori::text,
            b.nominal, b.nama::text, NULL, NULL,
-           u.name::text, b.dibuat_at, NULL, NULL, NULL::int
+           u.name::text, b.dibuat_at, NULL, NULL, NULL::int, NULL::text, NULL::text
       FROM biaya_tetap b
       LEFT JOIN users u ON u.id = b.dibuat_oleh
      CROSS JOIN LATERAL generate_series(b.mulai::timestamp,
@@ -139,7 +139,18 @@ function kas_input(array $in): array
         'tanggal' => $tanggal, 'jenis' => $jenis, 'kategori' => $kategori, 'nominal' => $nominal,
         'keterangan' => $ket, 'no_invoice' => $inv === '' ? null : $inv, 'link_nota' => $link === '' ? null : $link,
         'customer_id' => kas_customer_id($in['customer_id'] ?? null),
+        // Transaksi mode kas: customer & vendor diketik bebas (tidak ditautkan ke tabel customers)
+        'customer_nama' => kas_teks($in['customer_nama'] ?? '', 'Nama customer'),
+        'vendor_nama'   => kas_teks($in['vendor_nama'] ?? '', 'Vendor'),
     ];
+}
+
+/** Teks bebas opsional (maks. 150 karakter): spasi dirapikan, kosong → null */
+function kas_teks(mixed $v, string $label): ?string
+{
+    $s = trim(preg_replace('/\s+/u', ' ', (string)$v));
+    if (mb_strlen($s) > 150) json_error($label . ' maksimal 150 karakter.');
+    return $s === '' ? null : $s;
 }
 
 /** customer_id opsional → id customer yang ada, atau null */
@@ -164,7 +175,8 @@ function kas_attach_customer(array $items): array
         foreach ($st as $c) $map[(int)$c['id']] = [(string)$c['name'], $c['vendor']];
     }
     foreach ($items as &$it) {
-        [$it['customer'], $it['vendor']] = $map[$it['customer_id'] ?? 0] ?? [null, null];
+        // Tertaut ke customer → ambil dari tabel customers; selain itu teks yang diketik (Transaksi mode kas)
+        [$it['customer'], $it['vendor']] = $map[$it['customer_id'] ?? 0] ?? [$it['customer_nama'] ?? null, $it['vendor_nama'] ?? null];
     }
     return $items;
 }
@@ -180,6 +192,7 @@ function kas_row(array $r): array
         'dicatat_nama' => $r['dicatat_nama'], 'dicatat_at' => (string)$r['dicatat_at'],
         'diubah_nama' => $r['diubah_nama'], 'diubah_at' => $r['diubah_at'],
         'customer_id' => isset($r['customer_id']) ? (int)$r['customer_id'] : null,
+        'customer_nama' => $r['customer_nama'] ?? null, 'vendor_nama' => $r['vendor_nama'] ?? null,
     ];
 }
 

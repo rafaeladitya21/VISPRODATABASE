@@ -55,15 +55,15 @@ require_once __DIR__ . '/kas.php';
     </div>
     <div class="grid2">
       <div class="field">
-        <label class="field__label" for="tk-cust">Customer <span class="lk-opt">(opsional)</span></label>
-        <div class="combo">
-          <input class="input" type="search" id="tk-cust" name="q_tkc_3a9" placeholder="Cari nama / ID / vendor…"
-                 autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
-        </div>
+        <label class="field__label" for="tk-cust">Nama customer <span class="lk-opt">(opsional)</span></label>
+        <!-- Teks bebas: tidak ditautkan ke data Customer -->
+        <input class="input" id="tk-cust" name="customer_nama" maxlength="150" placeholder="Nama customer"
+               autocomplete="off" data-lpignore="true" data-form-type="other">
       </div>
       <div class="field">
-        <label class="field__label" for="tk-vendor">Vendor</label>
-        <input class="input" id="tk-vendor" readonly tabindex="-1" placeholder="—">
+        <label class="field__label" for="tk-vendor">Vendor <span class="lk-opt">(opsional)</span></label>
+        <input class="input" id="tk-vendor" name="vendor_nama" maxlength="150" placeholder="Vendor / instansi"
+               autocomplete="off" data-lpignore="true" data-form-type="other">
       </div>
     </div>
     <div class="grid2">

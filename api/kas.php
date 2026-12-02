@@ -87,10 +87,11 @@ try {
     if ($method === 'POST') {
         $d = kas_input(read_json());
         $id = kas_as_user($uid, function (PDO $pdo) use ($d) {
-            $st = $pdo->prepare('INSERT INTO kas (tanggal, jenis, kategori, nominal, keterangan, no_invoice, link_nota, customer_id)
-                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id');
+            $st = $pdo->prepare('INSERT INTO kas (tanggal, jenis, kategori, nominal, keterangan, no_invoice, link_nota, customer_id,
+                                                  customer_nama, vendor_nama)
+                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id');
             $st->execute([$d['tanggal'], $d['jenis'], $d['kategori'], $d['nominal'], $d['keterangan'],
-                          $d['no_invoice'], $d['link_nota'], $d['customer_id']]);
+                          $d['no_invoice'], $d['link_nota'], $d['customer_id'], $d['customer_nama'], $d['vendor_nama']]);
             return (int)$st->fetchColumn();
         });
         json_response(['ok' => true, 'item' => kas_get($id)], 201);
