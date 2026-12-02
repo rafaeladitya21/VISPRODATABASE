@@ -5944,3 +5944,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 /* Runway: garis 1–12 kembali di bawah angka bulan */
 .lk-rw__row { display: block; }
 .lk-rw__row .lk-rw__right { margin-top: 14px; }
+
+/* Laporan: persentase selisih menempel di dasar tiap kartu atas */
+.lk-top > #lk-kpis > .kpi { display: flex; flex-direction: column; }
+.lk-top .kpi__delta { margin-top: auto; padding-top: 12px; }
