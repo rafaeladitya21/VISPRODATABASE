@@ -936,7 +936,52 @@ function init() {
     tween = { t0: performance.now(), p0: view.pos.clone(), p1: pos, q0: view.tgt.clone(), q1: tgt };
     req();
   }
-  core.attach({ update, focus });
+  /** Gambar denah untuk dicetak (SPK lembar 2): render sudut 3D utama pada W×H px, lalu label kamera
+      (kartu 2 baris: CAM / operator) digambar langsung di atasnya → data URL JPEG. */
+  function snap(W2, H2) {
+    const keep = { pos: view.pos.clone(), tgt: view.tgt.clone(), pr: renderer.getPixelRatio() };
+    tween = null;
+    renderer.setPixelRatio(1);
+    renderer.setSize(W2, H2, false);
+    cam.aspect = W2 / H2; cam.updateProjectionMatrix();
+    cam.position.copy(VIEWS.persp.pos); cam.lookAt(VIEWS.persp.tgt);
+    renderer.render(scene, cam);
+    const out = document.createElement('canvas');
+    out.width = W2; out.height = H2;
+    const g = out.getContext('2d');
+    g.drawImage(canvas, 0, 0, W2, H2);
+    const v = V(), k = W2 / 1000;   // skala huruf terhadap lebar gambar
+    camObjs.forEach(o => {
+      const c = S.cams[o.i];
+      if (!c) return;
+      v.set(o.g.position.x, o.g.position.y + o.topY + 0.35, o.g.position.z).project(cam);
+      const px = (v.x + 1) / 2 * W2, py = (1 - v.y) / 2 * H2;
+      const f1 = Math.round(13 * k), f2 = Math.round(11 * k), pad = 7 * k;
+      g.font = '800 ' + f1 + 'px "Plus Jakarta Sans", sans-serif';
+      const w1 = g.measureText(c.label).width;
+      g.font = '600 ' + f2 + 'px "Plus Jakarta Sans", sans-serif';
+      const name = c.crew || '', w2n = name ? g.measureText(name).width : 0;
+      const bw = Math.max(w1, w2n) + pad * 2 + 3 * k, bh = (name ? f1 + f2 + 4 * k : f1) + pad * 1.4;
+      const bx = px - bw / 2, by = py - bh - 8 * k;
+      g.fillStyle = 'rgba(17,24,39,.18)'; g.fillRect(bx + 1, by + 2 * k, bw, bh);
+      g.fillStyle = '#ffffff'; g.fillRect(bx, by, bw, bh);
+      g.beginPath(); g.moveTo(px - 5 * k, by + bh); g.lineTo(px + 5 * k, by + bh); g.lineTo(px, by + bh + 6 * k); g.closePath(); g.fill();
+      g.fillStyle = warna[c.tipe] || '#111827'; g.fillRect(bx, by, 3 * k, bh);
+      g.fillStyle = '#111827'; g.textBaseline = 'top';
+      g.font = '800 ' + f1 + 'px "Plus Jakarta Sans", sans-serif';
+      g.fillText(c.label, bx + pad + 3 * k, by + pad * 0.7);
+      if (name) {
+        g.fillStyle = '#4b5563'; g.font = '600 ' + f2 + 'px "Plus Jakarta Sans", sans-serif';
+        g.fillText(name, bx + pad + 3 * k, by + pad * 0.7 + f1 + 3 * k);
+      }
+    });
+    const url = out.toDataURL('image/jpeg', 0.92);
+    renderer.setPixelRatio(keep.pr); w0 = 0;           // kembalikan tampilan layar
+    view.pos.copy(keep.pos); view.tgt.copy(keep.tgt);
+    req();
+    return url;
+  }
+  core.attach({ update, focus, snap });
   Promise.allSettled(pendingModels).then(() => requestAnimationFrame(() => { req(); requestAnimationFrame(() => core.ready()); }));
 
   /* =========================================================

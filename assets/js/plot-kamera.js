@@ -471,7 +471,10 @@
       view3d = v; root.classList.add('is-3d'); renderCams();
       if (S.sel >= 0 && v.focus) v.focus(S.sel);   // halaman operator: langsung close-up ke kameranya
     },
-    ready: function () { root.classList.remove('is-loading3d'); }   // semua model 3D termuat → tampilkan
+    ready: function () {   // semua model 3D termuat → tampilkan (+ kabari halaman cetak SPK)
+      root.classList.remove('is-loading3d');
+      root.dispatchEvent(new CustomEvent('pk:ready'));
+    }
   };
   (function load3d() {
     var me = document.querySelector('script[src*="plot-kamera.js"]');
@@ -503,6 +506,8 @@
     },
     get: function () { return { venue: S.venue, cams: S.cams.map(function (c) { return Object.assign({}, c); }) }; },
     select: select,
+    /** Gambar denah 3D + label (data URL JPEG) untuk dicetak; null bila 3D tidak aktif */
+    snap: function (w, h) { return view3d && view3d.snap ? view3d.snap(w, h) : null; },
     onChange: function (fn) { changeFn = fn; },
     crew: function (fn) { crewFn = fn; }
   };

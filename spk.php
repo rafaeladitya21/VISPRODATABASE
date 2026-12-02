@@ -98,6 +98,9 @@ if (filled($tx['pic'])) {
 }
 $picWaUrl = spk_wa_url($picWa);
 
+// Lembar 2: Plotting Kamera Live Cam (transactions.plot_kamera) — hanya bila ada kamera
+$plot = is_array($tx['plot_kamera'] ?? null) && !empty($tx['plot_kamera']['cams']) ? $tx['plot_kamera'] : null;
+
 $sec = 0; // penomoran bagian otomatis
 ?>
 <!doctype html>
@@ -279,7 +282,24 @@ $sec = 0; // penomoran bagian otomatis
       .detail, .sign-row { flex-direction: column; }
       .loc { width: auto; padding-left: 0; border-left: 0; }
     }
+    /* Lembar 2: Plotting Kamera Live Cam */
+    .sheet--plot { break-before: page; page-break-before: always; }
+    .plot-fig { margin: 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: #eef0f4;
+      aspect-ratio: 16 / 10; display: grid; place-items: center; }
+    .plot-fig img, .plot-fig svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .plot-fig__wait { font-size: 8.5pt; color: var(--muted); }
+    .chip { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+    /* Perender denah di luar layar (tidak tercetak): dipakai untuk membuat gambar 3D */
+    .pk-offscreen { position: fixed; left: -12000px; top: 0; width: 1600px; }
+    .pk-offscreen .pk3 { position: relative; width: 1600px; height: 1000px; }
+    .pk-offscreen .pk3-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .pk-offscreen .pk3-labels, .pk-offscreen .pk3-tools, .pk-offscreen .pk-side, .pk-offscreen .pk-legend { display: none; }
+    .pk-offscreen #pk-svg { width: 1600px; height: 1024px; }
+    .pk-offscreen.is-3d #pk-svg, .pk-offscreen .is-3d #pk-svg { display: none; }
+
     @media print {
+      .pk-offscreen { display: none !important; }
+      .sheet--plot { height: 329mm; }
       html, body { background: #fff !important; color: var(--ink); }
       .toolbar, .sl__link { display: none !important; }
       .sheet { width: auto; min-height: 0; margin: 0; padding: 11mm 14mm 12mm; box-shadow: none; }
@@ -468,6 +488,115 @@ $sec = 0; // penomoran bagian otomatis
     </svg>
   </main>
 
+<?php if ($plot):
+    $tipeWarna = ['Main / Wide' => '#111827', 'Close Up' => '#2563EB', 'Handheld' => '#16A34A', 'Stage Cam' => '#DB2777',
+                  'Jib / Crane' => '#EA580C', 'PTZ' => '#7C3AED', 'Gimbal' => '#0891B2', 'Drone' => '#DC2626'];   // = assets/js/plot-kamera.js ?>
+  <!-- Lembar 2: Plotting Kamera Live Cam — gambar denah 3D dibuat di browser (perender di luar layar) lalu ditempel -->
+  <main class="sheet sheet--plot">
+    <img class="wm" src="<?= asset('assets/img/logo-mark.png') ?>" alt="" aria-hidden="true">
+    <svg class="band band--top" viewBox="0 0 215 7" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="0,0 215,0 215,2.2 140,2.2 133,5.6 0,5.6" fill="#0A0A0A"/>
+      <polygon points="0,5.6 133,5.6 140,2.2 215,2.2 215,3.4 140.6,3.4 133.6,7 0,7" fill="#9E9E9E"/>
+    </svg>
+    <header class="kop">
+      <div class="kop__brand">
+        <img class="kop__logo" src="<?= asset('assets/img/logo.png') ?>" alt="Visual Production">
+      </div>
+      <div class="kop__meta">
+        No. SPK<strong><?= e($spkNo) ?></strong>
+        Lembar 2 · Plotting Kamera
+      </div>
+    </header>
+
+    <div class="title">
+      <h1>PLOTTING KAMERA LIVE CAM</h1>
+      <p><?= e(filled($tx['event_name']) ? $tx['event_name'] : $tx['invoice_no']) ?><?= filled($tx['event_date']) ? ' · ' . e(tgl_id($tx['event_date'])) : '' ?><?= filled($tx['location']) ? ' · ' . e($tx['location']) : '' ?></p>
+    </div>
+
+    <section>
+      <h2><span class="n">1</span>Denah &amp; Posisi Kamera</h2>
+      <figure class="plot-fig" id="plot-fig"><span class="plot-fig__wait">Menyiapkan gambar denah…</span></figure>
+    </section>
+
+    <section>
+      <h2><span class="n">2</span>Daftar Kamera</h2>
+      <table>
+        <thead><tr><th class="no c">No</th><th>Kamera</th><th>Tipe</th><th>Operator</th><th class="c">Arah</th><th>Catatan</th></tr></thead>
+        <tbody>
+          <?php foreach ($plot['cams'] as $i => $cm): ?>
+          <tr>
+            <td class="c num"><?= $i + 1 ?></td>
+            <td><span class="chip" style="background:<?= e($tipeWarna[$cm['tipe'] ?? ''] ?? '#111827') ?>"></span><strong><?= e((string)($cm['label'] ?? '')) ?></strong></td>
+            <td><?= e((string)($cm['tipe'] ?? '')) ?><?= !empty($cm['riser']) ? ' <span class="muted">· riser</span>' : '' ?></td>
+            <td><?= filled($cm['crew'] ?? null) ? e($cm['crew']) : '<span class="empty">Belum ditentukan</span>' ?></td>
+            <td class="c num"><?= (int)($cm['rot'] ?? 0) ?>°</td>
+            <td><?= filled($cm['note'] ?? null) ? e($cm['note']) : '<span class="muted">—</span>' ?></td>
+          </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </section>
+
+    <svg class="band band--bot" viewBox="0 0 215 8" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="0,4.6 74.4,4.6 81.4,0.8 215,0.8 215,2 82,2 75,5.8 0,5.8" fill="#9E9E9E"/>
+      <polygon points="0,8 0,5.8 75,5.8 82,2 215,2 215,8" fill="#0A0A0A"/>
+    </svg>
+  </main>
+
+  <!-- Perender denah (di luar layar, tidak tercetak): plot-kamera.js mode lihat-saja + 3D -->
+  <div class="pk-offscreen" aria-hidden="true">
+    <section class="plot-kamera" id="plot-kamera" data-readonly>
+      <span id="pk-count" hidden></span>
+      <div class="pk-body"><div class="pk-stagewrap">
+        <div class="pk-canvas">
+          <svg id="pk-svg" viewBox="0 0 1000 640"><defs id="pk-defs"></defs><g id="pk-venue"></g><g id="pk-cams"></g></svg>
+        </div>
+        <div class="pk-legend" id="pk-legend" hidden></div>
+      </div>
+      <div class="pk-side"><aside class="pk-panel" id="pk-panel"></aside><div class="pk-list" id="pk-list"></div></div></div>
+    </section>
+  </div>
+  <script>
+    // Pengganti minimal MH (halaman cetak tidak memuat app.js)
+    window.MH = window.MH || {
+      $: function (s, r) { return (r || document).querySelector(s); },
+      esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); },
+      toast: function () {}
+    };
+  </script>
+  <script src="<?= asset('assets/js/plot-kamera.js') ?>"></script>
+  <script>
+    // Isi denah, tunggu 3D + model siap → gambar JPEG 1600×1000 ke lembar 2. 3D gagal / macet → denah 2D (SVG).
+    window.__plotReady = new Promise(function (done) {
+      var fig = document.getElementById('plot-fig'), root = document.getElementById('plot-kamera'), selesai = false;
+      if (!window.MH.plotKamera) { done(); return; }
+      MH.plotKamera.set(<?= json_encode($plot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>);
+      function pakaiSvg() {
+        var svg = document.getElementById('pk-svg').cloneNode(true);
+        svg.removeAttribute('id'); svg.style.display = 'block';
+        fig.innerHTML = ''; fig.appendChild(svg);
+      }
+      function finish(url) {
+        if (selesai) return;
+        selesai = true;
+        if (url) {
+          var img = new Image();
+          img.alt = 'Denah posisi kamera';
+          img.onload = function () { done(); };
+          img.onerror = function () { pakaiSvg(); done(); };
+          img.src = url;
+          fig.innerHTML = ''; fig.appendChild(img);
+        } else { pakaiSvg(); done(); }
+      }
+      root.addEventListener('pk:ready', function () {
+        var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+        ready.then(function () { setTimeout(function () { var u = null; try { u = MH.plotKamera.snap(1600, 1000); } catch (e) {} finish(u); }, 120); });
+      });
+      setTimeout(function () { finish(null); }, 25000);   // cadangan: 3D tidak siap dalam 25 detik
+    });
+  </script>
+<?php endif; ?>
+
 <?php if ($loc || $picWaUrl): ?>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"
           integrity="sha512-ZDSPMa/JM1D+7kdg2x3BsruQ6T/JpJo3jWDWkCZsP+5yVyp1KfESqLI+7RqB5k24F7p2cV7i2YHh/890y6P6Sw=="
@@ -522,7 +651,8 @@ $sec = 0; // penomoran bagian otomatis
     // Tunggu font & logo termuat agar hasil PDF rapi, lalu buka dialog cetak
     window.addEventListener('load', function () {
       var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-      ready.then(function () { setTimeout(function () { window.print(); }, 250); });
+      Promise.all([ready, window.__plotReady || Promise.resolve()])   // + gambar Plotting Kamera (lembar 2)
+        .then(function () { setTimeout(function () { window.print(); }, 250); });
     });
   </script>
 <?php endif; ?>
