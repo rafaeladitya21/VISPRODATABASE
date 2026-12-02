@@ -5836,3 +5836,12 @@ button.ak-chip.is-solid { background: var(--ink); }
   .pk-side { max-height: clamp(380px, calc(100vh - 340px), 820px); overflow-y: auto; }
 }
 .pk-list li.pk-item { display: flex; grid-template-columns: none; }   /* jangan ikut gaya .pk-list li lama (grid) */
+/* Label kamera 3D: kartu 2 baris (CAM 2 / nama operator), garis kiri warna tipe, ekor kecil ke bawah */
+.pk3-tag { display: grid; gap: 1px; padding: 5px 10px 5px 9px; border-radius: 8px; border-left: 3px solid var(--c);
+  background: rgba(255,255,255,.96); box-shadow: 0 4px 12px rgba(17,24,39,.16), 0 0 0 1px rgba(17,24,39,.06); line-height: 1.2; margin-top: -7px; }
+.pk3-tag::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; margin-left: -4px;
+  background: inherit; transform: rotate(45deg); box-shadow: 2px 2px 3px rgba(17,24,39,.08); }
+.pk3-tag span { font-size: 12px; font-weight: 800; letter-spacing: .01em; }
+.pk3-tag em { max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; font-weight: 600; color: #6b7280; }
+.pk3-tag.is-sel { background: var(--c); color: #fff; border-left-color: #fff; box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(17,24,39,.3); }
+.pk3-tag.is-sel em { color: rgba(255,255,255,.85); }
