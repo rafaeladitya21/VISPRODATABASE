@@ -1,0 +1,85 @@
+/* =========================================================
+   Dropdown kustom (assets/js/select.js) — menggantikan tampilan daftar bawaan browser
+   untuk semua <select class="input">, senada dengan input & kartu aplikasi (monokrom).
+   ========================================================= */
+
+/* Select asli disembunyikan tapi tetap ada untuk form & skrip */
+select.csel-native {
+  position: absolute !important;
+  width: 1px !important; height: 1px !important; min-width: 0 !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important;
+  opacity: 0; pointer-events: none;
+  clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+}
+
+/* Tombol pengganti — mewarisi class .input (+ ukuran ab-select dll.) dari select */
+.csel {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding-right: 10px;
+  text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.csel.input { display: flex; }
+.csel__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csel__chev {
+  flex: none; width: 16px; height: 16px;
+  fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .2s var(--ease-out);
+}
+.csel.is-open { border-color: var(--ink); background: var(--white); box-shadow: var(--ring); }
+.csel.is-open .csel__chev { transform: rotate(180deg); }
+.csel.is-ph .csel__text { color: var(--placeholder); }
+.csel:disabled { cursor: not-allowed; opacity: .55; }
+.csel:disabled:hover { border-color: var(--line); }
+.csel.is-termin { color: var(--red); border-color: var(--red); background-color: var(--red-soft); }
+.csel.is-termin .csel__chev { stroke: var(--red); }
+.csel.is-termin:focus, .csel.is-termin.is-open { box-shadow: 0 0 0 3px rgba(220, 38, 38, .15); }
+
+/* Panel daftar opsi */
+.csel__list {
+  position: fixed; z-index: 2000;
+  max-width: min(420px, calc(100vw - 16px));
+  padding: 4px;
+  overflow-y: auto; overscroll-behavior: contain;
+  background: var(--white);
+  border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 12px 32px -8px rgba(0, 0, 0, .18);
+  font: 400 14px/1.3 var(--font-body); color: var(--ink);
+  scrollbar-width: thin;
+}
+.csel__list[hidden] { display: none; }
+.csel__list.is-in { animation: csel-in .16s var(--ease-out); }
+.csel__list.is-up.is-in { animation-name: csel-in-up; }
+@keyframes csel-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes csel-in-up { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+
+.csel__opt {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 36px; padding: 8px 10px;
+  border-radius: 6px; cursor: pointer; user-select: none;
+}
+.csel__opt > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csel__opt.is-active { background: var(--line-2); }
+.csel__opt.is-on { font-weight: 600; }
+.csel__opt.is-ph { color: var(--placeholder); }
+.csel__opt.is-dis { color: var(--placeholder); cursor: default; }
+.csel__opt.is-dis.is-active { background: transparent; }
+.csel__check {
+  flex: none; width: 16px; height: 16px; visibility: hidden;
+  fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+}
+.csel__opt.is-on .csel__check { visibility: visible; }
+.csel__group {
+  padding: 10px 10px 4px;
+  font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+}
+.csel__group:first-child { padding-top: 6px; }
+.csel__empty { padding: 10px; font-size: 13px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .csel__list.is-in { animation: none; }
+  .csel__chev { transition: none; }
+}
+
+/* Popover API (top layer, di atas <dialog>): batalkan gaya bawaan [popover] — posisi diatur skrip */
+.csel__list[popover] { inset: auto; margin: 0; }

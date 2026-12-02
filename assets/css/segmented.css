@@ -1,0 +1,119 @@
+/* =========================================================
+   Segmented control "Liquid Glass" (gaya iOS 26) — SATU komponen untuk semua
+   tab, filter, toggle & pill pilihan di seluruh aplikasi.
+
+   Markup:
+     <div class="seg" role="tablist|group|radiogroup">
+       <button class="seg__btn is-active">Semua <small>4</small></button>   ← tombol / link
+       <label class="seg__opt"><input type="radio"><span>…</span></label>   ← radio form
+     </div>
+   Tab aktif dibaca dari markup yang sudah ada (.is-active · :checked · aria-selected/pressed/checked/current).
+   Indikator kaca, animasi & auto-scroll: assets/js/segmented.js (dimuat di includes/layout.php).
+   ========================================================= */
+:root {
+  --seg-spring: cubic-bezier(.34, 1.3, .64, 1);
+  /* Sama dengan tab editor Transaksi (.eb-tabs): kapsul abu muda + lensa putih bersih */
+  --seg-track: linear-gradient(180deg, rgba(236, 236, 240, .96), rgba(226, 226, 231, .96));
+  --seg-track-shadow: inset 0 1px 1px rgba(0, 0, 0, .08), inset 0 0 0 .5px rgba(0, 0, 0, .03);
+  --seg-glass: linear-gradient(180deg, #FFFFFF 0%, #F7F7F9 100%);
+  --seg-glass-shadow: 0 0 0 .5px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .12),
+                      0 3px 10px -2px rgba(0, 0, 0, .14), inset 0 1px 0 #FFFFFF;
+  --seg-text: #6B6B6B;
+  --seg-text-on: #0A0A0A;
+  --seg-badge: rgba(120, 120, 128, .14);
+  --seg-badge-text: #6B6B6B;
+  --seg-badge-on: #0A0A0A;
+  --seg-badge-on-text: #FFFFFF;
+}
+@media screen {
+  :root[data-theme="dark"] {
+    --seg-track: rgba(118, 118, 128, .24);
+    --seg-track-shadow: inset 0 1px 2px rgba(0, 0, 0, .4), inset 0 0 0 .5px rgba(255, 255, 255, .06);
+    --seg-glass: rgba(99, 99, 102, .72);
+    --seg-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 .5px rgba(255, 255, 255, .06),
+                        0 3px 10px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .3);
+    --seg-text: #A1A1A1;
+    --seg-text-on: #FFFFFF;
+    --seg-badge: rgba(255, 255, 255, .1);
+    --seg-badge-text: #B5B5B5;
+    --seg-badge-on: #F2F2F2;
+    --seg-badge-on-text: #0A0A0A;
+  }
+}
+
+/* ---------- Track (wadah kapsul, kaca cekung) ---------- */
+.seg {
+  position: relative; display: inline-flex; align-items: center; gap: 2px;
+  max-width: 100%; min-width: 0; padding: 4px; vertical-align: middle;
+  background: var(--seg-track); border-radius: 999px; box-shadow: var(--seg-track-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  /* HP: tab yang tidak muat bisa digeser horizontal */
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.seg::-webkit-scrollbar { display: none; }
+
+/* ---------- Item ---------- */
+.seg__btn, .seg__opt > span {
+  position: relative; z-index: 1; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 34px; padding: 0 16px;
+  font: 600 13px/1 var(--font-body, sans-serif); color: var(--seg-text); white-space: nowrap; text-decoration: none;
+  background: transparent; border: 0; border-radius: 999px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  transition: color .2s ease;
+}
+.seg__opt { position: relative; z-index: 1; flex: none; display: inline-flex; }
+.seg__opt > input { position: absolute; opacity: 0; pointer-events: none; }
+.seg__btn:hover, .seg__opt:hover > span { color: var(--seg-text-on); }
+.seg__btn[data-seg-on], .seg__opt[data-seg-on] > span { color: var(--seg-text-on); font-weight: 600; }
+.seg__btn:focus-visible, .seg__opt > input:focus-visible + span { outline: 2px solid var(--ink, #0A0A0A); outline-offset: -2px; }
+.seg__btn:disabled { opacity: .45; cursor: default; }
+
+/* ---------- Badge angka ---------- */
+.seg__btn small, .seg__opt small {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px;
+  font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--seg-badge-text); background: var(--seg-badge); border-radius: 999px;
+  transition: color .25s ease, background-color .25s ease;
+}
+.seg__btn[data-seg-on] small, .seg__opt[data-seg-on] small { color: var(--seg-badge-on-text); background: var(--seg-badge-on); }
+/* Titik status di pill (panel lead) tetap terbaca di atas kaca */
+.seg__btn .ld-dot { flex: none; }
+
+/* ---------- Indikator kaca (dibuat segmented.js) ---------- */
+.seg__ind {
+  position: absolute; left: 0; top: 0; z-index: 0; width: 0; height: 0;
+  opacity: 0; pointer-events: none; will-change: transform, width;
+  transition: opacity .2s ease;
+}
+.seg__ind > i {
+  display: block; width: 100%; height: 100%;
+  background: var(--seg-glass); border-radius: 999px; box-shadow: var(--seg-glass-shadow);
+  transition: scale .45s var(--seg-spring);
+}
+.seg--anim > .seg__ind {
+  transition: transform .4s var(--seg-spring), width .4s var(--seg-spring), height .4s var(--seg-spring), opacity .2s ease;
+}
+/* Mengikuti kursor ke tab lain (pratinjau): lensa sedikit lebih tipis; tab aktif tetap terbaca */
+.seg > .seg__ind > i { transition: scale .45s var(--seg-spring), opacity .2s ease; }
+.seg.is-peek > .seg__ind > i { opacity: .72; }
+/* Ditekan: indikator mengecil sedikit, lalu memantul kembali saat dilepas */
+.seg.is-pressing > .seg__ind > i { scale: .96; transition-duration: .16s; transition-timing-function: ease-out; }
+
+/* Tanpa JS (atau sebelum indikator siap): latar aktif langsung di item */
+.seg:not(.seg--ready) > .seg__btn:is(.is-active, [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]),
+.seg:not(.seg--ready) > .seg__opt > input:checked + span {
+  color: var(--seg-text-on); font-weight: 600; background: var(--seg-glass); box-shadow: var(--seg-glass-shadow);
+}
+
+/* ---------- Konten di bawah tab: fade + geser 6px saat ganti tab ---------- */
+@keyframes seg-content-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.seg-fade { animation: seg-content-in .25s cubic-bezier(.22, 1, .36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .seg { scroll-behavior: auto; }
+  .seg__btn, .seg__opt > span, .seg__btn small, .seg__opt small, .seg__ind, .seg__ind > i, .seg--anim > .seg__ind { transition: none; }
+  .seg.is-pressing > .seg__ind > i { scale: 1; }
+  .seg-fade { animation: none; }
+}

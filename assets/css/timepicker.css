@@ -1,0 +1,63 @@
+/* =========================================================
+   Time picker kustom (assets/js/timepicker.js) — tombol memakai gaya .cdate (datepicker.css),
+   popover: judul · [Jam ▾] : [Menit ▾] AM|PM · jam dinding · Batal / Terapkan. Monokrom, terang & gelap.
+   ========================================================= */
+.cdate.ctime.input { min-width: 130px; }
+
+.ctime__pop { width: 300px; padding: 0; }
+.ctime__title {
+  margin: 0; padding: 16px 18px 14px;
+  font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.02em;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.ctime__head { display: flex; align-items: center; gap: 8px; padding: 16px 18px 6px; }
+.ctime__seg {
+  display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 8px 0 12px;
+  font: 600 18px/1 var(--font-display) !important; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--line) !important; border-radius: 8px;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.ctime__seg svg { width: 14px; height: 14px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ctime__seg:hover { background: var(--line-2) !important; }
+.ctime__seg.is-on { color: var(--white) !important; background: var(--ink) !important; border-color: var(--ink) !important; }
+.ctime__seg.is-on svg { stroke: var(--white); }
+.ctime__colon { font-size: 20px; font-weight: 700; color: var(--muted); }
+.ctime__ampm { display: inline-flex; gap: 2px; margin-left: auto; }
+.ctime__ampm button { padding: 6px 7px; font-size: 13px !important; font-weight: 700; color: var(--placeholder) !important; border-radius: 6px; }
+.ctime__ampm button:hover { color: var(--ink) !important; }
+.ctime__ampm button.is-on { color: var(--ink) !important; }
+
+/* Jam dinding */
+.ctime__dial {
+  position: relative; width: 224px; height: 224px; margin: 12px auto 16px;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--line-2);
+  touch-action: none; cursor: pointer; user-select: none;
+}
+.ctime__dial:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.ctime__hand {
+  position: absolute; left: 50%; bottom: 50%; width: 2px; height: 40%; margin-left: -1px;
+  background: var(--ink); transform-origin: 50% 100%;
+  transition: transform .2s var(--ease-out);
+}
+.ctime__pin { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--ink); }
+.ctime__nums { position: absolute; inset: 0; pointer-events: none; }
+.ctime__n {
+  position: absolute; display: grid; place-items: center; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-2); border-radius: 50%;
+}
+.ctime__n.is-on { color: var(--white); background: var(--ink); font-weight: 700; }
+.ctime__n--dot { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+
+.ctime__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 14px; border-top: 1px solid var(--line-2);
+}
+.ctime__foot .cdate__link[hidden] { display: none; }
+.ctime__acts { display: inline-flex; gap: 6px; margin-left: auto; }
+.ctime__btn { height: 38px; padding: 0 16px; font-size: 14px !important; font-weight: 600; border-radius: 999px; }
+.ctime__btn:hover { background: var(--line-2) !important; }
+.ctime__btn--pri { color: var(--white) !important; background: var(--ink) !important; padding: 0 20px; }
+.ctime__btn--pri:hover { opacity: .88; background: var(--ink) !important; }
+
+@media (prefers-reduced-motion: reduce) { .ctime__hand { transition: none; } }

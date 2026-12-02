@@ -1,0 +1,226 @@
+<?php
+/**
+ * Intern — admin: satu halaman untuk Absensi & Jurnal anak magang, pindah lewat tab geser (#absensi / #jurnal).
+ *   Absensi: rekap, statistik & KPI, catatan harian + koreksi (assets/js/absensi.js, absensi-stat.js)
+ *   Jurnal : linimasa jurnal + komentar (assets/js/jurnal-magang.js)
+ * absensi.php & jurnal-magang.php dialihkan ke sini.
+ */
+declare(strict_types=1);
+require __DIR__ . '/includes/auth-check.php';
+require __DIR__ . '/includes/layout.php';
+
+layout_start('Intern', 'intern');
+?>
+<header class="page-head fbu">
+  <div>
+    <h1 class="page-head__title">Intern</h1>
+    <p class="page-head__sub" id="in-sub">Absensi &amp; jurnal anak magang. Koreksi absen hanya oleh Admin, alasan wajib &amp; tercatat.</p>
+  </div>
+  <div class="page-head__actions" id="in-actions">
+    <a class="btn btn--secondary" id="ab-csv" href="api/absensi.php?export=csv">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>Excel
+    </a>
+    <a class="btn btn--secondary" id="ab-pdf" href="absensi-cetak.php" target="_blank" rel="noopener">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3"/><path d="M7 14h10v7H7z"/></svg>PDF
+    </a>
+  </div>
+</header>
+
+<div class="seg seg--count in-tabs fbu" role="tablist" aria-label="Halaman Intern" id="in-tabs" data-tabs-content="#in-absensi, #in-jurnal">
+  <button type="button" class="seg__btn is-active" role="tab" id="in-tab-absensi" aria-selected="true" aria-controls="in-absensi" data-in-tab="absensi">Absensi</button>
+  <button type="button" class="seg__btn" role="tab" id="in-tab-jurnal" aria-selected="false" aria-controls="in-jurnal" data-in-tab="jurnal">Jurnal <small class="num" id="in-unseen" hidden>0</small></button>
+</div>
+
+<div class="in-pane" id="in-absensi" role="tabpanel" aria-labelledby="in-tab-absensi">
+<!-- Ringkasan per anak magang -->
+<section class="ab-sec fbu" aria-labelledby="ab-rekap-title">
+  <div class="ab-sec__head">
+    <div>
+      <h2 class="ab-sec__title" id="ab-rekap-title">Rekap total</h2>
+      <p class="ab-sec__sub" id="ab-rekap-sub">Hari kerja yang lewat tanpa absen dihitung Alpa.</p>
+    </div>
+    <label><span class="sr-only">Periode rekap</span>
+      <select class="input ab-select ab-select--sm" id="ab-rekap-pilih"><option value="">Sejak awal masuk</option></select>
+    </label>
+  </div>
+  <div class="ab-people" id="ab-rekap"><p class="empty">Memuat…</p></div>
+</section>
+
+<!-- Statistik & grafik (assets/js/absensi-stat.js, api/absensi.php?statistik=1) -->
+<section class="ab-sec fbu" aria-labelledby="as-title">
+  <div class="ab-sec__head">
+    <div>
+      <h2 class="ab-sec__title" id="as-title">Statistik kehadiran</h2>
+      <p class="ab-sec__sub">Kehadiran = hadir + terlambat + ngejob dibanding semua hari kerja. Tepat waktu = absen masuk sebelum jam masuk.</p>
+    </div>
+    <div class="as-tools">
+      <label class="year-select"><span class="sr-only">Bulan statistik</span><input class="input" type="month" id="as-bulan"></label>
+      <label><span class="sr-only">Anak magang</span><select class="input ab-select" id="as-user"><option value="">Semua anak magang</option></select></label>
+    </div>
+  </div>
+
+  <div class="as-kpis" id="as-kpis" aria-live="polite"></div>
+
+  <div class="as-grid">
+    <article class="card as-card">
+      <div class="card__head"><div><h3 class="card__title">Kurva kehadiran harian</h3><p class="card__sub" id="as-harian-sub">% anak magang yang hadir tiap hari kerja</p></div></div>
+      <div class="chart as-chart" id="as-harian"></div>
+    </article>
+    <article class="card as-card">
+      <div class="card__head"><div><h3 class="card__title">Tren 6 bulan</h3><p class="card__sub">% kehadiran per bulan</p></div></div>
+      <div class="chart as-chart" id="as-tren"></div>
+    </article>
+    <article class="card as-card">
+      <div class="card__head"><div><h3 class="card__title">Kehadiran per anak magang</h3><p class="card__sub" id="as-orang-sub">Bulan terpilih</p></div></div>
+      <div class="as-people" id="as-orang"></div>
+    </article>
+    <article class="card as-card">
+      <div class="card__head"><div><h3 class="card__title">Sebaran jam masuk</h3><p class="card__sub">Jumlah absen masuk per 15 menit · garis putus = jam masuk</p></div></div>
+      <div class="chart as-chart" id="as-jam"></div>
+    </article>
+  </div>
+
+  <article class="card as-card as-kpi-card">
+    <div class="card__head"><div><h3 class="card__title">KPI absensi per anak magang</h3><p class="card__sub" id="as-kpi-sub">Skor 0–100 bulan terpilih</p></div>
+      <div class="seg" role="group" aria-label="Periode KPI" id="as-kpi-mode">
+        <button type="button" class="seg__btn is-active" data-kpi-mode="bulan" aria-pressed="true">Per bulan</button>
+        <button type="button" class="seg__btn" data-kpi-mode="awal" aria-pressed="false">Sejak awal masuk</button>
+      </div></div>
+    <div class="table-wrap"><table class="table as-kpi-table">
+      <thead><tr><th>Anak magang</th><th class="r">Skor</th><th class="c">Grade</th><th class="r">Kehadiran</th><th class="r">Tepat waktu</th><th class="r">Pulang sesuai</th><th class="r">Jurnal</th><th class="r">Alpa</th><th class="r">Rata-rata telat</th><th>Tren 6 bulan</th></tr></thead>
+      <tbody id="as-kpi-body"></tbody>
+    </table></div>
+    <p class="as-kpi-note" id="as-kpi-note"></p>
+  </article>
+
+  <details class="as-table">
+    <summary>Lihat tabel data harian</summary>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th class="r">Kehadiran</th><th class="r">Tepat waktu</th><th class="r">Terlambat</th><th class="r">Ngejob</th><th class="r">Izin</th><th class="r">Sakit</th><th class="r">Alpa</th></tr></thead><tbody id="as-tbody"></tbody></table></div>
+  </details>
+</section>
+
+<!-- Catatan harian -->
+<section class="ab-sec fbu" aria-labelledby="ab-list-title">
+  <div class="ab-sec__head">
+    <div>
+      <h2 class="ab-sec__title" id="ab-list-title">Catatan harian</h2>
+      <p class="ab-sec__sub" id="ab-radius"></p>
+    </div>
+    <div class="seg seg--count ab-tabs" role="tablist" aria-label="Daftar" id="ab-tabs" data-tabs-content="#ab-body, #ab-tolak">
+      <button type="button" class="seg__btn is-active" role="tab" aria-selected="true" data-tab="absen">Absen <small class="num" data-count="absen">0</small></button>
+      <button type="button" class="seg__btn" role="tab" aria-selected="false" data-tab="ditolak">Ditolak <small class="num" data-count="ditolak">0</small></button>
+    </div>
+  </div>
+
+  <div class="ab-toolbar">
+    <div class="seg" role="group" aria-label="Rentang" data-tabs-content="#ab-body">
+      <button type="button" class="seg__btn is-active" data-mode="bulan" aria-pressed="true">Bulan</button>
+      <button type="button" class="seg__btn" data-mode="tanggal" aria-pressed="false">Tanggal</button>
+    </div>
+    <label class="year-select"><span class="sr-only">Bulan</span><input class="input" type="month" id="ab-bulan"></label>
+    <label class="year-select" hidden id="ab-tgl-wrap"><span class="sr-only">Tanggal</span><input class="input" type="date" id="ab-tgl"></label>
+    <label><span class="sr-only">Nama</span><select class="input ab-select" id="ab-user"><option value="">Semua anak magang</option></select></label>
+    <label><span class="sr-only">Status</span>
+      <select class="input ab-select" id="ab-status">
+        <option value="">Semua status</option><option value="hadir">Hadir</option><option value="job">Ngejob</option><option value="terlambat">Terlambat</option>
+        <option value="izin">Izin</option><option value="sakit">Sakit</option><option value="alpa">Alpa</option>
+      </select>
+    </label>
+    <label><span class="sr-only">Kantor</span><select class="input ab-select" id="ab-kantor"><option value="">Semua kantor</option></select></label>
+  </div>
+
+  <div id="ab-error" hidden></div>
+  <div class="ab-days" data-pane="absen" id="ab-body"><p class="empty">Memuat…</p></div>
+  <div class="ab-days" data-pane="ditolak" id="ab-tolak" hidden><p class="empty">Memuat…</p></div>
+</section>
+</div>
+
+<div class="in-pane" id="in-jurnal" role="tabpanel" aria-labelledby="in-tab-jurnal" hidden>
+<div class="tl-page in-jurnal">
+  <p class="tl-head__sub in-jurnal__sub" id="jm-belum" aria-live="polite">Memuat…</p>
+  <div class="tl-bar fbu">
+    <div class="seg seg--count tl-tabs" role="tablist" aria-label="Tampilkan" data-tabs-content="#jm-feed">
+      <button type="button" class="seg__btn is-active" role="tab" aria-selected="true" data-belum="0">Semua</button>
+      <button type="button" class="seg__btn" role="tab" aria-selected="false" data-belum="1">Belum dilihat <small class="num" id="jm-unseen">0</small></button>
+    </div>
+    <div class="tl-bar__right">
+      <label><span class="sr-only">Nama</span><select class="input tl-select" id="jm-user"><option value="">Semua anak magang</option></select></label>
+      <button type="button" class="tl-icon" id="jm-cal" aria-expanded="false" aria-controls="jm-range" title="Rentang tanggal">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        <span class="sr-only">Rentang tanggal</span>
+      </button>
+    </div>
+    <div class="tl-range" id="jm-range" hidden>
+      <label><span class="sr-only">Dari tanggal</span><input class="input" type="date" id="jm-from" aria-label="Dari tanggal"></label>
+      <span aria-hidden="true">sampai</span>
+      <label><span class="sr-only">Sampai tanggal</span><input class="input" type="date" id="jm-to" aria-label="Sampai tanggal"></label>
+      <button type="button" class="tl-link" id="jm-range-clear">Hapus</button>
+    </div>
+  </div>
+
+  <div id="jm-error" hidden></div>
+  <div class="tl-feed" id="jm-feed" aria-live="polite"><p class="tl-empty">Memuat…</p></div>
+  <div class="tl-more" id="jm-more" hidden>
+    <button type="button" class="btn btn--secondary" id="jm-more-btn"><span class="spinner btn__spinner" aria-hidden="true"></span><span>Muat jurnal sebelumnya</span></button>
+  </div>
+</div>
+</div>
+
+<dialog class="modal" id="ab-modal" aria-labelledby="ab-modal-title">
+  <div class="window__bar">
+    <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="window__name" id="ab-modal-title">Koreksi absen</span>
+    <button class="btn-icon modal__close" type="button" data-close aria-label="Tutup">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <form class="window__body adm-form" id="ab-form" novalidate autocomplete="off">
+    <p class="card__sub" id="ab-who"></p>
+    <div class="field">
+      <label class="field__label" for="ab-st">Status</label>
+      <select class="input" id="ab-st" name="status">
+        <option value="auto">Hadir — status dari jam masuk (Tepat waktu / Terlambat)</option>
+        <option value="izin">Izin</option><option value="sakit">Sakit</option><option value="alpa">Alpa</option>
+      </select>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label class="field__label" for="ab-jm">Jam masuk</label>
+        <input class="input" id="ab-jm" name="jam_masuk" type="time">
+      </div>
+      <div class="field">
+        <label class="field__label" for="ab-jp">Jam pulang</label>
+        <input class="input" id="ab-jp" name="jam_pulang" type="time">
+      </div>
+    </div>
+    <p class="field__hint" id="ab-preview"></p>
+    <div class="field">
+      <label class="field__label" for="ab-alasan">Alasan koreksi (wajib)</label>
+      <textarea class="input" id="ab-alasan" name="alasan" rows="3" maxlength="500" placeholder="mis. Lupa absen, sudah konfirmasi ke mentor" required></textarea>
+    </div>
+    <div id="ab-form-error" hidden></div>
+    <div class="modal__actions" style="justify-content:space-between">
+      <button class="btn btn--danger-ghost" type="button" id="ab-del" hidden>Hapus catatan</button>
+      <span style="display:flex;gap:10px">
+        <button class="btn btn--secondary" type="button" data-close>Batal</button>
+        <button class="btn btn--primary" type="submit" id="ab-save"><span class="spinner btn__spinner" aria-hidden="true"></span><span>Simpan koreksi</span></button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal modal--wide" id="ab-map-modal" aria-labelledby="ab-map-title">
+  <div class="window__bar">
+    <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="window__name" id="ab-map-title">Lokasi absen</span>
+    <button class="btn-icon modal__close" type="button" data-close aria-label="Tutup">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="window__body">
+    <p class="card__sub" id="ab-map-who"></p>
+    <div class="lk-map lk-map--tall" id="ab-map"></div>
+    <ul class="ab-map-legend" id="ab-map-list"></ul>
+  </div>
+</dialog>
+<?php layout_end(['absensi.js', 'absensi-stat.js', 'jurnal-magang.js', 'intern.js'], ['today' => date('Y-m-d')]); ?>

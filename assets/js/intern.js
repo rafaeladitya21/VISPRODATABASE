@@ -1,0 +1,54 @@
+/* Halaman Intern — tab geser Absensi ↔ Jurnal (satu halaman, isi kedua tab dimuat sekali).
+   Tab tersimpan di URL (#absensi / #jurnal) supaya bisa ditautkan & tetap saat dimuat ulang.
+   Animasi geser dari assets/js/segmented.js (data-tabs-content). */
+(function () {
+  'use strict';
+  var tabs = document.getElementById('in-tabs');
+  if (!tabs) return;
+  var panes = { absensi: document.getElementById('in-absensi'), jurnal: document.getElementById('in-jurnal') };
+  var actions = document.getElementById('in-actions');
+  var SUB = {
+    absensi: 'Kehadiran anak magang. Koreksi hanya oleh Admin, alasan wajib & tercatat.',
+    jurnal: 'Jurnal harian anak magang — beri komentar, tandai dilihat.'
+  };
+
+  function pilih(name, push) {
+    if (!panes[name]) name = 'absensi';
+    tabs.querySelectorAll('[data-in-tab]').forEach(function (b) {
+      var on = b.dataset.inTab === name;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    Object.keys(panes).forEach(function (k) { panes[k].hidden = k !== name; });
+    if (actions) actions.hidden = name !== 'absensi';
+    document.getElementById('in-sub').textContent = SUB[name];
+    if (push !== false && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+    // Grafik absensi diukur dari lebar kontainer → gambar ulang setelah tab tampil
+    if (name === 'absensi') window.dispatchEvent(new Event('resize'));
+  }
+
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-in-tab]');
+    if (b) pilih(b.dataset.inTab);
+  });
+  tabs.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    var btns = Array.prototype.slice.call(tabs.querySelectorAll('[data-in-tab]'));
+    var i = btns.indexOf(document.activeElement);
+    if (i < 0) return;
+    var n = btns[(i + (e.key === 'ArrowRight' ? 1 : btns.length - 1)) % btns.length];
+    n.focus(); pilih(n.dataset.inTab);
+  });
+  window.addEventListener('hashchange', function () { pilih(location.hash.slice(1), false); });
+
+  // Jumlah jurnal belum dilihat (dari jurnal-magang.js → #jm-unseen) ditampilkan juga di tab Jurnal
+  var src = document.getElementById('jm-unseen'), dst = document.getElementById('in-unseen');
+  if (src && dst) {
+    var salin = function () { var n = parseInt(src.textContent, 10) || 0; dst.textContent = n; dst.hidden = !n; };
+    new MutationObserver(salin).observe(src, { childList: true, characterData: true, subtree: true });
+    salin();
+  }
+
+  pilih(location.hash.slice(1) || 'absensi', false);
+})();

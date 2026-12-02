@@ -1,0 +1,13 @@
+# Blokir file non-publik
+<FilesMatch "\.(sql|md)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes
+
+# Halaman karyawan / magang / guru tanpa .php: /karyawan/beranda → karyawan/beranda.php, /magang/jurnal → magang/jurnal.php
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(karyawan|magang|guru)/([a-z-]+)$ $1/$2.php [L]
+</IfModule>

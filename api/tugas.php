@@ -1,0 +1,201 @@
+<?php
+/**
+ * API Tugas pasca-event (includes/tugas.php)
+ * ADMIN
+ *   GET  [?status=aktif|semua|selesai&pic_id=&transaction_id=]  → {items, hitung, pics, today}
+ *   GET  ?tx=kata                                               → cari transaksi (invoice, event, klien) untuk form
+ *   POST {transaction_id?, judul, pic_id?, deadline, catatan?, link_hasil?, status?}  → tambah satu tugas
+ *   POST {template: true, transaction_id, pic_id?, layanan?: []}  → tambah tugas standar (umum + layanan terpilih; kosong = semua) dari tanggal event
+ *   PUT  {id, ...sama dengan POST}                               → ubah
+ *   DELETE ?id=                                                  → hapus
+ *   GET  ?layanan=1                                             → layanan & tugas standar (Pengaturan)
+ *   PUT  {layanan_set: [{key, label, tugas: [{judul, hari}]}]}   → simpan layanan & tugas standar
+ *   GET  ?reminder=1                                            → pratinjau pengingat WA hari ini (tidak mengirim)
+ *   POST {reminder: true}                                       → kirim pengingat sekarang (sama dengan cron pagi)
+ * KARYAWAN / INTERN (hanya tugas dengan pic_id = dirinya)
+ *   GET                                                         → {items, hitung}
+ *   PUT  {id, status, link_hasil?}                               → ubah status / link hasil
+ */
+declare(strict_types=1);
+define('API_REQUEST', true);
+define('MH_AREA', 'admin,karyawan,magang');
+require_once __DIR__ . '/../includes/auth-check.php';
+require_once __DIR__ . '/../includes/tugas.php';
+require_once __DIR__ . '/../includes/fonnte.php';
+
+$admin = user_area($user) === 'admin';
+$uid = (int)$user['id'];
+$method = $_SERVER['REQUEST_METHOD'];
+
+/** Data form (admin) → kolom tabel */
+function tugas_input(array $in): array
+{
+    $judul = trim(preg_replace('/\s+/u', ' ', (string)($in['judul'] ?? '')));
+    if ($judul === '' || mb_strlen($judul) > 120) json_error('Isi nama tugas (maks. 120 karakter).', 422);
+    $deadline = tugas_date($in['deadline'] ?? null);
+    if (!$deadline) json_error('Isi tanggal deadline.', 422);
+    $status = (string)($in['status'] ?? 'belum');
+    if (!isset(TUGAS_STATUS[$status])) json_error('Status tidak dikenal.', 422);
+    $catatan = trim((string)($in['catatan'] ?? ''));
+    if (mb_strlen($catatan) > 1000) json_error('Catatan maksimal 1000 karakter.', 422);
+    $link = tugas_link($in['link_hasil'] ?? '');
+    if ($link === false) json_error('Link hasil harus diawali http:// atau https://', 422);
+    $tx = null;
+    if (!empty($in['transaction_id'])) {
+        $st = db()->prepare('SELECT id FROM transactions WHERE id = ?');
+        $st->execute([(int)$in['transaction_id']]);
+        $tx = $st->fetchColumn();
+        if ($tx === false) json_error('Transaksi tidak ditemukan.', 422);
+        $tx = (int)$tx;
+    }
+    return ['transaction_id' => $tx, 'judul' => $judul, 'pic_id' => tugas_pic($in['pic_id'] ?? null), 'deadline' => $deadline,
+            'status' => $status, 'catatan' => $catatan === '' ? null : $catatan, 'link_hasil' => $link === '' ? null : $link];
+}
+
+function tugas_response(bool $admin, int $uid, int $code = 200): never
+{
+    $f = $admin ? ['status' => $_GET['status'] ?? 'aktif', 'pic_id' => $_GET['pic_id'] ?? null, 'transaction_id' => $_GET['transaction_id'] ?? null]
+                : ['status' => 'aktif', 'pic_id' => $uid];
+    if (!in_array($f['status'], ['aktif', 'semua', 'selesai'], true)) $f['status'] = 'aktif';
+    $items = tugas_list($f);
+    $out = ['ok' => true, 'items' => $items, 'hitung' => tugas_hitung($items), 'today' => tugas_today()];
+    if ($admin) {
+        $out['pics'] = array_map(fn($a) => ['id' => $a['id'], 'name' => $a['name'], 'tipe' => $a['tipe']], crew_accounts());
+        $out['template'] = array_map(fn($t) => ['judul' => $t[0], 'hari' => $t[1], 'layanan' => $t[2], 'label' => $t[3]], tugas_template());
+        $out['layanan'] = [];
+        foreach (tugas_layanan() as $key => [$label]) if ($key !== 'umum') $out['layanan'][] = ['key' => $key, 'label' => $label];
+    }
+    json_response($out, $code);
+}
+
+try {
+    if ($method === 'GET') {
+        if ($admin && isset($_GET['reminder'])) json_response(['ok' => true, 'fonnte' => fonnte_token() !== ''] + tugas_reminder_run(false));
+        if ($admin && isset($_GET['layanan'])) json_response(['ok' => true, 'layanan' => tugas_layanan_list()]);
+        if ($admin && isset($_GET['tx'])) {
+            $q = trim((string)$_GET['tx']);
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
+            // Event yang sudah punya tugas disembunyikan (supaya tidak dijadwalkan dobel); &semua=1 menampilkannya juga
+            $semua = ($_GET['semua'] ?? '') === '1' ? 1 : 0;
+            // Tugas = pekerjaan sesudah hari H → hanya event yang sudah lewat / hari ini (event mendatang disembunyikan)
+            $where = "t.status <> 'Batal' AND (t.event_date IS NULL OR t.event_date <= CURRENT_DATE) AND (? = '' OR t.invoice_no ILIKE ? OR t.event_name ILIKE ? OR c.name ILIKE ?)";
+            $st = db()->prepare("SELECT t.id, t.invoice_no, t.event_name, t.event_date, t.status, c.name AS client,
+                    (SELECT COUNT(*) FROM tugas g WHERE g.transaction_id = t.id) AS tugas
+                FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id
+                WHERE $where AND (? = 1 OR NOT EXISTS (SELECT 1 FROM tugas g WHERE g.transaction_id = t.id))
+                ORDER BY t.event_date DESC NULLS LAST, t.id DESC LIMIT 20");
+            $st->execute([$q, $like, $like, $like, $semua]);
+            $rows = $st->fetchAll();
+            $hidden = 0;
+            if (!$semua) {
+                $st = db()->prepare("SELECT COUNT(*) FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id
+                    WHERE $where AND EXISTS (SELECT 1 FROM tugas g WHERE g.transaction_id = t.id)");
+                $st->execute([$q, $like, $like, $like]);
+                $hidden = (int)$st->fetchColumn();
+            }
+            json_response(['ok' => true, 'hidden' => $hidden, 'items' => array_map(fn($r) => [
+                'id' => (int)$r['id'], 'invoice_no' => $r['invoice_no'], 'event' => $r['event_name'], 'event_date' => $r['event_date'],
+                'status' => $r['status'], 'client' => $r['client'], 'tugas' => (int)$r['tugas'],
+            ], $rows)]);
+        }
+        tugas_response($admin, $uid);
+    }
+
+    $in = read_json();
+
+    if (!$admin) {
+        // Karyawan / intern: hanya status & link hasil tugas miliknya
+        if ($method !== 'PUT') json_error('Akses ditolak.', 403);
+        $id = (int)($in['id'] ?? 0);
+        $t = tugas_get($id);
+        if (!$t || $t['pic_id'] !== $uid) json_error('Tugas tidak ditemukan.', 404);
+        $status = (string)($in['status'] ?? $t['status']);
+        if (!isset(TUGAS_STATUS[$status])) json_error('Status tidak dikenal.', 422);
+        $link = array_key_exists('link_hasil', $in) ? tugas_link($in['link_hasil']) : ($t['link_hasil'] ?? '');
+        if ($link === false) json_error('Link hasil harus diawali http:// atau https://', 422);
+        db()->prepare("UPDATE tugas SET status = ?, link_hasil = ?, updated_at = LOCALTIMESTAMP(0), " . TUGAS_REVISI_SQL . ",
+                         selesai_at = CASE WHEN ? = 'selesai' THEN COALESCE(selesai_at, LOCALTIMESTAMP(0)) ELSE NULL END WHERE id = ?")
+            ->execute([$status, $link === '' ? null : $link, $status, $status, $id]);
+        log_activity($uid, 'tugas_status', 'tugas', $id, ['status' => $status]);
+        tugas_response(false, $uid);
+    }
+
+    // Pengaturan › Layanan & Tugas Standar: simpan seluruh daftar
+    if ($method === 'PUT' && isset($in['layanan_set'])) {
+        if (!is_array($in['layanan_set'])) json_error('Data layanan tidak valid.', 422);
+        $lay = tugas_layanan_clean($in['layanan_set']);
+        tugas_layanan_save($lay, $uid);
+        log_activity($uid, 'tugas_layanan', 'pengaturan', null, ['layanan' => count($lay)]);
+        json_response(['ok' => true, 'layanan' => array_map(fn($k, $v) => ['key' => $k, 'label' => $v[0],
+            'tugas' => array_map(fn($t) => ['judul' => $t[0], 'hari' => $t[1]], $v[1])], array_keys($lay), $lay)]);
+    }
+
+    if ($method === 'POST' && !empty($in['reminder'])) {
+        $h = tugas_reminder_run(true);
+        log_activity($uid, 'tugas_pengingat', 'tugas', null, ['pesan' => $h['pesan'], 'tugas' => $h['tugas'], 'gagal' => count($h['gagal'])]);
+        json_response(['ok' => true] + $h);
+    }
+
+    if ($method === 'POST' && !empty($in['template'])) {
+        $txId = (int)($in['transaction_id'] ?? 0);
+        $st = db()->prepare('SELECT id, event_date FROM transactions WHERE id = ?');
+        $st->execute([$txId]);
+        $tx = $st->fetch();
+        if (!$tx) json_error('Pilih transaksi dulu.', 422);
+        if (!$tx['event_date']) json_error('Transaksi ini belum punya tanggal event — isi tugas satu per satu.', 422);
+        $pic = tugas_pic($in['pic_id'] ?? null);
+        $ada = db()->prepare('SELECT lower(judul::text) FROM tugas WHERE transaction_id = ?');
+        $ada->execute([$txId]);
+        $sudah = array_flip($ada->fetchAll(PDO::FETCH_COLUMN));
+        $ins = db()->prepare("INSERT INTO tugas (transaction_id, judul, pic_id, deadline, dibuat_oleh) VALUES (?, ?, ?, CAST(? AS date) + CAST(? AS integer), ?)");
+        $n = 0;
+        // Layanan terpilih (selain umum); kosong = semua tugas standar
+        $lay = array_values(array_filter((array)($in['layanan'] ?? []), fn($k) => is_string($k) && $k !== 'umum' && isset(tugas_layanan()[$k])));
+        foreach (tugas_template($lay ?: null) as [$judul, $hari]) {
+            if (isset($sudah[mb_strtolower($judul)])) continue;   // tidak dobel
+            $ins->execute([$txId, $judul, $pic, $tx['event_date'], $hari, $uid]);
+            $n++;
+        }
+        if ($n === 0) json_error('Semua tugas standar sudah ada di transaksi ini.', 409);
+        tugas_response(true, $uid, 201);
+    }
+
+    if ($method === 'POST') {
+        $d = tugas_input($in);
+        if ($d['transaction_id'] !== null) {   // tugas yang sama untuk event yang sama → dobel
+            $st = db()->prepare('SELECT 1 FROM tugas WHERE transaction_id = ? AND lower(judul::text) = ?');
+            $st->execute([$d['transaction_id'], mb_strtolower($d['judul'])]);
+            if ($st->fetchColumn()) json_error('Tugas "' . $d['judul'] . '" untuk event ini sudah ada — kumpulkan hasilnya di tugas yang sudah ada.', 409);
+        }
+        db()->prepare("INSERT INTO tugas (transaction_id, judul, pic_id, deadline, status, catatan, link_hasil, dibuat_oleh, selesai_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'selesai' THEN LOCALTIMESTAMP(0) END)")
+            ->execute([$d['transaction_id'], $d['judul'], $d['pic_id'], $d['deadline'], $d['status'], $d['catatan'], $d['link_hasil'], $uid, $d['status']]);
+        tugas_response(true, $uid, 201);
+    }
+
+    if ($method === 'PUT') {
+        $id = (int)($in['id'] ?? 0);
+        if (!tugas_get($id)) json_error('Tugas tidak ditemukan.', 404);
+        $d = tugas_input($in);
+        db()->prepare("UPDATE tugas SET transaction_id = ?, judul = ?, pic_id = ?, deadline = ?, status = ?, catatan = ?, link_hasil = ?,
+                         updated_at = LOCALTIMESTAMP(0), " . TUGAS_REVISI_SQL . ",
+                         selesai_at = CASE WHEN ? = 'selesai' THEN COALESCE(selesai_at, LOCALTIMESTAMP(0)) ELSE NULL END
+                       WHERE id = ?")
+            ->execute([$d['transaction_id'], $d['judul'], $d['pic_id'], $d['deadline'], $d['status'], $d['catatan'], $d['link_hasil'], $d['status'], $d['status'], $id]);
+        tugas_response(true, $uid);
+    }
+
+    if ($method === 'DELETE') {
+        $id = (int)($_GET['id'] ?? 0);
+        $t = tugas_get($id);
+        if (!$t) json_error('Tugas tidak ditemukan.', 404);
+        db()->prepare('DELETE FROM tugas WHERE id = ?')->execute([$id]);
+        log_activity($uid, 'tugas_hapus', 'tugas', $id, ['judul' => $t['judul'], 'deadline' => $t['deadline']]);
+        tugas_response(true, $uid);
+    }
+
+    json_error('Metode tidak diizinkan.', 405);
+} catch (PDOException $e) {
+    error_log('[tugas] ' . $e->getMessage());
+    json_error('Gagal mengakses database.', 500);
+}

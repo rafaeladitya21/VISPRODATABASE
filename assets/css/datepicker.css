@@ -1,0 +1,104 @@
+/* =========================================================
+   Date picker kustom (assets/js/datepicker.js) — gaya "date picker" shadcn:
+   tombol outline + popover kalender, monokrom & senada dengan input aplikasi (terang & gelap).
+   ========================================================= */
+
+/* Input asli disembunyikan tapi tetap ada untuk form & skrip */
+input.cdate-native {
+  position: absolute !important;
+  width: 1px !important; height: 1px !important; min-width: 0 !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important;
+  opacity: 0; pointer-events: none;
+  clip-path: inset(50%); overflow: hidden;
+}
+
+/* Tombol pemicu — mewarisi .input dari input asli */
+.cdate {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding-right: 10px;
+  text-align: left; white-space: nowrap; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cdate.input { display: flex; min-width: 190px; }
+.cdate__ico { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.cdate__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cdate[data-empty="true"] .cdate__text { color: var(--placeholder); }
+.cdate__chev {
+  flex: none; width: 16px; height: 16px;
+  fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .2s var(--ease-out);
+}
+.cdate.is-open { border-color: var(--ink); background: var(--white); box-shadow: var(--ring); }
+.cdate.is-open .cdate__chev { transform: rotate(180deg); }
+.cdate:disabled { cursor: not-allowed; opacity: .55; }
+.cdate:disabled:hover { border-color: var(--line); }
+/* Lebar di toolbar filter (dulu untuk input[type=date|month]) */
+.year-select .cdate { width: 196px; }
+.adm-filter .year-select .cdate, .ab-toolbar .year-select .cdate { width: 196px; }
+.tl-range .cdate { width: 196px; }
+@media (max-width: 720px) { .tl-range .cdate { width: auto; min-width: 0; flex: 1; } }
+
+/* Popover kalender */
+.cdate__pop {
+  position: fixed; z-index: 2000;
+  width: 288px; padding: 12px;
+  background: var(--white);
+  border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 12px 32px -8px rgba(0, 0, 0, .18);
+  font: 400 14px/1.2 var(--font-body); color: var(--ink);
+}
+.cdate__pop[hidden] { display: none; }
+.cdate__pop.is-in { animation: cdate-in .16s var(--ease-out); }
+.cdate__pop.is-up.is-in { animation-name: cdate-in-up; }
+@keyframes cdate-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes cdate-in-up { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+
+.cdate__pop button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cdate__pop button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cdate__pop button:disabled { cursor: default; }
+
+.cdate__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.cdate__nav {
+  display: grid; place-items: center; width: 32px; height: 32px;
+  border: 1px solid var(--line) !important; border-radius: 8px;
+  transition: background-color .15s ease;
+}
+.cdate__nav:hover { background: var(--line-2); }
+.cdate__nav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cdate__cap { padding: 6px 10px; font-size: 14px; font-weight: 600; border-radius: 8px; }
+button.cdate__cap:hover { background: var(--line-2); }
+
+.cdate__grid { display: flex; flex-direction: column; gap: 2px; }
+.cdate__row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cdate__wd { display: grid; place-items: center; height: 28px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.cdate__day {
+  display: grid; place-items: center; height: 34px;
+  font-size: 13.5px; font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  transition: background-color .12s ease, color .12s ease;
+}
+.cdate__day:hover:not(:disabled):not(.is-on) { background: var(--line-2); }
+.cdate__day.is-out { color: var(--placeholder); }
+.cdate__day.is-today:not(.is-on) { background: var(--line-2); font-weight: 600; }
+.cdate__day.is-on { color: var(--white); background: var(--ink); font-weight: 600; }
+.cdate__day:disabled { color: var(--placeholder); opacity: .45; text-decoration: line-through; }
+
+.cdate__months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cdate__mon { height: 40px; font-size: 13.5px; border-radius: 8px; transition: background-color .12s ease; }
+.cdate__mon:hover:not(:disabled):not(.is-on) { background: var(--line-2); }
+.cdate__mon.is-today:not(.is-on) { font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
+.cdate__mon.is-on { color: var(--white); background: var(--ink); font-weight: 600; }
+.cdate__mon:disabled { color: var(--placeholder); opacity: .45; }
+
+.cdate__foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+.cdate__link { padding: 6px 8px; font-size: 13px !important; font-weight: 600; border-radius: 6px; }
+.cdate__link:hover { background: var(--line-2); }
+.cdate__link[data-clear] { color: var(--muted) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cdate__pop.is-in { animation: none; }
+  .cdate__chev { transition: none; }
+}
+
+/* Popover API (top layer, di atas <dialog>): batalkan gaya bawaan [popover] — posisi diatur skrip */
+.cdate__pop[popover] { inset: auto; margin: 0; height: auto; overflow: visible; }
