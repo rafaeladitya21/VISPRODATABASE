@@ -58,6 +58,8 @@
     if (!opts.silent) skeleton();
     return MH.api('api/kas.php?tahun=' + S.tahun + (S.buku ? '&buku=' + S.buku : ''), { timeout: 20000 }).then(function (d) {
       if (seq !== S.seq) return;
+      // Data kas berubah (catat / ubah / hapus di Laporan) → kabari tab Transaksi supaya tabelnya ikut terbarui
+      if (S.data && S.data.stamp !== d.stamp) { try { localStorage.setItem('mh-kas-changed', String(Date.now())); } catch (e) {} }
       S.data = d;
       var saldo = d.saldo_awal;
       S.rows = d.items.map(function (r) {
@@ -957,6 +959,8 @@
 
   window.addEventListener('resize', MH.debounce(function () { if (S.data) GrafikBulanan(); }, 150));
   document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+  // Transaksi (tab lain) menyimpan catatan kas → Laporan langsung memuat ulang
+  window.addEventListener('storage', function (e) { if (e.key === 'mh-kas-changed' && S.data) load({ silent: true }); });
   setInterval(poll, POLL_MS);
 
   load();

@@ -32,7 +32,7 @@
   }
 
   function load() {
-    MH.api('api/kas.php?tahun=' + new Date().getFullYear(), { timeout: 20000 }).then(function (d) {
+    MH.api('api/kas.php?semua=1', { timeout: 20000 }).then(function (d) {
       stamp = d.stamp;
       rows = (d.items || []).slice().reverse();   // API: terlama dulu → tampil terbaru dulu
       render();
@@ -46,10 +46,14 @@
   if (editor && window.MutationObserver) {
     new MutationObserver(function () { if (editor.hidden) load(); }).observe(editor, { attributes: true, attributeFilter: ['hidden'] });
   }
-  setInterval(function () {
+  function cek() {
     if (document.hidden || stamp === null) return;
     MH.api('api/kas.php?stamp=1', { timeout: 10000 }).then(function (d) { if (d.stamp !== stamp) load(); }, function () {});
-  }, 20000);
+  }
+  setInterval(cek, 20000);
+  document.addEventListener('visibilitychange', cek);
+  // Laporan / Transaksi di tab lain menyimpan catatan kas → muat ulang langsung
+  window.addEventListener('storage', function (e) { if (e.key === 'mh-kas-changed') load(); });
   load();
 
   /* ---- Mode kas (Admin tanpa "Input Transaksi Client", mis. Irfani): Transaksi Baru = catat uang masuk / keluar ---- */
@@ -123,6 +127,7 @@
       .then(function () {
         MH.closeModal(modal);
         MH.toast((jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran') + ' tersimpan');
+        try { localStorage.setItem('mh-kas-changed', String(Date.now())); } catch (e) {}   // Laporan di tab lain ikut terbarui
         load();
       }, function (err) { error(err.message); })
       .then(function () { saveBtn.disabled = false; saveBtn.classList.remove('is-loading'); });

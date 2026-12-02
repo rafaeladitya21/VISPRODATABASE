@@ -48,6 +48,7 @@ try {
         if ($tahun < 2000 || $tahun > 2100) json_error('Tahun tidak valid.');
         $awal = sprintf('%04d-01-01', $tahun);
         $akhir = sprintf('%04d-01-01', $tahun + 1);
+        if (!empty($_GET['semua'])) { $awal = '2000-01-01'; $akhir = '2101-01-01'; }   // semua tahun (tabel Transaksi mode kas)
 
         $stamp = kas_stamp();
         $aktif = kas_buku_aktif();
