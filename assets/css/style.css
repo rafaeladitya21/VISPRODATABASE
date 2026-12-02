@@ -6030,3 +6030,11 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .tx-kas .table th:nth-child(2), .tx-kas .table td:nth-child(2) { width: auto; }
 .tx-kas .table th:nth-child(3), .tx-kas .table td:nth-child(3) { width: 200px; }
 .tx-kas .table th:nth-child(4), .tx-kas .table td:nth-child(4) { width: 170px; }
+
+/* Transaksi mode kas: kolom Customer & Vendor (Tanggal · Nama · Customer · Vendor · Total · Type) */
+.tx-kas .table th:nth-child(3), .tx-kas .table td:nth-child(3),
+.tx-kas .table th:nth-child(4), .tx-kas .table td:nth-child(4) { width: auto; }
+.tx-kas .table th:nth-child(5), .tx-kas .table td:nth-child(5) { width: 170px; text-align: right; }
+.tx-kas .table th:nth-child(6), .tx-kas .table td:nth-child(6) { width: 150px; }
+.tx-kas .table td:nth-child(4) { color: var(--muted); }
+.tx-kas__dash { color: var(--muted); }

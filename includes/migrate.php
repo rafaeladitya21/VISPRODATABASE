@@ -1242,6 +1242,20 @@ const MH_MIGRATIONS = [
           ADD COLUMN darurat_wa   VARCHAR(20)  NULL,
           ADD COLUMN darurat_nama VARCHAR(100) NULL;
         SQL,
+
+    // 53 — Catatan kas manual boleh dikaitkan ke customer (Transaksi mode kas: kolom Customer & Vendor).
+    //      Tanpa FK: catatan kas tidak boleh diubah diam-diam (trigger kas_audit) saat customer dihapus.
+    53 => <<<'SQL'
+        ALTER TABLE kas ADD COLUMN customer_id INTEGER NULL;
+        CREATE OR REPLACE VIEW kas_laporan WITH (security_invoker = true) AS
+          SELECT k.id, k.tanggal, k.jenis, k.kategori, k.nominal, k.keterangan, k.no_invoice, k.link_nota,
+                 k.dicatat_oleh, k.dicatat_at, k.diubah_oleh, k.diubah_at,
+                 u1.name AS dicatat_nama, u2.name AS diubah_nama, k.customer_id
+            FROM kas k
+            LEFT JOIN users u1 ON u1.id = k.dicatat_oleh
+            LEFT JOIN users u2 ON u2.id = k.diubah_oleh
+           WHERE k.dihapus_at IS NULL;
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */

@@ -27,21 +27,22 @@ const KAS_COLS = 'id, tanggal, jenis, kategori, nominal, keterangan, no_invoice,
  *   tiap baris masuk buku menurut kapan dibuat: catatan manual = dicatat_at, transaksi = created_at,
  *   biaya tetap = bulannya (bulan tutup buku masih buku lama). Buku 1 = v.01, dst. Lihat kas_buku_sql().
  * Kolom: id (teks), sumber ('manual'|'transaksi'|'tetap'), buku (int), tanggal, jenis, kategori, nominal, keterangan,
- *        no_invoice, link_nota, dicatat_nama, dicatat_at, diubah_nama, diubah_at
+ *        no_invoice, link_nota, dicatat_nama, dicatat_at, diubah_nama, diubah_at, customer_id
  */
 const KAS_SEMUA_SQL = "(
     SELECT k.id::text AS id, 'manual' AS sumber,
            (1 + (SELECT COUNT(*) FROM kas_buku kb WHERE kb.mulai_at <= k.dicatat_at))::int AS buku,
            k.tanggal, k.jenis::text AS jenis, k.kategori::text AS kategori,
            k.nominal, k.keterangan::text AS keterangan, k.no_invoice::text AS no_invoice, k.link_nota,
-           k.dicatat_nama::text AS dicatat_nama, k.dicatat_at, k.diubah_nama::text AS diubah_nama, k.diubah_at
+           k.dicatat_nama::text AS dicatat_nama, k.dicatat_at, k.diubah_nama::text AS diubah_nama, k.diubah_at,
+           k.customer_id
       FROM kas_laporan k
     UNION ALL
     SELECT 'tx-' || t.id || '-' || x.k, 'transaksi',
            (1 + (SELECT COUNT(*) FROM kas_buku kb WHERE kb.mulai_at <= t.created_at))::int,
            COALESCE(t.event_date, t.created_at::date), x.jenis, x.kategori,
            x.nominal, COALESCE(NULLIF(t.event_name::text, ''), c.name::text, t.invoice_no::text), t.invoice_no::text, NULL,
-           NULL, t.created_at, NULL, NULL
+           NULL, t.created_at, NULL, NULL, t.customer_id
       FROM transactions t
       LEFT JOIN customers c ON c.id = t.customer_id
      CROSS JOIN LATERAL (VALUES
@@ -57,7 +58,7 @@ const KAS_SEMUA_SQL = "(
            (1 + (SELECT COUNT(*) FROM kas_buku kb WHERE date_trunc('month', kb.mulai_at) < m))::int,
            (m::date + (b.tanggal - 1)), 'keluar', b.kategori::text,
            b.nominal, b.nama::text, NULL, NULL,
-           u.name::text, b.dibuat_at, NULL, NULL
+           u.name::text, b.dibuat_at, NULL, NULL, NULL::int
       FROM biaya_tetap b
       LEFT JOIN users u ON u.id = b.dibuat_oleh
      CROSS JOIN LATERAL generate_series(b.mulai::timestamp,
@@ -137,7 +138,35 @@ function kas_input(array $in): array
     return [
         'tanggal' => $tanggal, 'jenis' => $jenis, 'kategori' => $kategori, 'nominal' => $nominal,
         'keterangan' => $ket, 'no_invoice' => $inv === '' ? null : $inv, 'link_nota' => $link === '' ? null : $link,
+        'customer_id' => kas_customer_id($in['customer_id'] ?? null),
     ];
+}
+
+/** customer_id opsional → id customer yang ada, atau null */
+function kas_customer_id(mixed $v): ?int
+{
+    $id = (int)($v ?? 0);
+    if ($id <= 0) return null;
+    $st = db()->prepare('SELECT 1 FROM customers WHERE id = ?');
+    $st->execute([$id]);
+    if (!$st->fetchColumn()) json_error('Customer tidak ditemukan.');
+    return $id;
+}
+
+/** Tambahkan nama customer & vendor ke baris kas (kolom customer, vendor) */
+function kas_attach_customer(array $items): array
+{
+    $ids = array_values(array_unique(array_filter(array_column($items, 'customer_id'))));
+    $map = [];
+    if ($ids) {
+        $st = db()->prepare('SELECT id, name, vendor FROM customers WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+        $st->execute($ids);
+        foreach ($st as $c) $map[(int)$c['id']] = [(string)$c['name'], $c['vendor']];
+    }
+    foreach ($items as &$it) {
+        [$it['customer'], $it['vendor']] = $map[$it['customer_id'] ?? 0] ?? [null, null];
+    }
+    return $items;
 }
 
 /** Baris view → JSON (nominal int, waktu "YYYY-MM-DD HH:MM:SS") */
@@ -150,6 +179,7 @@ function kas_row(array $r): array
         'keterangan' => (string)$r['keterangan'], 'no_invoice' => $r['no_invoice'], 'link_nota' => $r['link_nota'],
         'dicatat_nama' => $r['dicatat_nama'], 'dicatat_at' => (string)$r['dicatat_at'],
         'diubah_nama' => $r['diubah_nama'], 'diubah_at' => $r['diubah_at'],
+        'customer_id' => isset($r['customer_id']) ? (int)$r['customer_id'] : null,
     ];
 }
 

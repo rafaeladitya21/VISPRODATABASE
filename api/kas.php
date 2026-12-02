@@ -58,7 +58,7 @@ try {
         $st = db()->prepare('SELECT * FROM ' . KAS_SEMUA_SQL . ' WHERE buku = ? AND tanggal >= ? AND tanggal < ?
                              ORDER BY tanggal, dicatat_at, sumber, id');
         $st->execute([$buku, $awal, $akhir]);
-        $items = array_map('kas_row', $st->fetchAll());
+        $items = kas_attach_customer(array_map('kas_row', $st->fetchAll()));
 
         $st = db()->prepare("SELECT COALESCE(SUM(CASE WHEN jenis = 'masuk' THEN nominal ELSE -nominal END), 0)
                              FROM " . KAS_SEMUA_SQL . " WHERE buku = ? AND tanggal < ?");
@@ -86,10 +86,10 @@ try {
     if ($method === 'POST') {
         $d = kas_input(read_json());
         $id = kas_as_user($uid, function (PDO $pdo) use ($d) {
-            $st = $pdo->prepare('INSERT INTO kas (tanggal, jenis, kategori, nominal, keterangan, no_invoice, link_nota)
-                                 VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id');
+            $st = $pdo->prepare('INSERT INTO kas (tanggal, jenis, kategori, nominal, keterangan, no_invoice, link_nota, customer_id)
+                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id');
             $st->execute([$d['tanggal'], $d['jenis'], $d['kategori'], $d['nominal'], $d['keterangan'],
-                          $d['no_invoice'], $d['link_nota']]);
+                          $d['no_invoice'], $d['link_nota'], $d['customer_id']]);
             return (int)$st->fetchColumn();
         });
         json_response(['ok' => true, 'item' => kas_get($id)], 201);

@@ -28,9 +28,9 @@ require_once __DIR__ . '/kas.php';
   <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>Tanggal</th><th>Nama</th><th class="r">Total</th><th>Type</th></tr>
+        <tr><th>Tanggal</th><th>Nama</th><th>Customer</th><th>Vendor</th><th class="r">Total</th><th>Type</th></tr>
       </thead>
-      <tbody id="tx-kas-body"><tr><td colspan="4" class="tx-kas__empty">Memuat…</td></tr></tbody>
+      <tbody id="tx-kas-body"><tr><td colspan="6" class="tx-kas__empty">Memuat…</td></tr></tbody>
     </table>
   </div>
 </section>
@@ -52,6 +52,19 @@ require_once __DIR__ . '/kas.php';
     <div class="field">
       <label class="field__label" for="tk-ket">Nama transaksi</label>
       <input class="input" id="tk-ket" name="keterangan" maxlength="255" placeholder="Mis. Pelunasan wedding Rani &amp; Dafa" data-lpignore="true">
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label class="field__label" for="tk-cust">Customer <span class="lk-opt">(opsional)</span></label>
+        <div class="combo">
+          <input class="input" type="search" id="tk-cust" name="q_tkc_3a9" placeholder="Cari nama / ID / vendor…"
+                 autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="tk-vendor">Vendor</label>
+        <input class="input" id="tk-vendor" readonly tabindex="-1" placeholder="—">
+      </div>
     </div>
     <div class="grid2">
       <div class="field">

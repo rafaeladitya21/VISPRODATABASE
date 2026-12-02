@@ -13,15 +13,17 @@
   function render() {
     var q = (search && search.value || '').trim().toLowerCase();
     var list = q ? rows.filter(function (r) {
-      return (nama(r) + ' ' + (r.no_invoice || '') + ' ' + r.kategori).toLowerCase().indexOf(q) !== -1;
+      return (nama(r) + ' ' + (r.no_invoice || '') + ' ' + r.kategori + ' ' + (r.customer || '') + ' ' + (r.vendor || '')).toLowerCase().indexOf(q) !== -1;
     }) : rows;
     if (!list.length) {
-      body.innerHTML = '<tr><td colspan="4" class="tx-kas__empty">' + (q ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada pemasukan atau pengeluaran.') + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="6" class="tx-kas__empty">' + (q ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada pemasukan atau pengeluaran.') + '</td></tr>';
       return;
     }
     body.innerHTML = list.map(function (r) {
       var masuk = r.jenis === 'masuk';
       return '<tr><td class="num tx-kas__tgl">' + esc(MH.date(r.tanggal)) + '</td><td>' + esc(nama(r)) + '</td>' +
+        '<td>' + (r.customer ? esc(r.customer) : '<span class="tx-kas__dash">—</span>') + '</td>' +
+        '<td>' + (r.vendor ? esc(r.vendor) : '<span class="tx-kas__dash">—</span>') + '</td>' +
         '<td class="r num">Rp ' + MH.num(r.nominal) + '</td>' +
         '<td><span class="tx-kas__type ' + (masuk ? 'is-in' : 'is-out') + '">' +
         '<i class="' + (masuk ? 'ri-arrow-left-down-line' : 'ri-arrow-right-up-line') + '" aria-hidden="true"></i>' +
@@ -35,7 +37,7 @@
       rows = (d.items || []).slice().reverse();   // API: terlama dulu → tampil terbaru dulu
       render();
     }, function (err) {
-      body.innerHTML = '<tr><td colspan="4" class="tx-kas__empty">Gagal memuat: ' + esc(err.message) + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="6" class="tx-kas__empty">Gagal memuat: ' + esc(err.message) + '</td></tr>';
     });
   }
 
@@ -57,6 +59,26 @@
   var KAT = (window.MH_DATA && MH_DATA.kas_kategori) || { masuk: [], keluar: [] }, jenis = 'masuk';
   MH.moneyInput(form.elements.nominal);
 
+  // Customer (opsional): combobox dari api/customers.php; Vendor ikut terisi
+  var customers = [], cust = null, custIn = document.getElementById('tk-cust'), vendorIn = document.getElementById('tk-vendor');
+  MH.api('api/customers.php').then(function (d) { customers = d.items || []; }, function () {});
+  function setCust(c) {
+    cust = c;
+    custIn.value = c ? c.name + ' (' + c.code + ')' : '';
+    vendorIn.value = c ? (c.vendor || '') : '';
+  }
+  MH.combobox(custIn, {
+    source: function () { return customers; },
+    filter: function (c, q) { return (c.code + ' ' + c.name + ' ' + (c.vendor || '')).toLowerCase().indexOf(q) !== -1; },
+    render: function (c) {
+      return '<span class="combo__code num">' + esc(c.code) + '</span><span class="combo__name">' + esc(c.name) + '</span>' +
+             '<span class="combo__meta">' + esc(c.vendor || '') + '</span>';
+    },
+    onSelect: function (c) { setCust(c); }
+  });
+  custIn.addEventListener('blur', function () {   // ketikan yang tidak dipilih → kembali ke pilihan (kosong = tanpa customer)
+    setTimeout(function () { if (!custIn.value.trim()) setCust(null); else setCust(cust); }, 150);
+  });
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function setJenis(j) {
     jenis = j;
@@ -78,6 +100,7 @@
     errBox.hidden = true;
     form.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
     setJenis('masuk');
+    setCust(null);
     form.elements.tanggal.value = today();
     MH.openModal(modal);
     setTimeout(function () { form.elements.keterangan.focus(); }, 50);
@@ -95,7 +118,8 @@
     if (!f.tanggal.value) return error('Tanggal wajib diisi.', f.tanggal);
     saveBtn.disabled = true; saveBtn.classList.add('is-loading');
     MH.api('api/kas.php', { method: 'POST', timeout: 20000,
-      body: { jenis: jenis, keterangan: ket, nominal: nominal, tanggal: f.tanggal.value, kategori: f.kategori.value } })
+      body: { jenis: jenis, keterangan: ket, nominal: nominal, tanggal: f.tanggal.value, kategori: f.kategori.value,
+              customer_id: cust ? cust.id : null } })
       .then(function () {
         MH.closeModal(modal);
         MH.toast((jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran') + ' tersimpan');
