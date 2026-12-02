@@ -5925,3 +5925,8 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .lk-period { justify-content: flex-end; align-items: center; }
 .lk-cmp { margin-right: auto; }
 @media (max-width: 640px) { .lk-cmp { width: 100%; margin-right: 0; } .lk-cmp .seg__btn { flex: 1; } }
+
+/* Laporan (sementara): hanya 4 kartu atas + filter periode yang tampil; bagian lain disembunyikan.
+   Hapus blok ini untuk menampilkan lagi grafik, rincian, tabel catatan, tombol header & Biaya Tetap. */
+#lk-content > :not(.lk-top) { display: none !important; }
+.page-head--bare, .topbar .lp-switch__bt, .lp-switch { display: none !important; }
