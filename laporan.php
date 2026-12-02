@@ -148,10 +148,16 @@ layout_start('Laporan Keuangan', 'laporan');
   <section class="card lk-chart fbu" aria-labelledby="lk-chart-title">
     <div class="card__head">
       <h2 class="card__title" id="lk-chart-title">Arus Kas per Bulan</h2>
-      <ul class="legend legend--row" aria-label="Legenda">
-        <li><i class="legend__dot legend__dot--in"></i>Masuk</li>
-        <li><i class="legend__dot legend__dot--out"></i>Keluar</li>
-      </ul>
+      <div class="lk-chart__tools">
+        <ul class="legend legend--row" aria-label="Legenda">
+          <li><i class="legend__dot legend__dot--in"></i>Masuk</li>
+          <li><i class="legend__dot legend__dot--out"></i>Keluar</li>
+        </ul>
+        <div class="seg lk-chart__mode" role="group" aria-label="Jenis grafik" id="lk-chart-mode">
+          <button class="seg__btn is-active" type="button" data-mode="kurva" aria-pressed="true">Kurva</button>
+          <button class="seg__btn" type="button" data-mode="batang" aria-pressed="false">Batang</button>
+        </div>
+      </div>
     </div>
     <div class="chart" id="lk-chart">
       <div class="chart__plot" id="lk-plot"></div>

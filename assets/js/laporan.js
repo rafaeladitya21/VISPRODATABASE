@@ -222,6 +222,18 @@
     return MH.num(n);
   }
   var bulanan = [];
+  // Jenis grafik: 'kurva' (default) atau 'batang' — diingat di browser
+  var chartMode = (function () { try { return localStorage.getItem('mh-lk-chart') === 'batang' ? 'batang' : 'kurva'; } catch (e) { return 'kurva'; } })();
+  function setChartMode(m) {
+    chartMode = m;
+    try { localStorage.setItem('mh-lk-chart', m); } catch (e) {}
+    $$('#lk-chart-mode [data-mode]').forEach(function (b) {
+      var on = b.getAttribute('data-mode') === m;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    if (S.data) GrafikBulanan();
+  }
   function GrafikBulanan() {
     bulanan = MH.BULAN.map(function () { return { masuk: 0, keluar: 0 }; });
     S.rows.forEach(function (r) { bulanan[bulanOf(r.tanggal) - 1][r.jenis] += r.nominal; });
@@ -252,6 +264,22 @@
         '<rect class="chart__band" x="' + (x + 2) + '" y="' + T + '" width="' + (gw - 4) + '" height="' + (PH + B - 4) + '" rx="8"/>' +
         '<text class="chart__xtick" x="' + cxOf(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + MH.BULAN_PENDEK[i] + '</text></g>';
     });
+    if (chartMode === 'batang') {
+      // Lapisan 2 (batang): dua batang per bulan — biru = masuk, merah = keluar
+      var bw = Math.max(4, Math.min(22, (gw - 12) / 2));
+      bulanan.forEach(function (m, i) {
+        var cx = cxOf(i);
+        [['masuk', cx - bw - 1, 'lk-bar--in'], ['keluar', cx + 1, 'lk-bar--out']].forEach(function (b) {
+          var v = m[b[0]];
+          if (!v) return;
+          var h = Math.max(2, y0 - y(v));
+          s += '<rect class="lk-bar ' + b[2] + (S.bulan && S.bulan !== i + 1 ? ' is-dim' : '') + '" x="' + b[1].toFixed(1) + '" y="' + (y0 - h).toFixed(1) +
+            '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3"/>';
+        });
+      });
+      plot.innerHTML = s + '</svg>';
+      return;
+    }
     // Lapisan 2: area + garis kurva (keluar di bawah, masuk di atas)
     var close = function (pts) { return 'L' + pts[pts.length - 1][0].toFixed(1) + ',' + y0.toFixed(1) + 'L' + pts[0][0].toFixed(1) + ',' + y0.toFixed(1) + 'Z'; };
     var ptsIn = bulanan.map(function (m, i) { return [cxOf(i), y(m.masuk)]; });
@@ -755,6 +783,12 @@
       });
     }
   });
+
+  $('#lk-chart-mode').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mode]');
+    if (b) setChartMode(b.getAttribute('data-mode'));
+  });
+  setChartMode(chartMode);
 
   var plot = $('#lk-plot');
   plot.addEventListener('click', function (e) {

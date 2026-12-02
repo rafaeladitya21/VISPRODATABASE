@@ -5882,3 +5882,11 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 [data-theme="dark"] .table tr.tx-lewat td { background: rgba(239, 68, 68, .45); color: #FFF; }
 [data-theme="dark"] .table tr.tx-lewat td .muted { color: #FECACA; }
 [data-theme="dark"] .table tr.tx-lewat:hover td { background: rgba(239, 68, 68, .6); }
+
+/* Laporan → Arus Kas per Bulan: pilihan Kurva / Batang */
+.lk-chart__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.lk-chart__mode .seg__btn { padding: 4px 12px; font-size: 13px; }
+.lk-bar { pointer-events: none; transition: opacity .12s ease; }
+.lk-bar--in  { fill: var(--blue); }
+.lk-bar--out { fill: var(--red); }
+.lk-bar.is-dim { opacity: .35; }
