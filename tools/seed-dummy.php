@@ -32,7 +32,7 @@ $q("UPDATE users SET name = 'Rafa', super_admin = TRUE, fitur_off = '[]', passwo
     WHERE email = 'admin@visualproduction.id'", [$hash]);
 
 // ---------- Akun ----------
-$irfaniOff = ['ringkasan', 'leads', 'database-web', 'jadwal', 'inventaris', 'pengadaan',
+$irfaniOff = ['ringkasan', 'leads', 'database-web', 'jadwal', 'customer', 'inventaris', 'pengadaan',
               'akun-karyawan', 'slip-gaji', 'intern', 'pengaturan', 'alur'];   // sama dengan akses Irfani di produksi
 $user = function (array $u) use ($q, $hash): int {
     return (int)$q('INSERT INTO users (name, email, password_hash, role, jabatan, tipe, gaji_pokok, aktif, whatsapp,
