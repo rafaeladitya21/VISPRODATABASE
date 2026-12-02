@@ -43,12 +43,8 @@ layout_start('Laporan Keuangan', 'laporan');
   </div>
 </header>
 
-<!-- Pilihan tampilan: Buku Kas / Tabungan (dipilih terakhir diingat di browser) -->
+<!-- Bar atas: tombol pop-up Biaya Tetap -->
 <div class="lp-switch fbu">
-  <div class="seg" role="group" aria-label="Pilih tampilan Laporan" id="lp-switch" data-tabs-content="#lp-kas, #tb">
-    <button class="seg__btn is-active" type="button" data-lp="kas" aria-pressed="true">Buku Kas</button>
-    <button class="seg__btn" type="button" data-lp="tabungan" aria-pressed="false">Tabungan</button>
-  </div>
   <button class="btn btn--secondary lp-switch__bt" type="button" id="lk-bt-open" aria-haspopup="dialog">
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
     Biaya Tetap <small class="num" id="lk-bt-count"></small>

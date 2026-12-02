@@ -5892,3 +5892,6 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .lk-top .lk-rw__foot { margin-top: 12px; padding-top: 10px; }
 .lk-cats.lk-cats--1 { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1200px) { .lk-top { grid-template-columns: minmax(0, 1fr); } }
+
+/* Laporan: tombol Buku Kas | Tabungan dihapus → tombol Biaya Tetap rata kanan */
+.lp-switch { justify-content: flex-end; }

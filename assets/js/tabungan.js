@@ -675,26 +675,12 @@
     else if (turun) { el.blur(); tambahBaris(f); }   // baris terakhir → baris baru, kolom sama
   });
 
-  /* ---------------- Pilihan tampilan Laporan: Buku Kas / Tabungan ---------------- */
-  var LP_KEY = 'mh.laporan.tampilan';
-  function tampil(v) {
-    $('#lp-kas').hidden = v !== 'kas';
-    root.hidden = v !== 'tabungan';
-    $$('#lp-switch [data-lp]').forEach(function (b) {
-      var on = b.getAttribute('data-lp') === v;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-    try { localStorage.setItem(LP_KEY, v); } catch (e) {}
-    // Grafik kas digambar sesuai lebar → gambar ulang setelah tampil kembali (laporan.js mendengar 'resize')
-    if (v === 'kas') window.dispatchEvent(new Event('resize'));
-  }
-  $('#lp-switch').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-lp]');
-    if (b) tampil(b.getAttribute('data-lp'));
-  });
-  var awal = new URLSearchParams(location.search).get('tampil') || localStorage.getItem(LP_KEY);
-  tampil(awal === 'tabungan' ? 'tabungan' : 'kas');
+  /* ---------------- Tampilan Laporan: selalu Buku Kas. Tombol "Buku Kas | Tabungan" dihapus (permintaan pemilik);
+     Tabungan hanya lewat laporan.php?tampil=tabungan — datanya tetap ada. ---------------- */
+  var tabungan = new URLSearchParams(location.search).get('tampil') === 'tabungan';
+  $('#lp-kas').hidden = tabungan;
+  root.hidden = !tabungan;
+  try { localStorage.removeItem('mh.laporan.tampilan'); } catch (e) {}
 
   load();
 })();
