@@ -5845,3 +5845,10 @@ button.ak-chip.is-solid { background: var(--ink); }
 .pk3-tag em { max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; font-weight: 600; color: #6b7280; }
 .pk3-tag.is-sel { background: var(--c); color: #fff; border-left-color: #fff; box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(17,24,39,.3); }
 .pk3-tag.is-sel em { color: rgba(255,255,255,.85); }
+/* Label 3D lebih ringkas supaya venue tetap terlihat */
+.pk3-tag b { display: none; }   /* sisa versi lama (bulatan angka) */
+.pk3-tag { padding: 3px 7px 3px 6px; border-left-width: 2px; border-radius: 6px; gap: 0; margin-top: -5px;
+  background: rgba(255,255,255,.88); box-shadow: 0 2px 6px rgba(17,24,39,.14); backdrop-filter: blur(2px); }
+.pk3-tag::after { width: 6px; height: 6px; margin-left: -3px; bottom: -3px; }
+.pk3-tag span { font-size: 10.5px; }
+.pk3-tag em { max-width: 110px; font-size: 9.5px; }
