@@ -5928,7 +5928,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 
 /* Laporan (sementara): hanya 4 kartu atas + filter periode yang tampil; bagian lain disembunyikan.
    Hapus blok ini untuk menampilkan lagi grafik, rincian, tabel catatan, tombol header & Biaya Tetap. */
-#lk-content > :not(.lk-top):not(.lk-tx):not(.lk-catat) { display: none !important; }
+#lk-content > :not(.lk-top):not(.lk-tx) { display: none !important; }
 .page-head--bare, .topbar .lp-switch__bt, .lp-switch { display: none !important; }
 
 .lk-rw__delta { margin-bottom: 12px; }
@@ -6047,10 +6047,3 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .tx-tabs__btn:hover { color: var(--ink); }
 .tx-tabs__btn.is-active { background: var(--ink); color: var(--white); }
 .main:has(#tx-editor:not([hidden])) .tx-tabs { display: none; }
-
-/* Laporan: tabel Catatan di bawah grafik (gaya sama dengan Transaksi › Keluar Masuk) */
-.lk-catat { margin-top: 20px; }
-.lk-catat__head { display: flex; align-items: baseline; gap: 10px; padding: 18px 20px 12px; margin: 0; }
-.lk-catat__n { font-size: 13px; color: var(--muted); }
-.lk-catat { display: block; }
-.lk-catat .table-wrap, .lk-catat .table { width: 100%; }
