@@ -659,6 +659,12 @@
   /* Pop-up Biaya Tetap (tombol di bar atas) */
   var btDlg = $('#lk-bt-dlg');
   function openBT() { MH.openModal(btDlg); }
+  // Tombol Biaya Tetap dipindah ke header kanan atas, di sebelah kiri tombol Mode gelap
+  (function () {
+    var b = $('#lk-bt-open'), theme = document.querySelector('.topbar [data-theme-toggle]');
+    if (theme) { b.className = 'topbar__btn lp-switch__bt'; theme.parentNode.insertBefore(b, theme); }
+    var bar = $('.lp-switch'); if (bar && !bar.children.length) bar.remove();
+  })();
   $('#lk-bt-open').addEventListener('click', openBT);
   $$('[data-close]', btDlg).forEach(function (b) { b.addEventListener('click', function () { MH.closeModal(btDlg); }); });
 
