@@ -6047,3 +6047,19 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .tx-tabs__btn:hover { color: var(--ink); }
 .tx-tabs__btn.is-active { background: var(--ink); color: var(--white); }
 .main:has(#tx-editor:not([hidden])) .tx-tabs { display: none; }
+
+/* Transaksi › Runway: ringkasan runway (kiri) + form saldo awal kas (kanan) */
+.rw-setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .rw-setup { grid-template-columns: minmax(0, 1fr); } }
+.rw-now { margin: 0; }
+.rw-now__head { display: flex; justify-content: space-between; align-items: center; }
+.rw-now__big { margin: 12px 0 16px; font: 500 44px/1 var(--font-display); letter-spacing: -.02em; }
+.rw-now__big small { margin-left: 6px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.rw-now__list { margin: 0; display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.rw-now__list div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.rw-now__list dt { color: var(--muted); }
+.rw-now__list dd { margin: 0; font-weight: 500; text-align: right; }
+.rw-now__note { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+.rw-form__sub { margin: 6px 0 18px; font-size: 14px; color: var(--muted); }
+.rw-form .grid2 { gap: 12px; }
+.rw-form__foot { display: flex; justify-content: flex-end; margin-top: 16px; }

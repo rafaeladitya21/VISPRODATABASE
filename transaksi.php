@@ -39,16 +39,18 @@ layout_start('Transaksi', 'transaksi');
 
 /* Dua fitur di Transaksi (tab di atas halaman):
  *   ?tab=kas      → Keluar Masuk: catat uang masuk / keluar (includes/transaksi-kas-view.php)
+ *   ?tab=runway   → Runway: set up saldo awal kas (includes/transaksi-runway-view.php)
  *   ?tab=customer → Input Transaksi Customer: transaksi client/event (form lengkap di bawah)
- * Admin tanpa fitur "Input Transaksi Client" (mis. Irfani) hanya mendapat Keluar Masuk, tanpa tab.
+ * Admin tanpa fitur "Input Transaksi Client" (mis. Irfani) tidak mendapat tab Input Transaksi Customer.
  * ?inv= / ?new (tautan dari halaman lain) selalu membuka Input Transaksi Customer. */
 $bisaClient = fitur_on($user, 'transaksi-client');
-$txTab = ($_GET['tab'] ?? '') === 'customer' || isset($_GET['inv']) || isset($_GET['new']) ? 'customer' : 'kas';
-if (!$bisaClient) $txTab = 'kas';
+$txTab = ($_GET['tab'] ?? '') === 'customer' || isset($_GET['inv']) || isset($_GET['new']) ? 'customer'
+       : (($_GET['tab'] ?? '') === 'runway' ? 'runway' : 'kas');
+if (!$bisaClient && $txTab === 'customer') $txTab = 'kas';
 function tx_tabs(string $aktif, bool $bisaClient): void
 {
-    if (!$bisaClient) return;
-    $tabs = ['kas' => ['Keluar Masuk', 'ri-exchange-funds-line'], 'customer' => ['Input Transaksi Customer', 'ri-file-list-3-line']];
+    $tabs = ['kas' => ['Keluar Masuk', 'ri-exchange-funds-line'], 'runway' => ['Runway', 'ri-timer-flash-line']];
+    if ($bisaClient) $tabs['customer'] = ['Input Transaksi Customer', 'ri-file-list-3-line'];
     echo '<nav class="tx-tabs fbu" aria-label="Fitur transaksi">';
     foreach ($tabs as $k => [$label, $ic]) {
         $on = $k === $aktif;
@@ -59,6 +61,7 @@ function tx_tabs(string $aktif, bool $bisaClient): void
 }
 tx_tabs($txTab, $bisaClient);
 if ($txTab === 'kas') { require __DIR__ . '/includes/transaksi-kas-view.php'; return; }
+if ($txTab === 'runway') { require __DIR__ . '/includes/transaksi-runway-view.php'; return; }
 ?>
 <header class="page-head fbu">
   <div>
