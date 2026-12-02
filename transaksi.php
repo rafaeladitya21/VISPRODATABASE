@@ -92,6 +92,39 @@ layout_start('Transaksi', 'transaksi');
 
 <div id="tx-load-error" hidden></div>
 
+<!-- Daftarkan customer baru dari form transaksi (combobox ID Customer → "Daftarkan customer baru") — transaksi.js → openNewCustomer -->
+<dialog class="modal" id="nc-modal" aria-labelledby="nc-modal-title">
+  <div class="window__bar">
+    <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="window__name" id="nc-modal-title">Daftarkan Customer Baru</span>
+    <button class="btn-icon modal__close" type="button" data-close aria-label="Tutup">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <form class="window__body" id="nc-form" novalidate autocomplete="off" data-form-type="other">
+    <div class="field">
+      <label class="field__label" for="nc-name">Nama customer</label>
+      <input class="input" id="nc-name" name="name" maxlength="150" required data-noform>
+    </div>
+    <div class="field">
+      <label class="field__label" for="nc-vendor">Vendor / instansi</label>
+      <input class="input" id="nc-vendor" name="vendor" maxlength="150" data-noform>
+    </div>
+    <div class="field">
+      <label class="field__label" for="nc-wa">No. WhatsApp</label>
+      <input class="input" id="nc-wa" name="whatsapp" type="tel" inputmode="tel" maxlength="30" placeholder="08123456789" data-noform>
+    </div>
+    <div id="nc-error" hidden></div>
+    <div class="modal__actions">
+      <button class="btn btn--secondary" type="button" data-close>Batal</button>
+      <button class="btn btn--primary" type="submit" id="nc-save">
+        <span class="spinner btn__spinner" aria-hidden="true"></span>
+        <span>Daftarkan</span>
+      </button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Editor -->
 <div class="tx-editor" id="tx-editor" hidden>
 

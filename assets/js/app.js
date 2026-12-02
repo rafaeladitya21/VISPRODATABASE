@@ -564,7 +564,9 @@
          filter:   function (item, q) { return bool },
          render:   function (item) { return html },
          onSelect: function (item, input, row) {},  // row = input.closest('[data-row]')
-         limit: 50, minWidth: 0
+         limit: 50, minWidth: 0,
+         addLabel: function (q) { return html },  // opsional: baris aksi bila tidak ada yang cocok (mis. "Daftarkan customer baru")
+         onAdd:    function (q, input) {}
        })
      Untuk satu input saja: MH.combobox(input, opts) (pembungkus comboDelegate).
      --------------------------------------------------------- */
@@ -582,6 +584,8 @@
     // mousedown + preventDefault: input tidak blur, pilihan menang dari handler blur
     list.addEventListener('mousedown', function (e) {
       e.preventDefault();
+      var add = e.target.closest('[data-combo-add]');
+      if (add) { var inp = cb.input, o = cb.o, q = inp ? inp.value.trim() : ''; cbClose(); if (o && o.onAdd) o.onAdd(q, inp); return; }
       var li = e.target.closest('.combo__opt');
       if (li) cbChoose(Number(li.dataset.i));
     });
@@ -638,6 +642,11 @@
           return '<li class="combo__opt" role="option" id="combo-opt-' + i + '" data-i="' + i + '">' + o.render(it) + '</li>';
         }).join('')
       : '<li class="combo__empty">' + (all.length ? 'Tidak ditemukan' : 'Memuat data…') + '</li>';
+    // Aksi tambah (mis. daftarkan customer baru) saat tidak ada yang cocok dengan ketikan
+    if (!cb.items.length && q && o.onAdd) {
+      list.innerHTML += '<li class="combo__opt combo__add" role="option" data-combo-add>' +
+        (o.addLabel ? o.addLabel(input.value.trim()) : 'Tambah baru') + '</li>';
+    }
     cb.active = -1;
     list.style.maxHeight = '300px';
     list.hidden = false;
@@ -703,6 +712,9 @@
       else if (e.key === 'Enter') {
         if (!isOpen) return;
         e.preventDefault();
+        if (!cb.items.length && cb.o && cb.o.onAdd && t.value.trim()) {   // tidak ada hasil → Enter = tambah baru
+          var oo = cb.o, qq = t.value.trim(); cbClose(); oo.onAdd(qq, t); return;
+        }
         if (cb.active < 0 && cb.items.length === 1) cb.active = 0;   // satu hasil → langsung pilih
         if (cb.active >= 0) cbChoose(cb.active);
       }

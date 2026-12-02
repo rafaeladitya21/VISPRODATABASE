@@ -519,8 +519,53 @@
       var wa = $('#f-wa');
       if (!wa.value && c.whatsapp) wa.value = c.whatsapp;
       if (changed) changedForm();
-    }
+    },
+    // Belum terdaftar → daftarkan customer baru langsung dari form transaksi
+    addLabel: function (q) {
+      return '<i class="ri-user-add-line" aria-hidden="true"></i><span>Daftarkan customer baru <b>' + esc(q) + '</b></span>';
+    },
+    onAdd: function (q) { openNewCustomer(q); }
   });
+
+  /* Pop-up "Daftarkan Customer Baru" (dialog #nc-modal) → POST api/customers.php → langsung dipilih */
+  var ncModal = $('#nc-modal'), ncForm = $('#nc-form'), ncErr = $('#nc-error'), ncSave = $('#nc-save');
+  var NC_WA = /^\+?\d{8,16}$/;
+  function openNewCustomer(q) {
+    if (!ncModal) return;
+    ncForm.reset();
+    ncErr.hidden = true;
+    ncForm.elements.name.value = q || '';
+    ncForm.elements.whatsapp.value = $('#f-wa').value || '';
+    MH.openModal(ncModal);
+    setTimeout(function () { (q ? ncForm.elements.vendor : ncForm.elements.name).focus(); }, 50);
+  }
+  function ncError(msg, input) {
+    ncErr.innerHTML = MH.errorHtml(msg);
+    ncErr.hidden = false;
+    if (input) { input.classList.add('is-invalid'); input.focus(); }
+  }
+  if (ncForm) {
+    ncForm.addEventListener('input', function (e) { e.target.classList.remove('is-invalid'); ncErr.hidden = true; });
+    ncForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = ncForm.elements, name = f.name.value.trim(), wa = f.whatsapp.value.replace(/[\s\-.()]+/g, '');
+      if (!name) return ncError('Nama customer wajib diisi.', f.name);
+      if (wa && !NC_WA.test(wa)) return ncError('No. WhatsApp tidak valid.', f.whatsapp);
+      ncSave.disabled = true; ncSave.classList.add('is-loading');
+      MH.api('api/customers.php', { method: 'POST', body: { name: name, vendor: f.vendor.value.trim(), whatsapp: wa } })
+        .then(function (d) {
+          var c = d.item;
+          state.customers.push(c);
+          setCustomer(c, (c.tx_count || 0) + 1);
+          MH.closeModal(ncModal);
+          setTimeout(function () { custInput.blur(); }, 0);   // fokus kembali ke kolom ID → jangan buka daftar lagi
+          if (!$('#f-wa').value && c.whatsapp) $('#f-wa').value = c.whatsapp;
+          changedForm();
+          MH.toast('Customer ' + c.code + ' terdaftar');
+        }, function (err) { ncError(err.message); })
+        .then(function () { ncSave.disabled = false; ncSave.classList.remove('is-loading'); });
+    });
+  }
   // Ketikan yang tidak dipilih dikembalikan ke customer terpilih
   custInput.addEventListener('blur', function () {
     setTimeout(function () { custInput.value = state.customer ? state.customer.code : ''; }, 150);

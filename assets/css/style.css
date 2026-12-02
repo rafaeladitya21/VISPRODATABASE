@@ -6010,3 +6010,8 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .tx-kas__type.is-out { color: #B91C1C; background: #FEE2E2; }
 [data-theme="dark"] .tx-kas__type.is-in  { color: #4ADE80; background: rgba(74, 222, 128, .14); }
 [data-theme="dark"] .tx-kas__type.is-out { color: #F87171; background: rgba(248, 113, 113, .14); }
+
+/* Combobox: baris aksi "Daftarkan customer baru" saat tidak ada yang cocok */
+.combo__add { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); font-weight: 500; color: var(--ink); }
+.combo__add i { font-size: 16px; line-height: 1; }
+.combo__add b { font-weight: 600; }
