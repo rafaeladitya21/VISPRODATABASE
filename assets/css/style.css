@@ -5882,3 +5882,13 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .lk-bt-dlg .lk-bt { margin: 0; }
 .lk-bt-dlg .card__head { align-items: flex-start; }
 .lk-bt__close { flex: none; margin-left: 4px; }
+
+/* Laporan: Runway Kas di sebelah kartu Saldo / Masuk / Keluar */
+.lk-top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 1.15fr); gap: 16px; align-items: stretch; margin-bottom: 20px; }
+.lk-top > .kpis { margin-bottom: 0; }
+.lk-top > .lk-rw { margin: 0; }
+.lk-top .lk-rw__big { margin-top: 8px; font-size: 36px; }
+.lk-top .lk-rw__msg { margin-bottom: 12px; }
+.lk-top .lk-rw__foot { margin-top: 12px; padding-top: 10px; }
+.lk-cats.lk-cats--1 { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1200px) { .lk-top { grid-template-columns: minmax(0, 1fr); } }
