@@ -5873,3 +5873,12 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .lk-bar--in  { fill: var(--blue); }
 .lk-bar--out { fill: var(--red); }
 .lk-bar.is-dim { opacity: .35; }
+
+/* Laporan: Biaya Tetap Bulanan jadi pop-up — tombol di bar atas (sebelah Buku Kas | Tabungan) */
+.lp-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.lp-switch__bt small { min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 11px; line-height: 18px; }
+.lp-switch__bt small:empty { display: none; }
+.lk-bt-dlg { width: min(860px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 16px; background: transparent; overflow: auto; }
+.lk-bt-dlg .lk-bt { margin: 0; }
+.lk-bt-dlg .card__head { align-items: flex-start; }
+.lk-bt__close { flex: none; margin-left: 4px; }

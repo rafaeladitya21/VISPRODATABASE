@@ -627,6 +627,7 @@
   function btItems() { return (S.data && S.data.biaya_tetap) || []; }
 
   function BiayaTetap() {
+    $('#lk-bt-count').textContent = btItems().length || '';
     // Total dihitung untuk BULAN DEPAN: biaya yang mulai bulan depan ikut dijumlah
     var items = btItems(), ini = ymNow(), total = 0, nJalan = 0, nanti = 0;
     var nd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -654,6 +655,12 @@
         '<span class="lk-bt-total__pad" aria-hidden="true"></span></li>'
       : '<li class="lk-bt-empty">Belum ada biaya tetap. Tambahkan sewa kantor, internet, listrik, dll — otomatis tercatat tiap bulan.</li>';
   }
+
+  /* Pop-up Biaya Tetap (tombol di bar atas) */
+  var btDlg = $('#lk-bt-dlg');
+  function openBT() { MH.openModal(btDlg); }
+  $('#lk-bt-open').addEventListener('click', openBT);
+  $$('[data-close]', btDlg).forEach(function (b) { b.addEventListener('click', function () { MH.closeModal(btDlg); }); });
 
   function btOpen(b) {
     BT.id = b ? b.id : null;
@@ -726,7 +733,7 @@
     });
   });
   document.addEventListener('click', function (e) {
-    if (e.target.closest('[data-bt-go]')) $('#lk-bt').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (e.target.closest('[data-bt-go]')) openBT();
   });
 
   /* ---------------- Toast ---------------- */

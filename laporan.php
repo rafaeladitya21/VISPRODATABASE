@@ -49,6 +49,10 @@ layout_start('Laporan Keuangan', 'laporan');
     <button class="seg__btn is-active" type="button" data-lp="kas" aria-pressed="true">Buku Kas</button>
     <button class="seg__btn" type="button" data-lp="tabungan" aria-pressed="false">Tabungan</button>
   </div>
+  <button class="btn btn--secondary lp-switch__bt" type="button" id="lk-bt-open" aria-haspopup="dialog">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+    Biaya Tetap <small class="num" id="lk-bt-count"></small>
+  </button>
 </div>
 
 <div id="lp-kas">
@@ -177,61 +181,6 @@ layout_start('Laporan Keuangan', 'laporan');
     </section>
   </div>
 
-  <!-- BiayaTetap: otomatis jadi pengeluaran tiap bulan -->
-  <section class="card lk-bt fbu" id="lk-bt" aria-labelledby="lk-bt-title">
-    <div class="card__head">
-      <div>
-        <h2 class="card__title" id="lk-bt-title">Biaya Tetap Bulanan</h2>
-        <p class="card__sub" id="lk-bt-sub">Otomatis tercatat sebagai pengeluaran setiap bulan</p>
-      </div>
-      <button class="btn btn--secondary" type="button" id="lk-bt-add">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        Tambah biaya tetap
-      </button>
-    </div>
-
-    <form class="lk-bt-form" id="lk-bt-form" novalidate autocomplete="off" data-form-type="other" hidden>
-      <div class="lk-bt-form__grid">
-        <div class="field lk-bt-form__name">
-          <label class="field__label" for="bt-nama">Nama biaya</label>
-          <input class="input" id="bt-nama" maxlength="120" placeholder="Mis. Sewa kantor, Internet, Listrik" data-lpignore="true">
-        </div>
-        <div class="field">
-          <label class="field__label" for="bt-kategori">Kategori</label>
-          <select class="input" id="bt-kategori"></select>
-        </div>
-        <div class="field">
-          <label class="field__label" for="bt-nominal">Nominal per bulan</label>
-          <div class="lk-prefix">
-            <span aria-hidden="true">Rp</span>
-            <input class="input input--money" id="bt-nominal" placeholder="0" maxlength="19" data-lpignore="true">
-          </div>
-        </div>
-        <div class="field">
-          <label class="field__label" for="bt-tanggal">Tanggal tiap bulan</label>
-          <input class="input" id="bt-tanggal" type="number" inputmode="numeric" min="1" max="28" value="1">
-        </div>
-        <div class="field">
-          <label class="field__label" for="bt-mulai">Mulai bulan</label>
-          <input class="input" id="bt-mulai" type="month" min="2000-01" max="2100-12">
-        </div>
-      </div>
-      <p class="lk-hint" id="bt-note" hidden>Perubahan berlaku mulai bulan ini — angka bulan-bulan sebelumnya tidak berubah.</p>
-      <div id="bt-error"></div>
-      <div class="lk-form__foot">
-        <span></span>
-        <div class="lk-form__actions">
-          <button class="btn btn--secondary" type="button" id="bt-batal">Batal</button>
-          <button class="btn btn--primary" type="submit" id="bt-simpan">
-            <span class="spinner btn__spinner" aria-hidden="true"></span>
-            <span>Simpan</span>
-          </button>
-        </div>
-      </div>
-    </form>
-
-    <ul class="lk-bt-list" id="lk-bt-list"></ul>
-  </section>
 
   <!-- TabelBukuKas -->
   <section class="card card--flush fbu" aria-labelledby="lk-tbl-title">
@@ -281,6 +230,69 @@ layout_start('Laporan Keuangan', 'laporan');
   </section>
 </div>
 </div><!-- /#lp-kas -->
+
+<!-- Biaya Tetap Bulanan: pop-up dari tombol di bar atas (assets/js/laporan.js → BiayaTetap) -->
+<dialog class="modal lk-bt-dlg" id="lk-bt-dlg" aria-labelledby="lk-bt-title">
+  <!-- BiayaTetap: otomatis jadi pengeluaran tiap bulan -->
+  <section class="card lk-bt" id="lk-bt" aria-labelledby="lk-bt-title">
+    <div class="card__head">
+      <div>
+        <h2 class="card__title" id="lk-bt-title">Biaya Tetap Bulanan</h2>
+        <p class="card__sub" id="lk-bt-sub">Otomatis tercatat sebagai pengeluaran setiap bulan</p>
+      </div>
+      <button class="btn btn--secondary" type="button" id="lk-bt-add">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Tambah biaya tetap
+      </button>
+      <button class="mform__close lk-bt__close" type="button" data-close aria-label="Tutup">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <form class="lk-bt-form" id="lk-bt-form" novalidate autocomplete="off" data-form-type="other" hidden>
+      <div class="lk-bt-form__grid">
+        <div class="field lk-bt-form__name">
+          <label class="field__label" for="bt-nama">Nama biaya</label>
+          <input class="input" id="bt-nama" maxlength="120" placeholder="Mis. Sewa kantor, Internet, Listrik" data-lpignore="true">
+        </div>
+        <div class="field">
+          <label class="field__label" for="bt-kategori">Kategori</label>
+          <select class="input" id="bt-kategori"></select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="bt-nominal">Nominal per bulan</label>
+          <div class="lk-prefix">
+            <span aria-hidden="true">Rp</span>
+            <input class="input input--money" id="bt-nominal" placeholder="0" maxlength="19" data-lpignore="true">
+          </div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="bt-tanggal">Tanggal tiap bulan</label>
+          <input class="input" id="bt-tanggal" type="number" inputmode="numeric" min="1" max="28" value="1">
+        </div>
+        <div class="field">
+          <label class="field__label" for="bt-mulai">Mulai bulan</label>
+          <input class="input" id="bt-mulai" type="month" min="2000-01" max="2100-12">
+        </div>
+      </div>
+      <p class="lk-hint" id="bt-note" hidden>Perubahan berlaku mulai bulan ini — angka bulan-bulan sebelumnya tidak berubah.</p>
+      <div id="bt-error"></div>
+      <div class="lk-form__foot">
+        <span></span>
+        <div class="lk-form__actions">
+          <button class="btn btn--secondary" type="button" id="bt-batal">Batal</button>
+          <button class="btn btn--primary" type="submit" id="bt-simpan">
+            <span class="spinner btn__spinner" aria-hidden="true"></span>
+            <span>Simpan</span>
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <ul class="lk-bt-list" id="lk-bt-list"></ul>
+  </section>
+</dialog>
+
 
 <!-- Tabungan: sheet rincian kebutuhan (tidak terikat filter periode & tidak masuk buku kas) -->
 <section class="card card--flush tb" id="tb" aria-label="Tabungan" hidden>
