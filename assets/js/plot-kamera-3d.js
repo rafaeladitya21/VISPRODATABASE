@@ -925,15 +925,14 @@ function init() {
     scene.add(grp);
     req();
   }).catch(e => console.warn('Model FOH gagal dimuat, pakai FOH bawaan:', e));
-  /** Medium close-up ke kamera i: dari belakang-samping operator, sedikit di atas, mengarah ke operator & arah bidiknya */
+  /** Medium shot ke kamera i — selalu dari arah penonton (depan panggung), agak tinggi: operator di tengah,
+      panggung terlihat di belakangnya, tidak tertutup truss/tiang meski kamera ada di atas/samping panggung. */
   function focus(i) {
     const c = S.cams[i];
     if (!c) return;
-    const x = toX(c.x), z = toZ(c.y), y = groundY(x, z), r = c.rot * Math.PI / 180;
-    const ax = Math.sin(r), az = -Math.cos(r);                 // arah bidik di lantai
-    const side = r + Math.PI + 0.6;                             // belakang, digeser ± 35° ke samping
-    const tgt = new THREE.Vector3(x + ax * 1.2, y + 1.3, z + az * 1.2);
-    const pos = new THREE.Vector3(x + Math.sin(side) * 8, y + 4.2, z - Math.cos(side) * 8);
+    const x = toX(c.x), z = toZ(c.y), y = groundY(x, z);
+    const tgt = new THREE.Vector3(x, y + 1.6, z - 3);                    // operator, digeser sedikit ke arah panggung
+    const pos = new THREE.Vector3(x * 0.8, y + 8.5, z + 19);            // dari penonton, sedikit ke tengah
     wrap.querySelectorAll('[data-view]').forEach(x => x.classList.remove('is-on'));
     tween = { t0: performance.now(), p0: view.pos.clone(), p1: pos, q0: view.tgt.clone(), q1: tgt };
     req();
