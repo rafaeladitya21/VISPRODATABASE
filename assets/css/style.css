@@ -5940,3 +5940,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .lk-rw__row .lk-rw__big { margin: 0; }
 .lk-rw__row .lk-rw__delta { margin: 6px 0 0; }
 .lk-top .lk-rw__row .lk-rw__msg { margin: 0 0 8px; font-size: 12px; line-height: 1.3; }
+
+/* Runway: garis 1–12 kembali di bawah angka bulan */
+.lk-rw__row { display: block; }
+.lk-rw__row .lk-rw__right { margin-top: 14px; }
