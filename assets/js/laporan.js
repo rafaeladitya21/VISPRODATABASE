@@ -163,8 +163,10 @@
   }
   /* ---- Perbandingan: periode terakhir (7 hari / 1 bulan / 3 bulan / 1 tahun) vs periode sebelumnya ----
      Tanggal acuan = hari ini, atau akhir bulan/tahun yang dipilih bila sudah lewat. Data: d.harian (seluruh buku). */
-  var CMP = { '7h': ['7 hari', 7, 0], '1b': ['1 bulan', 0, 1], '3b': ['3 bulan', 0, 3], '1t': ['1 tahun', 0, 12] };
-  var cmpMode = (function () { try { var v = localStorage.getItem('mh-lk-cmp'); return CMP[v] ? v : '1b'; } catch (e) { return '1b'; } })();
+  // [label, mundur n hari, mundur n bulan, teks pembanding, nama periode] — Today / Weekly / Yearly
+  var CMP = { today: ['Today', 1, 0, 'vs kemarin', 'Hari ini'], weekly: ['Weekly', 7, 0, 'vs minggu lalu', '7 hari terakhir'],
+              yearly: ['Yearly', 0, 12, 'vs tahun lalu', '12 bulan terakhir'] };
+  var cmpMode = (function () { try { var v = localStorage.getItem('mh-lk-cmp'); return CMP[v] ? v : 'weekly'; } catch (e) { return 'weekly'; } })();
   function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function mundur(d, n) {           // n periode ke belakang dari tanggal d
     var c = CMP[cmpMode];
@@ -200,8 +202,8 @@
     var cur = pair[0], prev = pair[1];
     if (!isFinite(cur) || !isFinite(prev)) return '';
     fmt = fmt || rp;
-    var vs = ' <span>' + esc(label) + ' terakhir</span>';
-    var tip = ' title="' + esc(label + ' terakhir: ' + fmt(cur) + ' · ' + label + ' sebelumnya: ' + fmt(prev)) + '"';
+    var c = CMP[cmpMode], vs = ' <span>' + esc(c[3]) + '</span>';
+    var tip = ' title="' + esc(c[4] + ': ' + fmt(cur) + ' · periode sebelumnya: ' + fmt(prev)) + '"';
     if (!prev) {
       if (!cur) return '<p class="kpi__delta is-flat num"' + tip + '><i class="ri-subtract-line" aria-hidden="true"></i>0%' + vs + '</p>';
       return '<p class="kpi__delta ' + ((cur > 0) === goodUp ? 'is-good' : 'is-bad') + ' num"' + tip + '>' + (cur > 0 ? '<i class="ri-arrow-right-up-line" aria-label="naik"></i>' : '<i class="ri-arrow-right-down-line" aria-label="turun"></i>') + 'baru' + vs + '</p>';
@@ -228,8 +230,8 @@
     $('#lk-kpis').innerHTML =
       kartu('Saldo Kas', esc(signed(R.saldo)), delta(B.saldo, true, B.label) +
         (b.aktif ? '' : '<a class="lk-kpi-btn" href="laporan.php">Kembali ke buku aktif</a>')) +
-      kartu('Uang Masuk', esc(rp(R.masuk)), delta(B.masuk, true, B.label)) +
-      kartu('Uang Keluar', esc(rp(R.keluar)), delta(B.keluar, false, B.label));
+      kartu('Uang Masuk', esc(rp(B.masuk[0])), delta(B.masuk, true, B.label)) +
+      kartu('Uang Keluar', esc(rp(B.keluar[0])), delta(B.keluar, false, B.label));
   }
 
   /* ---- Banner nota belum ada ---- */
