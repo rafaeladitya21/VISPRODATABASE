@@ -5745,42 +5745,25 @@ button.ak-chip.is-solid { background: var(--ink); }
 /* Laporan: 3 kartu ringkasan (Saldo Kas, Uang Masuk, Uang Keluar) — kartu "Nota Terlampir" dihapus */
 .kpis.kpis--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .kpis.kpis--3 { grid-template-columns: minmax(0, 1fr); } }
-/* Laporan › Runway Kas: kas cukup berapa bulan — dibuat "menekan" (assets/js/laporan.js → Runway) */
-.lk-rw { --rw: #16A34A; position: relative; overflow: hidden; border-color: color-mix(in srgb, var(--rw) 35%, var(--line));
-  background: linear-gradient(160deg, color-mix(in srgb, var(--rw) 12%, var(--white)) 0%, var(--white) 65%); }
-.lk-rw.is-waspada { --rw: var(--red); }   /* 3–6 bulan: WASPADA, merah (permintaan pemilik) */
-.lk-rw.is-bahaya  { --rw: var(--red); }
-.lk-rw::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: var(--rw); }
+/* Laporan › Runway Kas (assets/js/laporan.js → Runway): kartu putih sederhana — angka runway, kalimat habis,
+   garis progres 12 bulan, saldo & pengeluaran. Hijau ≥ 6 bln · kuning 3–6 · merah < 3 (merah hanya untuk Kritis) */
+.lk-rw { --rw: #16A34A; --rw-soft: #DCFCE7; --rw-ink: #166534;
+  background: var(--white); border: 1px solid var(--line); border-radius: 12px; box-shadow: none; }
+.lk-rw.is-waspada { --rw: #EAB308; --rw-soft: #FEF9C3; --rw-ink: #854D0E; }
+.lk-rw.is-kritis  { --rw: var(--red); --rw-soft: var(--red-soft); --rw-ink: var(--red); }
+.lk-rw .card__title { font-weight: 500; }
 .lk-rw__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.lk-rw__badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
-  background: var(--rw); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
-.lk-rw__badge .icon { width: 13px; height: 13px; stroke: currentColor; }
-.lk-rw.is-bahaya .lk-rw__badge { animation: lk-rw-pulse 1.6s ease-in-out infinite; }
-@keyframes lk-rw-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rw) 55%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
-.lk-rw__hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
-.lk-rw__big { margin: 0; font: 800 64px/.95 var(--font-display); letter-spacing: -.03em; color: var(--rw); }
-.lk-rw__big small { margin-left: 8px; font-size: 18px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
-.lk-rw__days { margin: 0 0 4px; padding: 6px 12px; border-radius: 10px; background: color-mix(in srgb, var(--rw) 14%, transparent);
-  color: var(--ink); font-weight: 600; }
-.lk-rw__days strong { font: 800 22px/1 var(--font-display); color: var(--rw); }
-.lk-rw__msg { margin: 12px 0 14px; font-weight: 700; font-size: 15px; color: var(--ink); }
-.lk-rw__fuel { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
-.lk-rw__seg { position: relative; display: block; height: 18px; border-radius: 4px; overflow: hidden;
-  background: color-mix(in srgb, var(--rw) 14%, var(--line-2)); }
-.lk-rw__seg i { position: absolute; inset: 0 auto 0 0; background: var(--rw); }
-.lk-rw__seg.is-kosong { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--red) 22%, transparent) 0 3px, transparent 3px 7px); outline: 1px dashed color-mix(in srgb, var(--red) 45%, transparent); outline-offset: -1px; }
-.lk-rw__seg.is-target::after { content: ''; position: absolute; right: -2px; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
-.lk-rw__seg small { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--ink); mix-blend-mode: normal; opacity: .75; }
-.lk-rw__seg:not(.is-kosong) small { color: #fff; opacity: .9; }
-.lk-rw__legend { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 8px 0 14px; font-size: 12px; color: var(--muted); }
-.lk-rw__kurang { color: var(--red); font-weight: 600; }
-.lk-rw__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
-.lk-rw__stats > div { padding: 10px 12px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); }
-.lk-rw__stats dt { font-size: 12px; color: var(--muted); }
-.lk-rw__stats dd { margin: 2px 0; font: 700 17px/1.2 var(--font-display); color: var(--ink); }
-.lk-rw__stats small { font-size: 11px; color: var(--muted); }
-@media (max-width: 560px) { .lk-rw__big { font-size: 52px; } .lk-rw__seg small { display: none; } }
-@media (prefers-reduced-motion: reduce) { .lk-rw.is-bahaya .lk-rw__badge { animation: none; } }
+.lk-rw__badge { padding: 3px 10px; border-radius: 999px; background: var(--rw-soft); color: var(--rw-ink); font-size: 12px; font-weight: 500; }
+.lk-rw__big { margin: 14px 0 0; font: 500 44px/1 var(--font-display); letter-spacing: -.02em; color: var(--ink); }
+.lk-rw__big small { margin-left: 6px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.lk-rw__msg { margin: 8px 0 18px; font-size: 14px; font-weight: 400; color: var(--muted); }
+.lk-rw__bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.lk-rw__bar i { display: block; height: 100%; border-radius: inherit; background: var(--rw); }
+.lk-rw__ticks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin-top: 6px; }
+.lk-rw__ticks span { text-align: right; font-size: 11px; font-weight: 400; color: var(--muted); }
+.lk-rw__foot { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 400; color: var(--muted); }
+.lk-rw__empty { margin: 14px 0 0; font-size: 14px; font-weight: 400; color: var(--muted); }
+.lk-rw__empty span { display: block; margin-bottom: 4px; font-weight: 500; color: var(--ink); }
 
 /* Jadwal Saya: kartu menuju Plotting Kamera (operator kamera) — assets/js/k-jadwal.js */
 .kj-plot { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; text-decoration: none; color: inherit;

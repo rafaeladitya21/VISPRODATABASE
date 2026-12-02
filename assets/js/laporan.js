@@ -350,53 +350,49 @@
       var b = bulanOf(r.tanggal);
       if (r.jenis === 'keluar' && b >= mulai && b <= akhir) keluar += r.nominal;
     });
-    var burn = keluar / nBulan, AMAN = 6;
-    var acuan = MH.BULAN_PENDEK[mulai - 1] + (nBulan > 1 ? '–' + MH.BULAN_PENDEK[akhir - 1] : '') + ' ' + S.tahun;
-    var bln = R.saldo <= 0 ? 0 : burn > 0 ? R.saldo / burn : null;
-    var st = bln === null ? 'aman' : bln < 3 ? 'bahaya' : bln < AMAN ? 'waspada' : 'aman';
-    var badge = { bahaya: 'KRITIS', waspada: 'WASPADA', aman: 'AMAN' }[st];
-    var head = '<div class="lk-rw__head"><h2 class="card__title" id="lk-rw-title">Runway Kas</h2>' +
-      '<span class="lk-rw__badge">' + (st === 'aman' ? '' : MH.icon('warn')) + badge + '</span></div>';
+    var burn = keluar / nBulan, saldo = R.saldo;
+    var head = function (badge) {
+      return '<div class="lk-rw__head"><h2 class="card__title" id="lk-rw-title">Runway kas</h2>' + (badge || '') + '</div>';
+    };
 
-    if (bln === null) {
-      el.className = 'card lk-rw fbu is-aman';
-      el.innerHTML = head + '<p class="lk-rw__big num">—</p><p class="lk-rw__msg">Belum ada pengeluaran ' + esc(acuan) + ' untuk dihitung.</p>';
+    // Belum ada data: saldo 0 & pengeluaran 0 → teks netral, tanpa badge / angka / garis
+    if (!saldo && !burn) {
+      el.className = 'card lk-rw fbu is-kosong';
+      el.innerHTML = head() + '<p class="lk-rw__empty"><span>Belum ada data kas</span>' +
+        'Catat uang masuk atau uang keluar dulu supaya runway bisa dihitung.</p>';
       return;
     }
 
-    var hari = Math.max(0, Math.round(bln * 30.4));
-    var habis = new Date(S.tahun, akhir - 1 + Math.floor(bln), 1);
-    var habisLbl = MH.BULAN[habis.getMonth()] + ' ' + habis.getFullYear();
-    var angka = bln >= 10 ? String(Math.round(bln)) : bln.toFixed(1).replace('.', ',');
-    var msg = bln <= 0 ? 'Kas sudah habis. Setiap pengeluaran sekarang menambah minus.'
-      : st === 'bahaya' ? 'Kas habis ± ' + habisLbl + ' kalau tidak ada pemasukan baru. Kejar tagihan & job sekarang!'
-      : st === 'waspada' ? 'Kas habis ± ' + habisLbl + ' tanpa pemasukan baru. Belum aman, cari job tambahan.'
-      : 'Kas cukup sampai ± ' + habisLbl + ' tanpa pemasukan baru. Pertahankan.';
-
-    // Bar "bahan bakar" 12 bulan ke depan: terisi = bulan yang masih tertutup kas, sisanya kosong (garis merah)
-    var seg = '';
-    for (var i = 0; i < 12; i++) {
-      var isi = Math.max(0, Math.min(1, bln - i));
-      var m = new Date(S.tahun, akhir + i, 1);
-      seg += '<span class="lk-rw__seg' + (isi <= 0 ? ' is-kosong' : '') + (i + 1 === AMAN ? ' is-target' : '') + '" title="' +
-        esc(MH.BULAN[m.getMonth()] + ' ' + m.getFullYear()) + '"><i style="width:' + (isi * 100).toFixed(0) + '%"></i>' +
-        '<small>' + esc(MH.BULAN_PENDEK[m.getMonth()]) + '</small></span>';
+    // Runway (bulan) = saldo ÷ pengeluaran per bulan; tanpa pengeluaran → kas belum berkurang (dianggap ≥ 12)
+    var bln = saldo <= 0 ? 0 : burn > 0 ? saldo / burn : Infinity;
+    var st = bln >= 6 ? 'aman' : bln >= 3 ? 'waspada' : 'kritis';
+    var label = { aman: 'Aman', waspada: 'Waspada', kritis: 'Kritis' }[st];
+    var angka = bln === Infinity ? '12+' : (Math.floor(bln * 10) / 10).toFixed(1).replace('.', ',');
+    var msg;
+    if (bln <= 0) msg = 'Kas sudah habis.';
+    else if (bln === Infinity) msg = 'Belum ada pengeluaran, kas belum berkurang.';
+    else {
+      var full = Math.floor(bln), habis = new Date(now.getFullYear(), now.getMonth() + full, now.getDate());
+      habis.setDate(habis.getDate() + Math.round((bln - full) * 30.4));
+      msg = 'Kas diperkirakan habis ' + MH.BULAN[habis.getMonth()] + ' ' + habis.getFullYear() + '.';
     }
-    var kurang = Math.max(0, Math.round(AMAN * burn - R.saldo));
+    var isi = Math.min(bln / 12, 1) * 100;
+    var ticks = '';
+    for (var i = 1; i <= 12; i++) ticks += '<span>' + i + '</span>';
 
     el.className = 'card lk-rw fbu is-' + st;
-    el.innerHTML = head +
-      '<div class="lk-rw__hero"><p class="lk-rw__big num">' + angka + '<small>bulan</small></p>' +
-        '<p class="lk-rw__days"><strong class="num">' + MH.num(hari) + '</strong> hari lagi</p></div>' +
+    el.innerHTML = head('<span class="lk-rw__badge">' + label + '</span>') +
+      '<p class="lk-rw__big num">' + angka + '<small>bulan</small></p>' +
       '<p class="lk-rw__msg">' + esc(msg) + '</p>' +
-      '<div class="lk-rw__fuel" role="img" aria-label="Kas menutup ' + esc(angka) + ' dari 12 bulan ke depan">' + seg + '</div>' +
-      '<p class="lk-rw__legend"><span>Target aman: ' + AMAN + ' bulan</span>' +
-        (kurang > 0 ? '<span class="lk-rw__kurang">Kurang <strong class="num">' + esc(rp(kurang)) + '</strong> untuk aman</span>'
-                    : '<span>Sudah di atas target aman</span>') + '</p>' +
-      '<dl class="lk-rw__stats">' +
-        '<div><dt>Uang terbakar / bulan</dt><dd class="num">' + esc(rp(Math.round(burn))) + '</dd><small>rata-rata ' + esc(acuan) + '</small></div>' +
-        '<div><dt>Saldo kas</dt><dd class="num">' + esc(signed(R.saldo)) + '</dd><small>akhir ' + esc(periodeLabel()) + '</small></div>' +
-      '</dl>';
+      '<div class="lk-rw__bar" role="img" aria-label="Runway ' + esc(angka) + ' dari 12 bulan"><i style="width:' + isi.toFixed(1) + '%"></i></div>' +
+      '<div class="lk-rw__ticks num" aria-hidden="true">' + ticks + '</div>' +
+      '<p class="lk-rw__foot num">Saldo ' + esc(ringkas(saldo)) + ' · Pengeluaran ' + esc(ringkas(burn)) + '/bulan</p>';
+  }
+  /** Rupiah ringkas: Rp 52,2 jt · Rp 1,4 M · Rp 850 rb */
+  function ringkas(n) {
+    var a = Math.abs(n), f = function (v) { return v.toLocaleString('id-ID', { maximumFractionDigits: 1 }); };
+    var t = a >= 1e9 ? f(a / 1e9) + ' M' : a >= 1e6 ? f(a / 1e6) + ' jt' : a >= 1e3 ? f(a / 1e3) + ' rb' : MH.num(a);
+    return (n < 0 ? MINUS + ' ' : '') + 'Rp ' + t;
   }
 
   /* ---- TabelBukuKas ---- */
