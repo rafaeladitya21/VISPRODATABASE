@@ -6020,3 +6020,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 /* Transaksi mode kas: tombol Transaksi Baru senada dengan kotak Cari (putih, garis tipis, tinggi sama) */
 .tk-new { height: 44px; background: var(--white); border: 1px solid var(--line); color: var(--ink); }
 .tk-new:hover { border-color: var(--dash, var(--ink)); background: var(--white); }
+
+/* Transaksi mode kas: kotak Cari & tombol Transaksi Baru berujung bulat penuh (kapsul) */
+.tx-head-search .input, .main:has(#tk-modal) #tx-new { border-radius: 999px !important; corner-shape: round; }
+.main:has(#tk-modal) #tx-new { padding: 0 20px; }
