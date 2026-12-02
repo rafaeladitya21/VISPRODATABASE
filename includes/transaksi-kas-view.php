@@ -50,21 +50,14 @@ require_once __DIR__ . '/kas.php';
       <button class="seg__btn" type="button" data-jenis="keluar" aria-pressed="false">Pengeluaran</button>
     </div>
     <div class="field">
-      <label class="field__label" for="tk-ket">Nama transaksi</label>
+      <label class="field__label" for="tk-ket" id="tk-ket-label">Nama transaksi</label>
       <input class="input" id="tk-ket" name="keterangan" maxlength="255" placeholder="Mis. Pelunasan wedding Rani &amp; Dafa" data-lpignore="true">
     </div>
-    <div class="grid2">
-      <div class="field">
-        <label class="field__label" for="tk-cust">Nama customer <span class="lk-opt">(opsional)</span></label>
-        <!-- Teks bebas: tidak ditautkan ke data Customer -->
-        <input class="input" id="tk-cust" name="customer_nama" maxlength="150" placeholder="Nama customer"
-               autocomplete="off" data-lpignore="true" data-form-type="other">
-      </div>
-      <div class="field">
-        <label class="field__label" for="tk-vendor">Vendor <span class="lk-opt">(opsional)</span></label>
-        <input class="input" id="tk-vendor" name="vendor_nama" maxlength="150" placeholder="Vendor / instansi"
-               autocomplete="off" data-lpignore="true" data-form-type="other">
-      </div>
+    <div class="field">
+      <label class="field__label" for="tk-cust">Nama customer <span class="lk-opt">(opsional)</span></label>
+      <!-- Teks bebas: tidak ditautkan ke data Customer (Vendor tidak diisi dari form ini) -->
+      <input class="input" id="tk-cust" name="customer_nama" maxlength="150" placeholder="Nama customer"
+             autocomplete="off" data-lpignore="true" data-form-type="other">
     </div>
     <div class="grid2">
       <div class="field">

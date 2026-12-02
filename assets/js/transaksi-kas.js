@@ -99,6 +99,9 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on);
     });
+    // Pengeluaran → label "Nama pengeluaran transaksi" (Pemasukan tetap "Nama transaksi")
+    document.getElementById('tk-ket-label').textContent = j === 'keluar' ? 'Nama pengeluaran transaksi' : 'Nama transaksi';
+    form.elements.keterangan.placeholder = j === 'keluar' ? 'Mis. Bensin, sewa lighting, makan crew' : 'Mis. Pelunasan wedding Rani & Dafa';
   }
   function error(msg, input) {
     errBox.innerHTML = MH.errorHtml(msg);
@@ -129,7 +132,7 @@
     saveBtn.disabled = true; saveBtn.classList.add('is-loading');
     MH.api('api/kas.php', { method: 'POST', timeout: 20000,
       body: { jenis: jenis, keterangan: ket, nominal: nominal, tanggal: f.tanggal.value, kategori: 'Lain-lain',   // pilihan Kategori dihapus dari form → otomatis "Lain-lain"
-              customer_nama: f.customer_nama.value.trim(), vendor_nama: f.vendor_nama.value.trim() } })
+              customer_nama: f.customer_nama.value.trim() } })
       .then(function () {
         MH.closeModal(modal);
         MH.toast((jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran') + ' tersimpan');
