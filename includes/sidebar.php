@@ -112,7 +112,14 @@ function render_sidebar(string $active, array $user): void
       </a>
 
       <nav class="sidebar__nav">
-        <?php foreach (sidebar_menu($area) as $section => $items):
+        <?php
+        $menu = sidebar_menu($area);
+        // Admin biasa (bukan Super Admin, mis. Irfani): Laporan · Transaksi · Database Web paling atas
+        if ($area === 'admin' && !is_super_admin($user)) {
+            $atas = array_intersect_key(array_flip(['laporan', 'transaksi', 'database-web']), $menu['MENU']);
+            $menu['MENU'] = array_replace($atas, $menu['MENU']);
+        }
+        foreach ($menu as $section => $items):
             // Admin: menu fitur yang dimatikan Super Admin disembunyikan (includes/fitur.php)
             $items = array_filter($items, fn($k) => fitur_on($user, (string)$k), ARRAY_FILTER_USE_KEY);
             if (!$items) continue; ?>

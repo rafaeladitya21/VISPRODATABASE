@@ -5873,3 +5873,8 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .bk-item strong { margin-right: 6px; }
 .bk-item p { margin: 4px 0 0; font-size: 13px; }
 @media (max-width: 600px) { .bk-item { flex-direction: column; align-items: stretch; } }
+
+/* Transaksi: daftar invoice — event sudah lewat = stabilo merah */
+.table tr.tx-lewat td { background: var(--red-soft); }
+.table tr.tx-lewat td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+.table tr.tx-lewat:hover td { background: var(--red-line); }

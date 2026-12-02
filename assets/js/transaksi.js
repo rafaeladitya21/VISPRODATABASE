@@ -52,9 +52,12 @@
           (q ?'Tidak ada invoice yang cocok.' : 'Belum ada transaksi.') + '</td></tr>';
         return;
       }
+      var n = new Date(), hariIni = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
       resultsBody.innerHTML = d.items.map(function (t) {
         var solid = t.status === 'Confirmed' || t.status === 'Selesai';
-        return '<tr class="is-link" tabindex="0" data-inv="' + esc(t.invoice_no) + '">' +
+        var lewat = t.event_date && String(t.event_date).slice(0, 10) < hariIni;   // tanggal event sudah lewat → stabilo merah
+        return '<tr class="is-link' + (lewat ? ' tx-lewat' : '') + '" tabindex="0" data-inv="' + esc(t.invoice_no) + '"' +
+          (lewat ? ' title="Event sudah lewat (' + esc(MH.date(t.event_date)) + ')"' : '') + '>' +
           '<td class="nw strong num">' + esc(t.invoice_no) + '</td>' +
           '<td>' + esc(t.customer_name || '—') + (t.customer_code ? ' <span class="muted num">' + esc(t.customer_code) + '</span>' : '') + '</td>' +
           '<td>' + esc(t.event_name || '—') + '</td>' +
