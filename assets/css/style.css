@@ -6020,6 +6020,14 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .tk-jenis { display: flex; margin-bottom: 16px; }
 .tk-jenis .seg__btn { flex: 1; }
 .tk-modal .grid2 { gap: 12px; }
+/* Pengeluaran dipilih: latar merah muda + tombol Pengeluaran merah, supaya tidak tertukar dengan Pemasukan */
+.tk-modal .window__body { transition: background-color .2s ease; }
+.tk-modal.is-keluar { border-color: var(--red-line); }
+.tk-modal.is-keluar .window__body { background: #FEE2E2; }
+[data-theme="dark"] .tk-modal.is-keluar .window__body { background: rgba(248, 113, 113, .14); }
+.tk-modal.is-keluar .tk-jenis { --seg-glass: var(--red); --seg-text-on: #FFFFFF; }
+.tk-modal.is-keluar .tk-jenis .seg__btn.is-active { color: #FFFFFF; }
+.tk-modal.is-keluar .input { background-color: var(--white); border-color: var(--red-line); }
 
 /* Transaksi mode kas: tombol Transaksi Baru senada dengan kotak Cari (putih, garis tipis, tinggi sama) */
 .tk-new { height: 44px; background: var(--white); border: 1px solid var(--line); color: var(--ink); }

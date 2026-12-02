@@ -99,6 +99,7 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on);
     });
+    modal.classList.toggle('is-keluar', j === 'keluar');   // Pengeluaran → latar merah (beda dengan Pemasukan)
     // Pengeluaran → label "Nama pengeluaran transaksi" (Pemasukan tetap "Nama transaksi")
     document.getElementById('tk-ket-label').textContent = j === 'keluar' ? 'Nama pengeluaran transaksi' : 'Nama transaksi';
     form.elements.keterangan.placeholder = j === 'keluar' ? 'Mis. Bensin, sewa lighting, makan crew' : 'Mis. Pelunasan wedding Rani & Dafa';
