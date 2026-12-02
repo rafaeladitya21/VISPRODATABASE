@@ -242,7 +242,6 @@ layout_start('Laporan Keuangan', 'laporan');
           <button class="seg__btn is-active" type="button" data-filter="semua" aria-pressed="true">Semua <small class="num">0</small></button>
           <button class="seg__btn" type="button" data-filter="masuk" aria-pressed="false">Masuk <small class="num">0</small></button>
           <button class="seg__btn" type="button" data-filter="keluar" aria-pressed="false">Keluar <small class="num">0</small></button>
-          <button class="seg__btn" type="button" data-filter="tanpa" aria-pressed="false">Tanpa nota <small class="num">0</small></button>
         </div>
         <label class="search">
           <span class="sr-only">Cari catatan</span>
