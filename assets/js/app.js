@@ -67,6 +67,28 @@
   var fmt = new Intl.NumberFormat('id-ID');
   MH.num = function (n) { return fmt.format(Math.round(Number(n) || 0)); };
   MH.rupiah = function (n) { return 'Rp ' + MH.num(n); };
+
+  /* --- Runway kas: SATU rumus untuk Laporan (kartu Runway kas) & Transaksi › Runway ---
+     harian = api/kas.php → harian [[tanggal, masuk, keluar, …], …] (seluruh buku aktif); ref = 'YYYY-MM-DD' (default hari ini).
+     saldo = semua masuk − keluar s/d ref · burn = pengeluaran 3 bulan terakhir (> ref−3 bln, ≤ ref) ÷ 3
+     bulan = saldo ÷ burn (saldo ≤ 0 → 0; belum ada pengeluaran → Infinity, tampil "12+") */
+  MH.runway = function (harian, ref) {
+    var iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var d = ref ? new Date(ref + 'T00:00:00') : new Date();
+    var t = iso(d), tiga = iso(new Date(d.getFullYear(), d.getMonth() - 3, d.getDate()));
+    var saldo = 0, keluar = 0;
+    (harian || []).forEach(function (h) {
+      if (h[0] <= t) saldo += h[1] - h[2];
+      if (h[0] > tiga && h[0] <= t) keluar += h[2];
+    });
+    var burn = keluar / 3, bulan = saldo <= 0 ? 0 : burn > 0 ? saldo / burn : Infinity;
+    var status = bulan >= 6 ? 'aman' : bulan >= 3 ? 'waspada' : 'kritis';
+    return {
+      saldo: saldo, burn: burn, bulan: bulan, kosong: !saldo && !burn,
+      status: status, label: { aman: 'Aman', waspada: 'Waspada', kritis: 'Kritis' }[status],
+      angka: bulan === Infinity ? '12+' : (Math.floor(bulan * 10) / 10).toFixed(1).replace('.', ',')
+    };
+  };
   MH.parseRupiah = function (s) {
     var d = String(s == null ? '' : s).replace(/\D+/g, '').slice(0, 15);
     return d ? parseInt(d, 10) : 0;

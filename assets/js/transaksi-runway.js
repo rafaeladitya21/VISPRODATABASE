@@ -13,23 +13,14 @@
   function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
   function render(d) {
-    var now = new Date(), today = iso(now), tiga = iso(new Date(now.getFullYear(), now.getMonth() - 3, now.getDate()));
-    var saldo = 0, keluar = 0;
-    (d.harian || []).forEach(function (h) {
-      if (h[0] <= today) saldo += h[1] - h[2];
-      if (h[0] > tiga && h[0] <= today) keluar += h[2];
-    });
-    var burn = keluar / 3;
-    var bln = saldo <= 0 ? 0 : burn > 0 ? saldo / burn : Infinity;
-    document.getElementById('rw-saldo').textContent = (saldo < 0 ? '− ' : '') + 'Rp ' + MH.num(Math.abs(saldo));
-    document.getElementById('rw-burn').textContent = 'Rp ' + MH.num(Math.round(burn));
-    document.getElementById('rw-bulan').textContent = bln === Infinity ? '12+' : (Math.floor(bln * 10) / 10).toFixed(1).replace('.', ',');
+    var R = MH.runway(d.harian);   // rumus yang sama dengan kartu Runway kas di Laporan (app.js)
+    document.getElementById('rw-saldo').textContent = (R.saldo < 0 ? '− ' : '') + 'Rp ' + MH.num(Math.abs(R.saldo));
+    document.getElementById('rw-burn').textContent = 'Rp ' + MH.num(Math.round(R.burn));
+    document.getElementById('rw-bulan').textContent = R.kosong ? '–' : R.angka;   // belum ada data → strip (Laporan: "Belum ada data kas")
     var badge = document.getElementById('rw-badge'), card = document.querySelector('.rw-now');
-    var st = bln >= 6 ? 'aman' : bln >= 3 ? 'waspada' : 'kritis';
-    var kosong = !saldo && !burn;
-    badge.hidden = kosong;
-    badge.textContent = { aman: 'Aman', waspada: 'Waspada', kritis: 'Kritis' }[st];
-    card.className = 'card rw-now lk-rw' + (kosong ? '' : ' is-' + st);
+    badge.hidden = R.kosong;
+    badge.textContent = R.label;
+    card.className = 'card rw-now lk-rw' + (R.kosong ? '' : ' is-' + R.status);
 
     awal = (d.items || []).filter(function (r) { return r.sumber === 'manual' && r.jenis === 'masuk' && r.keterangan === KET; }).pop() || null;
     document.getElementById('rw-awal-now').textContent = awal ? 'Rp ' + MH.num(awal.nominal) + ' · ' + MH.date(awal.tanggal) : 'Belum diisi';

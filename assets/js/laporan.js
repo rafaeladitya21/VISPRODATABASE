@@ -463,35 +463,26 @@
   /* ---- Runway: berapa bulan saldo kas cukup = saldo akhir periode ÷ rata-rata pengeluaran 3 bulan terakhir ----
      Bulan acuan: bulan yang dipilih; "Semua bulan" → bulan ini (tahun berjalan) atau Desember (tahun lalu).
      Hanya bulan di tahun yang dimuat & tidak melewati bulan berjalan. */
-  function Runway(R) {
+  function Runway() {
     var el = $('#lk-rw');
-    var nowY = now.getFullYear(), nowM = now.getMonth() + 1;
-    var akhir = S.bulan || (S.tahun === nowY ? nowM : 12);
-    if (S.tahun === nowY) akhir = Math.min(akhir, nowM);
-    // Pengeluaran rata-rata 3 bulan terakhir s/d bulan ke-a
-    var burnAt = function (a) {
-      var m0 = Math.max(1, a - 2), k = 0;
-      S.rows.forEach(function (r) { var b = bulanOf(r.tanggal); if (r.jenis === 'keluar' && b >= m0 && b <= a) k += r.nominal; });
-      return k / (a - m0 + 1);
-    };
-    var burn = burnAt(akhir), saldo = R.saldo;
+    // Tanggal acuan = akhir periode yang dipilih, maks. hari ini (sama dengan kartu angka) — rumus MH.runway (app.js),
+    // SAMA dengan Transaksi › Runway, jadi angka di kedua halaman selalu cocok.
+    var ref = S.bulan ? new Date(S.tahun, S.bulan, 0) : new Date(S.tahun, 11, 31);
+    if (ref > now) ref = now;
+    var RW = MH.runway(S.data.harian, iso(ref));
+    var bln = RW.bulan, st = RW.status, label = RW.label, angka = RW.angka;
     var head = function (badge) {
-      return '<div class="lk-rw__head"><h2 class="card__title" id="lk-rw-title">Runway kas</h2>' + (badge || '') + '</div>';
+      return '<div class="lk-rw__head"><h2 class="card__title" id="lk-rw-title">' +
+        '<a class="lk-rw__link" href="transaksi.php?tab=runway" title="Atur saldo awal kas di Transaksi › Runway">Runway kas</a></h2>' + (badge || '') + '</div>';
     };
 
     // Belum ada data: saldo 0 & pengeluaran 0 → teks netral, tanpa badge / angka / garis
-    if (!saldo && !burn) {
+    if (RW.kosong) {
       el.className = 'card lk-rw fbu is-kosong';
       el.innerHTML = head() + '<p class="lk-rw__empty"><span>Belum ada data kas</span>' +
-        'Catat uang masuk atau uang keluar dulu supaya runway bisa dihitung.</p>';
+        'Isi saldo awal di <a href="transaksi.php?tab=runway">Transaksi › Runway</a> atau catat uang masuk / keluar dulu.</p>';
       return;
     }
-
-    // Runway (bulan) = saldo ÷ pengeluaran per bulan; tanpa pengeluaran → kas belum berkurang (dianggap ≥ 12)
-    var bln = saldo <= 0 ? 0 : burn > 0 ? saldo / burn : Infinity;
-    var st = bln >= 6 ? 'aman' : bln >= 3 ? 'waspada' : 'kritis';
-    var label = { aman: 'Aman', waspada: 'Waspada', kritis: 'Kritis' }[st];
-    var angka = bln === Infinity ? '12+' : (Math.floor(bln * 10) / 10).toFixed(1).replace('.', ',');
     var msg;
     if (bln <= 0) msg = 'Kas sudah habis.';
     else if (bln === Infinity) msg = 'Belum ada pengeluaran, kas belum berkurang.';

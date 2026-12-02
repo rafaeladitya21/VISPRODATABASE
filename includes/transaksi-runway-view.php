@@ -20,7 +20,7 @@ declare(strict_types=1);
       <div><dt>Pengeluaran rata-rata / bulan</dt><dd class="num" id="rw-burn">–</dd></div>
       <div><dt>Saldo awal tercatat</dt><dd class="num" id="rw-awal-now">–</dd></div>
     </dl>
-    <p class="rw-now__note">Runway = saldo kas ÷ rata-rata pengeluaran 3 bulan terakhir. Angka yang sama tampil di Laporan.</p>
+    <p class="rw-now__note">Runway = saldo kas ÷ rata-rata pengeluaran 3 bulan terakhir. Angka yang sama tampil di kartu <a href="laporan.php">Runway kas di Laporan</a>.</p>
   </section>
 
   <!-- Form saldo awal -->
