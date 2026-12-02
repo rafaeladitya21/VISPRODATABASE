@@ -5953,3 +5953,9 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .kpi__delta { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .kpi__delta > i { font-size: 16px; line-height: 1; }
 .kpi__delta > span { margin-left: 2px; }
+
+/* Laporan (sementara): tanpa animasi sama sekali — muncul, ganti filter, garis runway, skeleton.
+   Hapus blok ini untuk menyalakan animasi lagi. */
+.main:has(#lk-content) *, .main:has(#lk-content) *::before, .main:has(#lk-content) *::after {
+  animation: none !important; transition: none !important;
+}
