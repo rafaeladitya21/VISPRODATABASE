@@ -18,11 +18,13 @@ require_once __DIR__ . '/db.php';
 
 $user = current_user();
 
-// Mode development: tanpa login → isi session dengan admin default
+// Mode development: tanpa login → isi session dengan akun DEV_LOGIN_EMAIL (.env lokal), atau admin default
 if (!$user && dev_no_login()) {
     try {
-        $row = db()->query("SELECT id FROM users WHERE role = 'admin'
-                            ORDER BY (email = 'admin@visualproduction.id') DESC, id LIMIT 1")->fetch();
+        $st = db()->prepare("SELECT id FROM users WHERE role = 'admin'
+                             ORDER BY (email = ?) DESC, (email = 'admin@visualproduction.id') DESC, id LIMIT 1");
+        $st->execute([env_str(['DEV_LOGIN_EMAIL'], '')]);
+        $row = $st->fetch();
     } catch (PDOException $e) {
         $row = false;
     }
