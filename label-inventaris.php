@@ -4,7 +4,8 @@
  *   label-inventaris.php?item=ID[,ID…]   semua unit alat tsb
  *   label-inventaris.php?units=ID[,ID…]  unit tertentu
  *   label-inventaris.php                 semua unit semua alat
- *   &size=s|m|l|p                        ukuran label (default m) · p = panjang (strip untuk kabel, tripod, sisi case)
+ *   &size=s|m|l|p|x                      ukuran label (default m) · p = panjang (strip untuk kabel, tripod, sisi case)
+ *                                        · x = 2×1 (kotak pas 50 × 25 mm, rasio 2:1)
  * QR berisi URL inventaris.php?unit=KODE: discan kamera HP biasa → langsung membuka unit itu
  * (scanner di halaman Inventaris juga membaca URL ini atau kodenya saja).
  */
@@ -15,7 +16,7 @@ require_once __DIR__ . '/includes/inventory.php';
 $ids = fn(string $k) => array_values(array_filter(array_map('intval', explode(',', (string)($_GET[$k] ?? ''))), fn($v) => $v > 0));
 $itemIds = $ids('item');
 $unitIds = $ids('units');
-$size = in_array($_GET['size'] ?? '', ['s', 'm', 'l', 'p'], true) ? $_GET['size'] : 'm';
+$size = in_array($_GET['size'] ?? '', ['s', 'm', 'l', 'p', 'x'], true) ? $_GET['size'] : 'm';
 
 try {
     $sql = 'SELECT u.id, u.code, u.serial_no, i.name, i.category FROM inventory_units u JOIN inventory_items i ON i.id = u.item_id';
@@ -74,6 +75,10 @@ $qs = fn(string $s) => e('?' . http_build_query(array_filter(['item' => implode(
     .p .name { -webkit-line-clamp: 1; margin-top: .3mm; }
     .p .sn, .p .brand { display: inline; margin: 0; }
     .p .sn + .brand::before { content: ' · '; }
+    .x { --w: 50mm; --qr: 19mm; --f: 7pt; }
+    .x .lbl { height: 25mm; gap: 2mm; padding: 2mm 2.5mm; overflow: hidden; }
+    .x .name { -webkit-line-clamp: 2; }
+    .x .brand { display: none; }
     .lbl { width: var(--w); display: flex; align-items: center; gap: 2.5mm; padding: 2.5mm; border: 0.3mm dashed #BDBDBD; border-radius: 2mm; break-inside: avoid; page-break-inside: avoid; }
     .s .lbl { flex-direction: column; text-align: center; gap: 1mm; }
     .qr { flex: none; width: var(--qr); height: var(--qr); }
@@ -97,6 +102,7 @@ $qs = fn(string $s) => e('?' . http_build_query(array_filter(['item' => implode(
       <a href="<?= $qs('m') ?>" class="<?= $size === 'm' ? 'on' : '' ?>">Sedang</a>
       <a href="<?= $qs('l') ?>" class="<?= $size === 'l' ? 'on' : '' ?>">Besar</a>
       <a href="<?= $qs('p') ?>" class="<?= $size === 'p' ? 'on' : '' ?>">Panjang</a>
+      <a href="<?= $qs('x') ?>" class="<?= $size === 'x' ? 'on' : '' ?>">2×1</a>
     </nav>
     <button type="button" onclick="window.print()">Cetak</button>
   </div>
