@@ -226,7 +226,7 @@
     var b = bukuIni(), B = banding();
     $('#lk-kpis').innerHTML =
       kartu('Saldo Kas', esc(signed(R.saldo)), delta(B.saldo, true, B.label) +
-        (b.aktif ? '' : '<a class="lk-kpi-btn" href="laporan.php">Kembali ke buku aktif</a>'), 'kpi--dark') +
+        (b.aktif ? '' : '<a class="lk-kpi-btn" href="laporan.php">Kembali ke buku aktif</a>')) +
       kartu('Uang Masuk', esc(plus(R.masuk)), delta(B.masuk, true, B.label)) +
       kartu('Uang Keluar', esc(minus(R.keluar)), delta(B.keluar, false, B.label));
   }
