@@ -33,7 +33,7 @@ $q("UPDATE users SET name = 'Rafa', super_admin = TRUE, fitur_off = '[]', passwo
 
 // ---------- Akun ----------
 $irfaniOff = ['ringkasan', 'leads', 'database-web', 'jadwal', 'customer', 'inventaris', 'pengadaan',
-              'akun-karyawan', 'slip-gaji', 'intern', 'pengaturan', 'alur', 'transaksi-client'];   // sama dengan akses Irfani di produksi
+              'akun-karyawan', 'slip-gaji', 'intern', 'pengaturan', 'alur'];   // sama dengan akses Irfani di produksi
 $user = function (array $u) use ($q, $hash): int {
     return (int)$q('INSERT INTO users (name, email, password_hash, role, jabatan, tipe, gaji_pokok, aktif, whatsapp,
                     role_kerja, fitur_off, darurat_wa, darurat_nama, alamat)
