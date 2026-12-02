@@ -318,7 +318,7 @@ function home_path(?array $user): string
 function admin_home(?array $user): string
 {
     foreach (FITUR_ADMIN as $key => [, $pages]) {
-        if (fitur_on($user, $key)) return $pages[0] . '.php';
+        if ($pages && fitur_on($user, $key)) return $pages[0] . '.php';
     }
     return 'dashboard.php';
 }

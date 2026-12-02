@@ -49,4 +49,58 @@
     MH.api('api/kas.php?stamp=1', { timeout: 10000 }).then(function (d) { if (d.stamp !== stamp) load(); }, function () {});
   }, 20000);
   load();
+
+  /* ---- Mode kas (Admin tanpa "Input Transaksi Client", mis. Irfani): Transaksi Baru = catat uang masuk / keluar ---- */
+  var modal = document.getElementById('tk-modal');
+  if (!modal) return;
+  var form = document.getElementById('tk-form'), errBox = document.getElementById('tk-error'), saveBtn = document.getElementById('tk-save');
+  var KAT = (window.MH_DATA && MH_DATA.kas_kategori) || { masuk: [], keluar: [] }, jenis = 'masuk';
+  MH.moneyInput(form.elements.nominal);
+
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function setJenis(j) {
+    jenis = j;
+    form.querySelectorAll('[data-jenis]').forEach(function (b) {
+      var on = b.getAttribute('data-jenis') === j;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    form.elements.kategori.innerHTML = KAT[j].map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + '</option>'; }).join('');
+  }
+  function error(msg, input) {
+    errBox.innerHTML = MH.errorHtml(msg);
+    errBox.hidden = false;
+    if (input) { input.classList.add('is-invalid'); input.focus(); }
+  }
+
+  document.getElementById('tx-new').addEventListener('click', function () {
+    form.reset();
+    errBox.hidden = true;
+    form.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
+    setJenis('masuk');
+    form.elements.tanggal.value = today();
+    MH.openModal(modal);
+    setTimeout(function () { form.elements.keterangan.focus(); }, 50);
+  });
+  form.querySelector('.tk-jenis').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-jenis]');
+    if (b) setJenis(b.getAttribute('data-jenis'));
+  });
+  form.addEventListener('input', function (e) { e.target.classList.remove('is-invalid'); errBox.hidden = true; });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = form.elements, ket = f.keterangan.value.trim(), nominal = MH.parseRupiah(f.nominal.value);
+    if (!ket) return error('Nama transaksi wajib diisi.', f.keterangan);
+    if (!(nominal > 0)) return error('Total harus lebih dari Rp 0.', f.nominal);
+    if (!f.tanggal.value) return error('Tanggal wajib diisi.', f.tanggal);
+    saveBtn.disabled = true; saveBtn.classList.add('is-loading');
+    MH.api('api/kas.php', { method: 'POST', timeout: 20000,
+      body: { jenis: jenis, keterangan: ket, nominal: nominal, tanggal: f.tanggal.value, kategori: f.kategori.value } })
+      .then(function () {
+        MH.closeModal(modal);
+        MH.toast((jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran') + ' tersimpan');
+        load();
+      }, function (err) { error(err.message); })
+      .then(function () { saveBtn.disabled = false; saveBtn.classList.remove('is-loading'); });
+  });
 })();

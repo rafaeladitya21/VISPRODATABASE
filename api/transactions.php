@@ -15,6 +15,8 @@ require_once __DIR__ . '/../includes/pin.php';
 require_once __DIR__ . '/../includes/tx.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
+// Admin mode kas (fitur "Input Transaksi Client" dimatikan, mis. Irfani) tidak boleh membuat / mengubah transaksi client
+if ($method !== 'GET' && !fitur_on($user, 'transaksi-client')) json_error('Akses ditolak.', 403);
 
 try {
     if ($method === 'GET' && isset($_GET['inv'])) {

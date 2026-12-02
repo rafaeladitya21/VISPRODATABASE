@@ -36,6 +36,9 @@ function payment_options(): string
 }
 
 layout_start('Transaksi', 'transaksi');
+
+// Admin tanpa fitur "Input Transaksi Client" (mis. Irfani): halaman ini hanya mencatat uang masuk / keluar
+if (!fitur_on($user, 'transaksi-client')) { require __DIR__ . '/includes/transaksi-kas-view.php'; return; }
 ?>
 <header class="page-head fbu">
   <h1 class="sr-only">Transaksi</h1>

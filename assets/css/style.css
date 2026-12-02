@@ -6015,3 +6015,8 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .combo__add { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); font-weight: 500; color: var(--ink); }
 .combo__add i { font-size: 16px; line-height: 1; }
 .combo__add b { font-weight: 600; }
+
+/* Transaksi mode kas (Irfani): pop-up Transaksi Baru — pilihan Pemasukan / Pengeluaran */
+.tk-jenis { display: flex; margin-bottom: 16px; }
+.tk-jenis .seg__btn { flex: 1; }
+.tk-modal .grid2 { gap: 12px; }
