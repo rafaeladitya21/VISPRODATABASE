@@ -5932,3 +5932,11 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .page-head--bare, .topbar .lp-switch__bt, .lp-switch { display: none !important; }
 
 .lk-rw__delta { margin-bottom: 12px; }
+
+/* Runway: angka besar di kiri, perkiraan habis + garis 1–12 di kanannya */
+.lk-rw__row { display: flex; align-items: flex-end; gap: 16px; margin-top: 8px; }
+.lk-rw__left { flex: none; }
+.lk-rw__right { flex: 1; min-width: 0; }
+.lk-rw__row .lk-rw__big { margin: 0; }
+.lk-rw__row .lk-rw__delta { margin: 6px 0 0; }
+.lk-top .lk-rw__row .lk-rw__msg { margin: 0 0 8px; font-size: 12px; line-height: 1.3; }
