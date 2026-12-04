@@ -64,49 +64,24 @@ $loginErr = mb_substr(trim((string)($_GET['err'] ?? '')), 0, 200);
           <div class="window__body" id="login-view">
             <h2 class="login__heading" data-split data-start="1200" data-stagger="55" aria-label="Masuk">Masuk</h2>
 
-            <form class="login__form fbu" style="--d:1300ms" id="login-form" method="post" action="api/auth.php" novalidate<?= dev_no_login() ? ' data-dev-no-login' : '' ?>>
-              <div class="field">
-                <label class="field__label" for="email">Email</label>
-                <input class="input input--lg" id="email" name="email" type="email"
-                       inputmode="email" autocomplete="username" spellcheck="false"
-                       placeholder="nama@studio.com" required>
-                <p class="field__error" id="email-error" hidden>
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.75v3.75M8 11h.01"/></svg>
-                  Email tidak valid.
-                </p>
-              </div>
-
-              <div class="field">
-                <div class="field__row">
-                  <label class="field__label" for="password">Kata sandi</label>
-                </div>
-                <div class="field__control">
-                  <input class="input input--lg input--icon" id="password" name="password" type="password"
-                         autocomplete="current-password" placeholder="••••••••" minlength="8" required>
-                  <button class="pw-toggle" type="button" id="toggle-password"
-                          aria-label="Tampilkan kata sandi" aria-controls="password" aria-pressed="false">
-                    <svg class="icon icon-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <svg class="icon icon-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>
-                  </button>
-                </div>
-                <p class="field__error" id="password-error" hidden>
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.75v3.75M8 11h.01"/></svg>
-                  Minimal 8 karakter.
-                </p>
-              </div>
-
-              <input type="hidden" name="remember" value="1">
+            <!-- Masuk hanya lewat Google (api/google.php); login email & kata sandi dimatikan -->
+            <div class="login__form fbu" style="--d:1300ms" id="login-google">
+              <p class="login__hint">Masuk dengan akun Google yang emailnya terdaftar di Management Hub.</p>
 
               <p class="field__error" id="form-error" role="alert"<?= $loginErr === '' ? ' hidden' : '' ?>>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.75v3.75M8 11h.01"/></svg>
                 <span id="form-error-text"><?= e($loginErr) ?></span>
               </p>
 
-              <button class="btn btn--primary btn--lg btn--block" type="submit" id="btn-submit">
+              <a class="btn btn--google btn--lg btn--block" id="btn-google" href="api/google.php">
                 <span class="spinner btn__spinner" aria-hidden="true"></span>
-                <span class="btn__label">Masuk</span>
-              </button>
-            </form>
+                <svg class="btn--google__logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                <span class="btn__label">Masuk dengan Google</span>
+              </a>
+              <?php if (dev_no_login()): ?>
+                <a class="login__dev" href="dashboard.php">Mode development: masuk tanpa Google</a>
+              <?php endif; ?>
+            </div>
 
           </div>
         </div>

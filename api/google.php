@@ -60,7 +60,7 @@ function google_http(string $url, ?array $post = null): array
 }
 
 $cfg = google_cfg();
-if (!$cfg) google_fail('Masuk dengan Google belum diaktifkan. Gunakan email & kata sandi.');
+if (!$cfg) google_fail('Masuk dengan Google belum diaktifkan (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET kosong). Hubungi Admin.');
 start_session(true);
 
 if (isset($_GET['error'])) google_fail('Masuk dengan Google dibatalkan.');
@@ -113,7 +113,7 @@ try {
 }
 if (!$row) {
     loginlog_catat(null, $email, 'tidak_ada', 'google');
-    google_fail("Email Google $email belum terdaftar. Masuk dengan email & kata sandi, atau hubungi Admin.");
+    google_fail("Email Google $email belum terdaftar di Management Hub. Hubungi Admin.");
 }
 if (!(int)$row['aktif']) {
     loginlog_catat((int)$row['id'], $email, 'nonaktif', 'google');

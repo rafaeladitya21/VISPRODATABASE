@@ -71,12 +71,6 @@ function layout_start(string $title, string $active): void
           </button>
         </form>
       </div>
-      <?php if (!empty($user['must_change_password'])): ?>
-        <div class="notice fbu" role="status">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/></svg>
-          <span>Kamu masih memakai kata sandi default. Segera ganti kata sandi.</span>
-        </div>
-      <?php endif; ?>
     <?php
 }
 
