@@ -603,7 +603,8 @@ select.input.is-termin:focus { box-shadow: 0 0 0 3px rgba(220, 38, 38, .15); }
   .login__wordmark { line-height: 40px; font-size: 17px; }
   .login__title { font-size: 34px; }
   .login__foot { display: none; }
-  .login__auth { flex: 1 0 auto; align-items: flex-start; padding: 24px 16px; }
+  /* basis 100% (bukan auto): lebar ikut layar, tidak melebar mengikuti panjang teks keterangan */
+  .login__auth { flex: 1 0 100%; align-items: flex-start; padding: 24px 16px; }
   .login__window { --bar-h: 40px; --dot: 11px; }
   .login__window .window__body { padding: 28px 24px 32px; }
 }
