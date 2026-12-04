@@ -15,8 +15,9 @@ require_once __DIR__ . '/../includes/loginlog.php';
 
 function google_cfg(): ?array
 {
-    $id = getenv('GOOGLE_CLIENT_ID') ?: '';
-    $secret = getenv('GOOGLE_CLIENT_SECRET') ?: '';
+    // trim: spasi / baris baru yang ikut tertempel di Vercel membuat Google menolak (invalid_client)
+    $id = trim((string)(getenv('GOOGLE_CLIENT_ID') ?: ''));
+    $secret = trim((string)(getenv('GOOGLE_CLIENT_SECRET') ?: ''));
     return $id !== '' && $secret !== '' ? ['id' => $id, 'secret' => $secret] : null;
 }
 
@@ -89,7 +90,9 @@ if ($expected === '' || !hash_equals($expected, $state)) google_fail('Sesi masuk
 $tok = json_decode($body, true);
 if ($status !== 200 || empty($tok['id_token'])) {
     error_log('[google] token ' . $status . ' ' . substr($body, 0, 300));
-    google_fail('Gagal masuk dengan Google. Coba lagi.');
+    // Kode error Google (mis. invalid_client = Client Secret salah) ikut ditampilkan agar mudah dilacak
+    $kode = is_array($tok) ? preg_replace('/[^a-z_]/', '', (string)($tok['error'] ?? '')) : '';
+    google_fail('Gagal masuk dengan Google (' . ($kode !== '' ? $kode : 'HTTP ' . $status) . '). Coba lagi atau hubungi Admin.');
 }
 
 // id_token diverifikasi oleh Google sendiri (tokeninfo), lalu cek audiens, penerbit, email terverifikasi
