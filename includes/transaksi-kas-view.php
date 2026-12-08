@@ -50,7 +50,7 @@ require_once __DIR__ . '/kas.php';
       <button class="seg__btn" type="button" data-jenis="keluar" aria-pressed="false">Pengeluaran</button>
     </div>
     <div class="field">
-      <label class="field__label" for="tk-ket" id="tk-ket-label">Nama transaksi</label>
+      <label class="field__label" for="tk-ket" id="tk-ket-label">Nama event</label>
       <input class="input" id="tk-ket" name="keterangan" maxlength="255" placeholder="Mis. Pelunasan wedding Rani &amp; Dafa" data-lpignore="true">
     </div>
     <div class="field" id="tk-cust-field">

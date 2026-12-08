@@ -100,9 +100,9 @@
       b.setAttribute('aria-pressed', on);
     });
     modal.classList.toggle('is-keluar', j === 'keluar');   // Pengeluaran → latar merah (beda dengan Pemasukan)
-    // Pengeluaran → label "Nama pengeluaran transaksi" (Pemasukan tetap "Nama transaksi")
-    document.getElementById('tk-ket-label').textContent = j === 'keluar' ? 'Nama pengeluaran transaksi' : 'Nama transaksi';
-    form.elements.keterangan.placeholder = j === 'keluar' ? 'Mis. Bensin, sewa lighting, makan crew' : 'Mis. Pelunasan wedding Rani & Dafa';
+    // Pengeluaran → label "Nama pengeluaran transaksi"; Pemasukan → "Nama event"
+    document.getElementById('tk-ket-label').textContent = j === 'keluar' ? 'Nama pengeluaran transaksi' : 'Nama event';
+    form.elements.keterangan.placeholder = j === 'keluar' ? 'Mis. Bensin, sewa lighting, makan crew' : 'Mis. Wedding Rani & Dafa';
     document.getElementById('tk-cust-field').hidden = j === 'keluar';   // Nama customer hanya untuk Pemasukan
   }
   function error(msg, input) {
@@ -128,7 +128,7 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var f = form.elements, ket = f.keterangan.value.trim(), nominal = MH.parseRupiah(f.nominal.value);
-    if (!ket) return error('Nama transaksi wajib diisi.', f.keterangan);
+    if (!ket) return error(jenis === 'keluar' ? 'Nama pengeluaran transaksi wajib diisi.' : 'Nama event wajib diisi.', f.keterangan);
     if (!(nominal > 0)) return error('Total harus lebih dari Rp 0.', f.nominal);
     if (!f.tanggal.value) return error('Tanggal wajib diisi.', f.tanggal);
     saveBtn.disabled = true; saveBtn.classList.add('is-loading');
