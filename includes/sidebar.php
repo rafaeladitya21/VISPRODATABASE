@@ -49,14 +49,14 @@ function sidebar_menu(string $area): array
     return [
         'MENU' => [
             'ringkasan'  => ['Dashboard',  'dashboard.php',  'grid'],
-            'leads'      => ['Leads',      'leads.php',      'funnel'],
+            'laporan'    => ['Laporan',    'laporan.php',    'chart'],
+            'leads'    => ['Leads',      'leads.php',      'funnel'],
             'database-web' => ['Database Web', 'database-web.php', 'globe'],
             'transaksi'  => ['Transaksi',  'transaksi.php',  'doc'],
             'jadwal'     => ['Jadwal & Timeline Crew', 'jadwal.php',     'calendar'],
             'customer'   => ['Customer',   'customer.php',   'users'],
             'inventaris' => ['Inventaris', 'inventaris.php', 'box'],
             'pengadaan'  => ['Pengadaan',  'pengadaan.php',  'cart'],
-            'laporan'    => ['Laporan',    'laporan.php',    'chart'],
         ],
         'KARYAWAN' => [
             'akun-karyawan' => ['Akun Karyawan', 'akun-karyawan.php', 'badge'],
