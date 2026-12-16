@@ -27,7 +27,8 @@ const KAS_COLS = 'id, tanggal, jenis, kategori, nominal, keterangan, no_invoice,
  *   tiap baris masuk buku menurut kapan dibuat: catatan manual = dicatat_at, transaksi = created_at,
  *   biaya tetap = bulannya (bulan tutup buku masih buku lama). Buku 1 = v.01, dst. Lihat kas_buku_sql().
  * Kolom: id (teks), sumber ('manual'|'transaksi'|'tetap'), buku (int), tanggal, jenis, kategori, nominal, keterangan,
- *        no_invoice, link_nota, dicatat_nama, dicatat_at, diubah_nama, diubah_at, customer_id
+ *        no_invoice, link_nota, dicatat_nama, dicatat_at, diubah_nama, diubah_at, customer_id, customer_nama, vendor_nama,
+ *        project_id (Keluar Masuk per project — hanya catatan manual; baris otomatis selalu NULL)
  */
 const KAS_SEMUA_SQL = "(
     SELECT k.id::text AS id, 'manual' AS sumber,
@@ -35,14 +36,14 @@ const KAS_SEMUA_SQL = "(
            k.tanggal, k.jenis::text AS jenis, k.kategori::text AS kategori,
            k.nominal, k.keterangan::text AS keterangan, k.no_invoice::text AS no_invoice, k.link_nota,
            k.dicatat_nama::text AS dicatat_nama, k.dicatat_at, k.diubah_nama::text AS diubah_nama, k.diubah_at,
-           k.customer_id, k.customer_nama::text AS customer_nama, k.vendor_nama::text AS vendor_nama
+           k.customer_id, k.customer_nama::text AS customer_nama, k.vendor_nama::text AS vendor_nama, k.project_id
       FROM kas_laporan k
     UNION ALL
     SELECT 'tx-' || t.id || '-' || x.k, 'transaksi',
            (1 + (SELECT COUNT(*) FROM kas_buku kb WHERE kb.mulai_at <= t.created_at))::int,
            COALESCE(t.event_date, t.created_at::date), x.jenis, x.kategori,
            x.nominal, COALESCE(NULLIF(t.event_name::text, ''), c.name::text, t.invoice_no::text), t.invoice_no::text, NULL,
-           NULL, t.created_at, NULL, NULL, t.customer_id, NULL::text, NULL::text
+           NULL, t.created_at, NULL, NULL, t.customer_id, NULL::text, NULL::text, NULL::int
       FROM transactions t
       LEFT JOIN customers c ON c.id = t.customer_id
      CROSS JOIN LATERAL (VALUES
@@ -58,7 +59,7 @@ const KAS_SEMUA_SQL = "(
            (1 + (SELECT COUNT(*) FROM kas_buku kb WHERE date_trunc('month', kb.mulai_at) < m))::int,
            (m::date + (b.tanggal - 1)), 'keluar', b.kategori::text,
            b.nominal, b.nama::text, NULL, NULL,
-           u.name::text, b.dibuat_at, NULL, NULL, NULL::int, NULL::text, NULL::text
+           u.name::text, b.dibuat_at, NULL, NULL, NULL::int, NULL::text, NULL::text, NULL::int
       FROM biaya_tetap b
       LEFT JOIN users u ON u.id = b.dibuat_oleh
      CROSS JOIN LATERAL generate_series(b.mulai::timestamp,
@@ -193,7 +194,39 @@ function kas_row(array $r): array
         'diubah_nama' => $r['diubah_nama'], 'diubah_at' => $r['diubah_at'],
         'customer_id' => isset($r['customer_id']) ? (int)$r['customer_id'] : null,
         'customer_nama' => $r['customer_nama'] ?? null, 'vendor_nama' => $r['vendor_nama'] ?? null,
+        'project_id' => isset($r['project_id']) ? (int)$r['project_id'] : null,
     ];
+}
+
+/* ---------------- Project (Keluar Masuk dikelompokkan per project) ---------------- */
+
+/** Semua project: [{id, nama}] urut nama */
+function kas_project_list(): array
+{
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'nama' => (string)$r['nama']],
+        db()->query('SELECT id, nama::text AS nama FROM kas_project ORDER BY nama')->fetchAll());
+}
+
+/**
+ * Project dari input: {project_baru: "Nama"} → dibuat (nama sama, beda huruf besar/kecil → project yang sudah ada),
+ * {project_id: N} → project yang ada, kosong / 0 → null (tanpa project).
+ */
+function kas_project_input(array $in, int $uid): ?int
+{
+    $baru = trim(preg_replace('/\s+/u', ' ', (string)($in['project_baru'] ?? '')));
+    if ($baru !== '') {
+        if (mb_strlen($baru) > 100) json_error('Nama project maksimal 100 karakter.');
+        $st = db()->prepare('INSERT INTO kas_project (nama, dibuat_oleh) VALUES (?, ?)
+                             ON CONFLICT (nama) DO UPDATE SET nama = kas_project.nama RETURNING id');
+        $st->execute([$baru, $uid]);
+        return (int)$st->fetchColumn();
+    }
+    $id = (int)($in['project_id'] ?? 0);
+    if ($id <= 0) return null;
+    $st = db()->prepare('SELECT 1 FROM kas_project WHERE id = ?');
+    $st->execute([$id]);
+    if (!$st->fetchColumn()) json_error('Project tidak ditemukan — mungkin sudah dihapus.', 404);
+    return $id;
 }
 
 function kas_get(int $id): ?array
@@ -230,6 +263,7 @@ function kas_stamp(): string
             (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM transactions) || '|' ||
             (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM biaya_tetap) || '|' ||
             (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM kas_buku) || '|' ||
+            (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM kas_project) || '|' ||
             to_char(CURRENT_DATE, 'YYYYMM'))")->fetchColumn();   // ganti bulan → baris biaya tetap baru
 }
 

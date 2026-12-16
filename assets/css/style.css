@@ -6041,3 +6041,30 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .rw-form__sub { margin: 6px 0 18px; font-size: 14px; color: var(--muted); }
 .rw-form .grid2 { gap: 12px; }
 .rw-form__foot { display: flex; justify-content: flex-end; margin-top: 16px; }
+
+/* Laporan › Keluar Masuk dikelompokkan per project (transaksi-kas.js): baris judul grup + dropdown project per catatan */
+.tx-kas { margin-top: 20px; }
+.tx-kas .table tr.tk-grp td { padding: 10px 16px; background: var(--soft, #F5F5F5); border-top: 1px solid var(--line); }
+.tx-kas .table tr.tk-grp.is-none td { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.tk-grp__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.tk-grp__tog { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 0; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; text-align: left; }
+.tk-grp__tog i { font-size: 18px; line-height: 1; transition: transform .15s ease; }
+.tk-grp__tog[aria-expanded="false"] i { transform: rotate(-90deg); }
+.tk-grp__tog strong { font-size: 14px; }
+.tk-grp__tog small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.tk-grp__sum { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; font-weight: 500; }
+.tk-grp__sum .is-in { color: #15803D; }
+.tk-grp__sum .is-out { color: #B91C1C; }
+.tk-grp__net { font-weight: 700; color: var(--ink); }
+.tk-grp__net.is-neg { color: var(--red); }
+[data-theme="dark"] .tk-grp__sum .is-in { color: #4ADE80; }
+[data-theme="dark"] .tk-grp__sum .is-out { color: #F87171; }
+.tk-proj { display: block; margin-top: 6px; max-width: 240px; }
+.tk-proj .input, .tk-proj .ab-select--sm { height: 30px; min-width: 0; width: 100%; font-size: 12px; }
+.tk-proj-baru { margin-top: 8px; }
+.tp-for { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+@media (max-width: 640px) {
+  .tx-kas .table tr.tk-grp { display: block; padding: 0; }
+  .tx-kas .table tr.tk-grp td { display: block !important; padding: 10px 12px; }
+  .tk-proj { max-width: none; }
+}

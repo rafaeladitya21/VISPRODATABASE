@@ -4,7 +4,8 @@
  *   GET ?tahun=2026&buku=N → { items (urut terlama dulu), saldo_awal (sebelum 1 Jan), tahun_list, buku, buku_list, stamp }
  *                    buku kosong = buku aktif (terbaru). Tiap buku mulai Rp 0 — lihat KAS_SEMUA_SQL.
  *   GET ?stamp=1     → { stamp } penanda perubahan (dicek berkala oleh halaman)
- *   POST {jenis, tanggal, kategori, nominal, keterangan, no_invoice?, link_nota?} → { item }
+ *   POST {jenis, tanggal, kategori, nominal, keterangan, no_invoice?, link_nota?, project_id? | project_baru?} → { item }
+ *   POST ?aksi=project {id, project_id | project_baru} → pindahkan catatan manual ke project (0 / kosong = tanpa project)
  *   PUT  {id, …sama dengan POST}                                                → { item }
  *   DELETE ?id= {pin} → soft delete, wajib kode sandi (dihapus_at); tidak pernah DELETE permanen
  *   POST ?aksi=tutup_buku {pin} → KHUSUS SUPER ADMIN (dari Pengaturan › Buku Kas, tanpa kunci Laporan):
@@ -81,17 +82,33 @@ try {
         json_response(['ok' => true, 'tahun' => $tahun, 'items' => $items, 'saldo_awal' => $saldoAwal, 'harian' => $harian,
                        'tahun_list' => array_map('intval', $years), 'stamp' => $stamp,
                        'buku' => $buku, 'buku_list' => kas_buku_list(),
-                       'biaya_tetap' => bt_list()]);
+                       'biaya_tetap' => bt_list(), 'projects' => kas_project_list()]);
+    }
+
+    // Keluar Masuk: pilih project untuk satu catatan manual (dipilih manual per baris)
+    if ($method === 'POST' && ($_GET['aksi'] ?? '') === 'project') {
+        $in = read_json();
+        $id = (int)($in['id'] ?? 0);
+        $pid = kas_project_input($in, $uid);
+        $n = kas_as_user($uid, function (PDO $pdo) use ($id, $pid) {
+            $st = $pdo->prepare('UPDATE kas SET project_id = ? WHERE id = ? AND dihapus_at IS NULL');
+            $st->execute([$pid, $id]);
+            return $st->rowCount();
+        });
+        if (!$n) json_error('Catatan tidak ditemukan — mungkin sudah dihapus admin lain.', 404);
+        json_response(['ok' => true, 'item' => kas_get($id), 'projects' => kas_project_list()]);
     }
 
     if ($method === 'POST') {
-        $d = kas_input(read_json());
+        $in = read_json();
+        $d = kas_input($in);
+        $d['project_id'] = kas_project_input($in, $uid);
         $id = kas_as_user($uid, function (PDO $pdo) use ($d) {
             $st = $pdo->prepare('INSERT INTO kas (tanggal, jenis, kategori, nominal, keterangan, no_invoice, link_nota, customer_id,
-                                                  customer_nama, vendor_nama)
-                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id');
+                                                  customer_nama, vendor_nama, project_id)
+                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id');
             $st->execute([$d['tanggal'], $d['jenis'], $d['kategori'], $d['nominal'], $d['keterangan'],
-                          $d['no_invoice'], $d['link_nota'], $d['customer_id'], $d['customer_nama'], $d['vendor_nama']]);
+                          $d['no_invoice'], $d['link_nota'], $d['customer_id'], $d['customer_nama'], $d['vendor_nama'], $d['project_id']]);
             return (int)$st->fetchColumn();
         });
         json_response(['ok' => true, 'item' => kas_get($id)], 201);
