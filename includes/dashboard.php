@@ -3,7 +3,7 @@
  * Blok atas halaman Dashboard (api/summary.php → 'perhatian' & 'magang'):
  *   dash_perhatian() — hal yang perlu ditindak: tugas terlambat / deadline hari ini, piutang event yang sudah lewat,
  *                      jurnal magang belum dilihat, pengajuan barang menunggu persetujuan (leads Hold, alat rusak & nota kas diambil dari data kartu lain)
- *   dash_magang()    — status anak magang hari ini: absen, jurnal, skor KPI absensi bulan berjalan
+ *   dash_magang()    — status anak magang hari ini: absen & jurnal
  * Tanggal "hari ini" = CURRENT_DATE database (Asia/Jakarta).
  */
 declare(strict_types=1);
@@ -53,23 +53,20 @@ const TUGAS_SELECT_DASH = "SELECT g.judul, g.deadline, p.name AS pic_name, t.eve
 function dash_magang(): array
 {
     $today = server_now()['tanggal'];
-    $bulanFrom = substr($today, 0, 7) . '-01';
+
     $out = [];
     foreach (interns_all(true) as $in) {
         if (!in_periode($in, $today)) continue;
-        $rows = absen_rows($in, $bulanFrom, $today, $today);
+        $rows = absen_rows($in, $today, $today, $today);
         $hari = null;
         foreach ($rows as $r) if ($r['tanggal'] === $today) { $hari = $r; break; }
-        $jset = jurnal_dates((int)$in['id'], $bulanFrom, $today);
-        $k = kpi_komponen($rows, $jset, $in['jam_masuk'], (string)($in['dibuat'] ?? ''));
-        $skor = kpi_skor($k);
+        $jset = jurnal_dates((int)$in['id'], $today, $today);
         $out[] = [
             'id' => $in['id'], 'name' => $in['name'], 'divisi' => $in['divisi'], 'jam_kerja' => $in['jam_masuk'],
             // status: belum | hadir | terlambat | izin | sakit | alpa | job ; null = bukan hari kerja & tanpa catatan
             'status' => $hari ? $hari['kategori'] : null,
             'jam_masuk' => $hari['jam_masuk'] ?? null, 'jam_pulang' => $hari['jam_pulang'] ?? null,
             'jurnal' => isset($jset[$today]),
-            'skor' => $skor, 'grade' => kpi_grade($skor),
         ];
     }
     return ['today' => $today, 'workday' => is_workday($today), 'items' => $out];

@@ -76,7 +76,7 @@ $FASE = [
         'node' => [
             ['langkah', 'Pelaksanaan event', 'Crew', ['Jadwal Saya (akun crew)', null], [
                 'Crew datang sesuai jam <b>standby</b> & <b>load-in</b> di SPK, pakai dress code.',
-                'Sampai di venue, crew menekan <b>Check-in</b> di Beranda HP (GPS, jam server). Telat dari jam standby otomatis masuk KPI. Pastikan titik lokasi event (shareloc) diisi di transaksi supaya check-in terverifikasi.',
+                'Sampai di venue, crew menekan <b>Check-in</b> di Beranda HP (GPS, jam server). Telat dari jam standby otomatis tercatat. Pastikan titik lokasi event (shareloc) diisi di transaksi supaya check-in terverifikasi.',
                 'PIC event menandatangani SPK.',
                 'Rekam/foto sesuai catatan teknis.',
             ], 'Event selesai, semua materi terekam.'],

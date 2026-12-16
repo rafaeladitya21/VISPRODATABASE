@@ -36,30 +36,6 @@ check('Sabtu hari kerja', is_workday('2026-11-07'), true);
 check('Rabu bukan hari kerja', is_workday('2026-11-11'), false);
 check('Kamis hari kerja', is_workday('2026-11-05'), true);
 check('Hari kerja 9–15 Nov 2026 (tanpa Rabu)', workdays('2026-11-09', '2026-11-15'), ['2026-11-09', '2026-11-10', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']);
-echo "\nKPI absensi\n";
-$kr = [
-    ['tanggal' => '2026-11-02', 'kategori' => 'hadir', 'jam_masuk' => '07:55', 'status_pulang' => 'sesuai'],
-    ['tanggal' => '2026-11-03', 'kategori' => 'terlambat', 'jam_masuk' => '08:20', 'status_pulang' => 'awal'],
-    ['tanggal' => '2026-11-05', 'kategori' => 'job', 'jam_masuk' => null, 'status_pulang' => null],
-    ['tanggal' => '2026-11-06', 'kategori' => 'izin', 'jam_masuk' => null, 'status_pulang' => null],
-    ['tanggal' => '2026-11-07', 'kategori' => 'alpa', 'jam_masuk' => null, 'status_pulang' => null],
-    ['tanggal' => '2026-11-24', 'kategori' => 'belum', 'jam_masuk' => null, 'status_pulang' => null],
-];
-$kk = kpi_komponen($kr, ['2026-11-02' => true, '2026-11-05' => true, '2026-11-06' => true], '08:00');
-check('KPI kehadiran: 3 hadir / (3 + 1 alpa), izin tidak dihitung', $kk['kehadiran'], 75.0);
-check('KPI tepat waktu 1/2', $kk['tepat'], 50.0);
-check('KPI pulang sesuai 1/2', $kk['pulang'], 50.0);
-check('KPI jurnal: 2 dari 3 hari hadir (jurnal hari izin tidak dihitung)', [$kk['jurnal_hari'], $kk['jurnal']], [2, 66.7]);
-check('KPI rata-rata telat 20 menit', $kk['rata_telat'], 20);
-check('KPI jurnal: hari sebelum akun dibuat tidak dihitung', kpi_komponen($kr, ['2026-11-05' => true], '08:00', '2026-11-04')['jurnal'], 100.0);
-// (75×40 + 50×30 + 50×10 + 66.7×20) / 100 = 63.34 − 5 = 58.3
-check('KPI skor berbobot − 5 per alpa', kpi_skor($kk), 58.3);
-check('KPI grade D', kpi_grade(kpi_skor($kk)), 'D');
-check('KPI sempurna = 100 / A', [kpi_skor(['kehadiran' => 100.0, 'tepat' => 100.0, 'pulang' => 100.0, 'jurnal' => 100.0, 'alpa' => 0]), kpi_grade(100.0)], [100.0, 'A']);
-check('KPI hanya izin → tanpa skor', kpi_skor(kpi_komponen([['tanggal' => '2026-11-06', 'kategori' => 'sakit']], [])), null);
-check('KPI tidak di bawah 0', kpi_skor(['kehadiran' => 10.0, 'tepat' => null, 'pulang' => null, 'jurnal' => null, 'alpa' => 9]), 0.0);
-check('Grade batas 89,9 → B; 70 → C', [kpi_grade(89.9), kpi_grade(70.0)], ['B', 'C']);
-
 $sal = ['id' => 0, 'mulai' => '2026-07-01', 'selesai' => '2026-12-31', 'jam_masuk' => '08:00', 'jam_pulang' => '16:00'];
 check('Di luar periode → absen ditolak', absen_blocked($sal, '2027-01-04'), 'Periode magang sudah berakhir.');
 check('Rabu → absen ditolak', absen_blocked($sal, '2026-11-11'), 'Hari ini bukan hari kerja.');

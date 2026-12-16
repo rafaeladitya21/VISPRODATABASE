@@ -76,7 +76,7 @@
       : guru ? (k.sekolah || 'Guru pendamping') : peranKerja(k);
     var facts = [], meta = [];
     if (k.tipe === 'inhouse') { facts.push(fakta('Gaji pokok', '<span class="num">' + MH.rupiah(k.gaji_pokok) + '</span>')); facts.push(fakta('Job', '<span class="num">' + k.jobs + '</span>')); }
-    if (k.tipe === 'freelance') { facts.push(fakta('Job tercatat', '<span class="num">' + k.jobs + '</span>')); if (!k.pendaftar) facts.push(fakta('KPI', '<span class="ak-kpi" data-kpi-slot="' + k.id + '">…</span>')); }
+    if (k.tipe === 'freelance') { facts.push(fakta('Job tercatat', '<span class="num">' + k.jobs + '</span>')); }
     if ((k.tipe === 'freelance' || guru) && !k.whatsapp && !k.pendaftar) meta.push('<span class="ak-warn">WhatsApp belum diisi</span>');
     if (k.pendaftar && intern) facts = [fakta('Sekolah', k.sekolah ? esc(k.sekolah) : '<span class="ak-warn">Belum diisi</span>'), fakta('Guru', k.guru ? esc(guruNama(k)) : '<span class="ak-warn">Pilih saat aktivasi</span>')];
     else if (k.pendaftar) facts = [fakta('Rekening', k.no_rekening ? bankHtml(k.bank) + ' <span class="num">' + esc(k.no_rekening) + '</span>' : '<span class="ak-warn">Belum diisi</span>'), fakta('Daftar', '<span class="num">' + esc(tglPendek(k.daftar_at)) + '</span>')];
@@ -88,7 +88,6 @@
     // Aksi: satu baris tombol setinggi sama — utama (teks) + ikon WA / logo bank
     var chips = [];
     if (k.pendaftar) chips.push('<span class="ak-chip is-solid">Periksa &amp; aktifkan</span>');
-    else if (k.tipe === 'freelance') chips.push('<button type="button" class="ak-chip is-solid" data-kpi="' + k.id + '">Nilai KPI</button>');
     if (k.pending) chips.push('<a class="ak-chip is-solid" href="slip-gaji.php">' + k.pending + ' slip diajukan</a>');
     if (intern && k.guru_wa_url) chips.push('<a class="ak-chip" href="' + esc(k.guru_wa_url) + '" target="_blank" rel="noopener">' + I_WA + 'Guru</a>');
     if (k.wa_url) chips.push('<a class="ak-chip ak-chip--ico" href="' + esc(k.wa_url) + '" target="_blank" rel="noopener" title="Chat WhatsApp" aria-label="Chat WhatsApp ' + esc(k.name) + '">' + I_WA + 'WA</a>');
@@ -134,7 +133,6 @@
       return;
     }
     body.innerHTML = list.map(card).join('');
-    document.dispatchEvent(new CustomEvent('ak:render'));   // KPI freelance (kpi-freelance.js) mengisi slot di kartu
   }
   $('#st-q').addEventListener('input', function (e) { q = e.target.value; render(); });
 
@@ -448,7 +446,7 @@
 
   $('#st-add').addEventListener('click', function () { open(null); });
   body.addEventListener('click', function (e) {
-    if (e.target.closest('a, [data-kpi]')) return;   // chip slip / WhatsApp / KPI → bukan buka form ubah
+    if (e.target.closest('a')) return;   // chip slip / WhatsApp → bukan buka form ubah
     var b = e.target.closest('[data-edit]');
     if (b) open(items.find(function (k) { return k.id === Number(b.dataset.edit); }));
   });

@@ -22,7 +22,7 @@
     box.hidden = !items.length;
     if (!items.length) return;
     box.innerHTML = '<div class="kc__head"><p class="kc__label" id="kc-title">Job hari ini · check-in di lokasi</p>' +
-      '<p class="kc__sub">Tekan <b>Check-in</b> begitu sampai di venue. Jam diambil dari server &amp; dibandingkan dengan jam standby — dipakai untuk KPI ketepatan datang.</p></div>' +
+      '<p class="kc__sub">Tekan <b>Check-in</b> begitu sampai di venue. Jam diambil dari server &amp; dibandingkan dengan jam standby — untuk mencatat ketepatan datang.</p></div>' +
       items.map(function (j) {
         var m = msg[j.transaction_id];
         return '<article class="kc-job" data-tx="' + j.transaction_id + '">' +

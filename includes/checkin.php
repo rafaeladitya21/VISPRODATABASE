@@ -1,6 +1,6 @@
 <?php
 /**
- * Check-in crew di lokasi event (tabel crew_checkin, migrasi 31) — dasar KPI "Datang tepat waktu".
+ * Check-in crew di lokasi event (tabel crew_checkin, migrasi 31) — mencatat jam datang crew dibanding jam standby.
  *
  *   - Hanya di HARI event, untuk job yang mencantumkan akun ini sebagai crew (transaction_crew.user_id).
  *   - Jam = jam SERVER. Browser hanya mengirim lat, lng, akurasi GPS.
@@ -21,12 +21,6 @@ function checkin_telat(string $jam, string $acuan): int
 {
     $m = fn(string $t) => (int)substr($t, 0, 2) * 60 + (int)substr($t, 3, 2);
     return max(0, $m($jam) - $m($acuan));
-}
-
-/** Nilai KPI (0–100) dari menit telat: ≤0 → 100 · ≤15 → 80 · ≤30 → 60 · ≤60 → 30 · >60 → 0 */
-function checkin_skor(int $telat): int
-{
-    return $telat <= 0 ? 100 : ($telat <= 15 ? 80 : ($telat <= 30 ? 60 : ($telat <= 60 ? 30 : 0)));
 }
 
 /** Acuan jam datang dari job: standby, kalau kosong load-in → ['standby'|'load_in', 'HH:MM:SS'] atau [null, null] */

@@ -39,10 +39,6 @@ layout_start('Akun Karyawan', 'akun-karyawan');
   <span class="sr-only">Cari nama atau email</span>
   <input class="input" type="search" id="st-q" placeholder="Cari nama, email…" autocomplete="off">
 </label>
-<button class="btn btn--secondary ak-kpi-btn" type="button" id="kf-rank-open">
-  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-  KPI Freelance
-</button>
 </div>
 </div>
 
@@ -341,45 +337,4 @@ layout_start('Akun Karyawan', 'akun-karyawan');
     </div>
   </div>
 </dialog>
-<!-- KPI crew freelance (assets/js/kpi-freelance.js · api/kpifreelance.php) -->
-<dialog class="modal mform kf-modal" id="kf-rank" aria-labelledby="kf-rank-title">
-  <div class="mform__form">
-    <header class="mform__head">
-      <div class="mform__heading">
-        <h2 class="mform__title" id="kf-rank-title">KPI Freelance</h2>
-        <p class="mform__sub">Peringkat semua crew freelance. Klik nama untuk melihat rincian &amp; memberi nilai per job.</p>
-      </div>
-      <button class="mform__close" type="button" data-close aria-label="Tutup">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </header>
-    <div class="mform__body">
-      <div class="seg kf-hari" role="group" aria-label="Periode" id="kf-rank-hari"></div>
-      <div id="kf-rank-body" aria-live="polite"><p class="field__hint">Memuat…</p></div>
-    </div>
-    <footer class="mform__foot">
-      <button class="btn btn--secondary" type="button" data-close>Tutup</button>
-    </footer>
-  </div>
-</dialog>
-<dialog class="modal mform kf-modal" id="kf-modal" aria-labelledby="kf-title">
-  <div class="mform__form">
-    <header class="mform__head">
-      <div class="mform__heading">
-        <h2 class="mform__title" id="kf-title">KPI</h2>
-        <p class="mform__sub">Dinilai otomatis oleh sistem: check-in di venue, ketepatan deadline &amp; revisi tugas. Bintang Admin opsional sebagai pelengkap.</p>
-      </div>
-      <button class="mform__close" type="button" data-close aria-label="Tutup">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </header>
-    <div class="mform__body">
-      <div class="seg kf-hari" role="group" aria-label="Periode" id="kf-hari"></div>
-      <div id="kf-body" aria-live="polite"><p class="field__hint">Memuat…</p></div>
-    </div>
-    <footer class="mform__foot">
-      <button class="btn btn--secondary" type="button" data-close>Tutup</button>
-    </footer>
-  </div>
-</dialog>
-<?php layout_end(['akun-karyawan.js', 'kpi-freelance.js']); ?>
+<?php layout_end(['akun-karyawan.js']); ?>

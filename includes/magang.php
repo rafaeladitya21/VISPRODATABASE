@@ -70,78 +70,6 @@ function workdays(string $from, string $to): array
     return $out;
 }
 
-/* ---------- KPI absensi anak magang (murni — diuji tools/test-magang.php) ----------
- * Komponen (% per bulan):
- *   kehadiran = (hadir + terlambat + ngejob) / (itu + alpa)   — izin & sakit TIDAK menurunkan skor
- *   tepat     = hadir / (hadir + terlambat)                   — hari ngejob tidak dihitung (tidak absen kantor)
- *   pulang    = pulang sesuai jam / hari yang ada absen pulang
- *   jurnal    = hari hadir yang ada jurnalnya / hari hadir
- * Skor = rata-rata berbobot komponen yang ada datanya − 5 per alpa, dibatasi 0–100.
- */
-const KPI_BOBOT = ['kehadiran' => 40, 'tepat' => 30, 'pulang' => 10, 'jurnal' => 20];
-const KPI_PENALTI_ALPA = 5;
-const KPI_TARGET = ['kehadiran' => 95, 'tepat' => 90, 'pulang' => 90, 'jurnal' => 90];
-
-function kpi_pct(int $a, int $b): ?float
-{
-    return $b > 0 ? round($a * 100 / $b, 1) : null;
-}
-
-/** Komponen KPI dari baris absen_rows() + [tanggal => true] jurnal; $jamMasuk = jam masuk intern ("08:00");
- *  $jurnalSejak = tanggal akun dibuat — hari sebelumnya (data impor) tidak dihitung untuk komponen jurnal */
-function kpi_komponen(array $rows, array $jurnalSet, ?string $jamMasuk = null, string $jurnalSejak = ""): array
-{
-    $c = ['hadir' => 0, 'job' => 0, 'terlambat' => 0, 'izin' => 0, 'sakit' => 0, 'alpa' => 0];
-    $pulangAda = $pulangSesuai = $jurnal = $jurnalBasis = 0;
-    $telat = [];
-    $menit = fn(?string $hm) => $hm && preg_match('/^(\d{2}):(\d{2})/', $hm, $m) ? (int)$m[1] * 60 + (int)$m[2] : null;
-    $batas = $menit($jamMasuk) ?? $menit(INTERN_JAM_MASUK);
-    foreach ($rows as $r) {
-        $k = $r['kategori'] ?? $r['status_hari'];
-        if (!isset($c[$k])) continue;   // 'belum' (hari ini) tidak dihitung
-        $c[$k]++;
-        if (in_array($k, ['hadir', 'terlambat', 'job'], true) && $r['tanggal'] >= $jurnalSejak) {
-            $jurnalBasis++;
-            if (isset($jurnalSet[$r['tanggal']])) $jurnal++;
-        }
-        if (($r['status_pulang'] ?? null) !== null) {
-            $pulangAda++;
-            if ($r['status_pulang'] === 'sesuai') $pulangSesuai++;
-        }
-        $mm = $menit($r['jam_masuk'] ?? null);
-        if ($k === 'terlambat' && $mm !== null && $mm > $batas) $telat[] = $mm - $batas;
-    }
-    $hadir = $c['hadir'] + $c['terlambat'] + $c['job'];
-    return $c + [
-        'hari_hadir' => $hadir, 'jurnal_hari' => $jurnal, 'jurnal_basis' => $jurnalBasis,
-        'kehadiran' => kpi_pct($hadir, $hadir + $c['alpa']),
-        'tepat' => kpi_pct($c['hadir'], $c['hadir'] + $c['terlambat']),
-        'pulang' => kpi_pct($pulangSesuai, $pulangAda),
-        'jurnal' => kpi_pct($jurnal, $jurnalBasis),
-        'rata_telat' => $telat ? (int)round(array_sum($telat) / count($telat)) : null,
-    ];
-}
-
-/** Skor 0–100 dari kpi_komponen(); null bila belum ada data (bobot komponen kosong dibagi ulang) */
-function kpi_skor(array $k): ?float
-{
-    $sum = $w = 0;
-    foreach (KPI_BOBOT as $key => $b) {
-        if (($k[$key] ?? null) === null) continue;
-        $sum += $k[$key] * $b;
-        $w += $b;
-    }
-    if (!$w || ($k['kehadiran'] ?? null) === null) return null;
-    return round(max(0, min(100, $sum / $w - KPI_PENALTI_ALPA * (int)($k['alpa'] ?? 0))), 1);
-}
-
-/** A ≥ 90 · B 80–89 · C 70–79 · D < 70 */
-function kpi_grade(?float $skor): ?string
-{
-    if ($skor === null) return null;
-    return $skor >= 90 ? 'A' : ($skor >= 80 ? 'B' : ($skor >= 70 ? 'C' : 'D'));
-}
-
 /** Nama chip link hasil kerja */
 function link_label(string $url): string
 {
@@ -775,7 +703,7 @@ function absensi_statistik(string $bulan, int $uid = 0): array
     $perIntern = [];
     $jam = [];        // menit jam masuk (semua catatan masuk bulan ini)
     $lambatMenit = [];
-    // 6 bulan s.d. bulan terpilih: baris absen diambil sekali per intern (tren + bulan terpilih + KPI)
+    // 6 bulan s.d. bulan terpilih: baris absen diambil sekali per intern (tren + bulan terpilih)
     $bulan6 = [];
     for ($i = 5; $i >= 0; $i--) $bulan6[] = date('Y-m', strtotime($from . " -$i month"));
     $trenFrom = $bulan6[0] . '-01';
@@ -787,7 +715,6 @@ function absensi_statistik(string $bulan, int $uid = 0): array
             $perBulan[$b][] = $r;
             if (isset($nol[$r['kategori']], $trenC[$b])) $trenC[$b][$r['kategori']]++;
         }
-        $jset = jurnal_dates((int)$in['id'], $trenFrom, $to);
         $c = $nol;
         $jm = [];
         $batas = $menit($in['jam_masuk']) ?? 480;
@@ -805,25 +732,9 @@ function absensi_statistik(string $bulan, int $uid = 0): array
             }
         }
         if (!$basisOf($c) && !$in['aktif']) continue;
-        $kk = kpi_komponen($perBulan[$bulan] ?? [], $jset, $in['jam_masuk'], (string)($in['dibuat'] ?? ''));
-        $kk['skor'] = kpi_skor($kk);
-        $kk['grade'] = kpi_grade($kk['skor']);
-        // KPI kumulatif sejak awal magang s.d. hari ini (pilihan "Sejak awal masuk" di tabel KPI)
-        $awalTo = min($today, (string)$in['selesai']);
-        $ka = null;
-        if ($in['mulai'] && $in['mulai'] <= $awalTo) {
-            $ka = kpi_komponen(absen_rows($in, (string)$in['mulai'], $awalTo, $today), jurnal_dates((int)$in['id'], (string)$in['mulai'], $awalTo),
-                               $in['jam_masuk'], (string)($in['dibuat'] ?? ''));
-            $ka['skor'] = kpi_skor($ka);
-            $ka['grade'] = kpi_grade($ka['skor']);
-            $ka['dari'] = $in['mulai'];
-            $ka['sampai'] = $awalTo;
-        }
         $perIntern[] = ['user_id' => $in['id'], 'name' => $in['name'], 'divisi' => $in['divisi'], 'jam_kerja' => $in['jam_masuk'],
                         'kehadiran' => $pct($hadirOf($c), $basisOf($c)), 'tepat' => $pct($c['hadir'], $c['hadir'] + $c['terlambat']),
                         'rata_masuk' => $jm ? (int)round(array_sum($jm) / count($jm)) : null, 'hari' => $basisOf($c),
-                        'kpi' => $kk, 'kpi_awal' => $ka,
-                        'kpi_tren' => array_map(fn($b) => ['bulan' => $b, 'skor' => kpi_skor(kpi_komponen($perBulan[$b] ?? [], $jset, $in['jam_masuk'], (string)($in['dibuat'] ?? '')))], $bulan6),
                        ] + $c;
     }
     usort($perIntern, fn($a, $b) => ($b['kehadiran'] ?? -1) <=> ($a['kehadiran'] ?? -1) ?: strcmp($a['name'], $b['name']));
@@ -858,7 +769,6 @@ function absensi_statistik(string $bulan, int $uid = 0): array
             'hari' => $basisOf($total), 'intern' => count($perIntern),
         ] + $total,
         'harian' => $harian, 'tren' => $tren, 'per_intern' => $perIntern,
-        'kpi_aturan' => ['bobot' => KPI_BOBOT, 'target' => KPI_TARGET, 'penalti_alpa' => KPI_PENALTI_ALPA],
         'jam_masuk' => array_map(fn($m, $n) => ['menit' => $m, 'n' => $n], array_keys($bins), $bins),
         'interns' => array_map(fn($i) => ['id' => $i['id'], 'name' => $i['name'], 'aktif' => $i['aktif']], $semua),
     ];

@@ -98,7 +98,6 @@
     if (M) $('#pf-date').textContent = tglPendek(M.today) + ' ' + M.today.slice(0, 4);
     var ST = { belum: ['Belum absen', 'is-warn'], hadir: ['Hadir', ''], terlambat: ['Terlambat', 'is-danger'], izin: ['Izin', 'is-muted'],
                sakit: ['Sakit', 'is-muted'], alpa: ['Alpa', 'is-danger'], job: ['Ngejob', ''] };
-    var GR = { A: 'badge--solid', B: 'badge--outline', C: '', D: 'badge--danger' };
     $('#mh-list').innerHTML = !M ? '<li class="upc__empty">Gagal memuat.</li>' : !M.items.length ? '<li class="upc__empty">Tidak ada anak magang aktif.</li>' :
       (M.workday ? '' : '<li class="mh-off">Hari ini bukan hari kerja magang.</li>') + M.items.map(function (i) {
         var s = i.status ? ST[i.status] || [i.status, ''] : ['Libur', 'is-muted'];
@@ -106,7 +105,6 @@
         return '<li class="mh-item"><div class="mh-item__main"><strong>' + esc(i.name) + '</strong>' +
           '<small><span class="mh-st ' + s[1] + '">' + esc(s[0]) + jam + '</span> · ' +
           (i.jurnal ? 'jurnal terisi' : (i.status === 'belum' || i.status === 'hadir' || i.status === 'terlambat' ? '<span class="mh-st is-warn">belum isi jurnal</span>' : 'tanpa jurnal')) + '</small></div>' +
-          (i.grade ? '<span class="mh-kpi" title="Skor KPI absensi bulan ini"><span class="num">' + String(i.skor).replace('.', ',') + '</span><span class="badge ' + GR[i.grade] + '">' + i.grade + '</span></span>' : '') +
           '</li>';
       }).join('');
   }

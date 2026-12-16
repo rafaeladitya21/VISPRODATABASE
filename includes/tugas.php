@@ -15,7 +15,7 @@ const TUGAS_STATUS = ['belum' => 'Belum mulai', 'proses' => 'Dikerjakan', 'revie
 
 /**
  * Potongan SET untuk UPDATE status: revisi +1 bila tugas yang sedang "review" dikembalikan ke "proses" / "belum"
- * (di UPDATE, kolom status di sisi kanan masih nilai lama). Satu parameter: status baru. Dipakai KPI freelance.
+ * (di UPDATE, kolom status di sisi kanan masih nilai lama). Satu parameter: status baru.
  */
 const TUGAS_REVISI_SQL = "revisi = revisi + CASE WHEN status = 'review' AND ? IN ('proses', 'belum') THEN 1 ELSE 0 END";
 

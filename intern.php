@@ -1,7 +1,7 @@
 <?php
 /**
  * Intern — admin: satu halaman untuk Absensi & Jurnal anak magang, pindah lewat tab geser (#absensi / #jurnal).
- *   Absensi: rekap, statistik & KPI, catatan harian + koreksi (assets/js/absensi.js, absensi-stat.js)
+ *   Absensi: rekap, statistik, catatan harian + koreksi (assets/js/absensi.js, absensi-stat.js)
  *   Jurnal : linimasa jurnal + komentar (assets/js/jurnal-magang.js)
  * absensi.php & jurnal-magang.php dialihkan ke sini.
  */
@@ -79,19 +79,6 @@ layout_start('Intern', 'intern');
       <div class="chart as-chart" id="as-jam"></div>
     </article>
   </div>
-
-  <article class="card as-card as-kpi-card">
-    <div class="card__head"><div><h3 class="card__title">KPI absensi per anak magang</h3><p class="card__sub" id="as-kpi-sub">Skor 0–100 bulan terpilih</p></div>
-      <div class="seg" role="group" aria-label="Periode KPI" id="as-kpi-mode">
-        <button type="button" class="seg__btn is-active" data-kpi-mode="bulan" aria-pressed="true">Per bulan</button>
-        <button type="button" class="seg__btn" data-kpi-mode="awal" aria-pressed="false">Sejak awal masuk</button>
-      </div></div>
-    <div class="table-wrap"><table class="table as-kpi-table">
-      <thead><tr><th>Anak magang</th><th class="r">Skor</th><th class="c">Grade</th><th class="r">Kehadiran</th><th class="r">Tepat waktu</th><th class="r">Pulang sesuai</th><th class="r">Jurnal</th><th class="r">Alpa</th><th class="r">Rata-rata telat</th><th>Tren 6 bulan</th></tr></thead>
-      <tbody id="as-kpi-body"></tbody>
-    </table></div>
-    <p class="as-kpi-note" id="as-kpi-note"></p>
-  </article>
 
   <details class="as-table">
     <summary>Lihat tabel data harian</summary>

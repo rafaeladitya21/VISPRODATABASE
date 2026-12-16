@@ -39,7 +39,7 @@
     };
   }
 
-  /* ---------- KPI ---------- */
+  /* ---------- Ringkasan angka ---------- */
   function renderKpi(k) {
     var tiles = [
       ['Kehadiran', pct(k.kehadiran), k.hari ? (k.hadir + k.terlambat + k.job) + ' dari ' + k.hari + ' hari kerja' : 'Belum ada data', true],
@@ -191,54 +191,6 @@
     });
   }
 
-  /* ---------- KPI per anak magang (tabel skor + grade + tren 6 bulan) ---------- */
-  var GRADE = { A: 'badge--solid', B: 'badge--outline', C: '', D: 'badge--danger' };
-  function spark(tren) {
-    var W = 84, H = 24, n = tren.length, x = function (i) { return 3 + i * (W - 6) / (n - 1); }, y = function (v) { return H - 3 - v / 100 * (H - 6); };
-    var d = '', pen = false, last = null;
-    tren.forEach(function (t, i) {
-      if (t.skor === null) { pen = false; return; }
-      d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(t.skor).toFixed(1); pen = true; last = i;
-    });
-    if (last === null) return '<span class="muted">—</span>';
-    var label = tren.map(function (t) { return MH.BULAN_PENDEK[Number(t.bulan.slice(5)) - 1] + ' ' + (t.skor === null ? '—' : String(t.skor).replace('.', ',')); }).join(' · ');
-    return '<svg class="as-spark" width="' + W + '" height="' + H + '" role="img" aria-label="Skor ' + esc(label) + '"><title>' + esc(label) + '</title>' +
-      '<line class="chart__grid" x1="0" x2="' + W + '" y1="' + y(90) + '" y2="' + y(90) + '"/>' +
-      '<path class="as-line" d="' + d + '"/><circle class="as-dot" cx="' + x(last) + '" cy="' + y(tren[last].skor) + '" r="2.5"/></svg>';
-  }
-  function cell(v, target) {
-    var bawah = v !== null && v !== undefined && target && v < target;
-    return '<td class="r num' + (bawah ? ' as-kpi-low' : '') + '"' + (bawah ? ' title="Di bawah target ' + target + '%"' : '') + '>' + pct(v) + '</td>';
-  }
-  var kpiMode = 'bulan';   // 'bulan' = bulan terpilih · 'awal' = sejak awal magang s.d. hari ini
-  function tglPanjang(s) { var d = new Date(s + 'T00:00:00'); return d.getDate() + ' ' + MH.BULAN_PENDEK[d.getMonth()] + ' ' + d.getFullYear(); }
-  function renderKpiTabel() {
-    var at = data.kpi_aturan || { bobot: {}, target: {}, penalti_alpa: 5 }, tg = at.target, awal = kpiMode === 'awal';
-    var kOf = function (p) { return awal ? p.kpi_awal : p.kpi; };
-    var rows = data.per_intern.filter(kOf).sort(function (a, b) {
-      var sa = kOf(a).skor === null ? -1 : kOf(a).skor, sb = kOf(b).skor === null ? -1 : kOf(b).skor;
-      return sb - sa || a.name.localeCompare(b.name);
-    });
-    $('#as-kpi-sub').textContent = 'Skor 0–100 · ' + (awal ? 'sejak awal masuk magang s.d. hari ini' : data.bulan_label) + ' · urut dari skor tertinggi';
-    $('#as-kpi-body').innerHTML = rows.length ? rows.map(function (p) {
-      var k = kOf(p), g = k.grade;
-      return '<tr><td><strong>' + esc(p.name) + '</strong>' + (p.divisi ? '<br><small class="muted">' + esc(p.divisi) + '</small>' : '') +
-        (awal ? '<br><small class="muted">Sejak ' + esc(tglPanjang(k.dari)) + ' · ' + k.hari_hadir + ' hari masuk</small>' : '') + '</td>' +
-        '<td class="r num"><strong>' + (k.skor === null ? '—' : String(k.skor).replace('.', ',')) + '</strong></td>' +
-        '<td class="c">' + (g ? '<span class="badge ' + GRADE[g] + '">' + g + '</span>' : '<span class="muted">—</span>') + '</td>' +
-        cell(k.kehadiran, tg.kehadiran) + cell(k.tepat, tg.tepat) + cell(k.pulang, tg.pulang) +
-        '<td class="r num" title="' + k.jurnal_hari + ' dari ' + k.hari_hadir + ' hari hadir">' + (k.jurnal === null ? '—' : pct(k.jurnal)) + '</td>' +
-        '<td class="r num' + (k.alpa ? ' as-kpi-low' : '') + '">' + k.alpa + '</td>' +
-        '<td class="r num">' + (k.rata_telat === null ? '—' : k.rata_telat + ' mnt') + '</td>' +
-        '<td>' + spark(p.kpi_tren) + '</td></tr>';
-    }).join('') : '<tr><td colspan="10" class="empty">' + (awal ? 'Belum ada data anak magang.' : 'Tidak ada anak magang di bulan ini.') + '</td></tr>';
-    var b = at.bobot;
-    $('#as-kpi-note').textContent = 'Skor = kehadiran ' + b.kehadiran + '% + tepat waktu ' + b.tepat + '% + pulang sesuai ' + b.pulang + '% + jurnal ' + b.jurnal +
-      '% − ' + at.penalti_alpa + ' poin per alpa. Kehadiran = (hadir + terlambat + ngejob) ÷ (itu + alpa); izin & sakit tidak mengurangi skor. ' +
-      'Target: kehadiran ≥ ' + tg.kehadiran + '%, tepat waktu ≥ ' + tg.tepat + '%, pulang ≥ ' + tg.pulang + '%, jurnal ≥ ' + tg.jurnal + '% (angka di bawah target ditandai). ' +
-      'Grade A ≥ 90 · B 80–89 · C 70–79 · D < 70.';
-  }
-
   function renderTable() {
     $('#as-tbody').innerHTML = data.harian.filter(function (r) { return r.basis; }).map(function (r) {
       return '<tr><td>' + esc(tgl(r.tanggal)) + '</td><td class="r num">' + pct(r.kehadiran) + '</td><td class="r num">' + r.hadir + '</td><td class="r num">' + r.terlambat +
@@ -246,20 +198,9 @@
     }).join('') || '<tr><td colspan="8" class="empty">Belum ada data.</td></tr>';
   }
 
-  var modeBox = $('#as-kpi-mode');
-  if (modeBox) modeBox.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-kpi-mode]');
-    if (!b || b.dataset.kpiMode === kpiMode) return;
-    kpiMode = b.dataset.kpiMode;
-    modeBox.querySelectorAll('[data-kpi-mode]').forEach(function (x) {
-      var on = x === b; x.classList.toggle('is-active', on); x.setAttribute('aria-pressed', String(on));
-    });
-    if (data) renderKpiTabel();
-  });
-
   function renderAll() {
     if (!data) return;
-    renderKpi(data.kpi); renderHarian(); renderTren(); renderOrang(); renderJam(); renderKpiTabel(); renderTable();
+    renderKpi(data.kpi); renderHarian(); renderTren(); renderOrang(); renderJam(); renderTable();
   }
   function load() {
     var s = ++seq;
