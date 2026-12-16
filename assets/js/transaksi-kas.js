@@ -81,6 +81,21 @@
       (merah < 100 ? '<i class="is-in" style="width:' + (100 - merah).toFixed(2) + '%"></i>' : '') + '</div>';
   }
 
+  /* Urutan tabel isi folder: baru · lama · keluar (pengeluaran terbesar dulu, pemasukan di bawah) · masuk (kebalikannya) */
+  var urutSel = document.getElementById('tk-urut'), URUT = { baru: 1, lama: 1, keluar: 1, masuk: 1 }, urut = 'baru';
+  try { var u0 = localStorage.getItem('mh-tk-urut'); if (URUT[u0]) urut = u0; } catch (er) {}
+  function urutkan(list) {
+    var a = list.slice();   // f.rows sudah terbaru dulu
+    if (urut === 'lama') return a.reverse();
+    if (urut === 'keluar' || urut === 'masuk') {
+      a.sort(function (x, y) {
+        var dx = x.jenis === urut ? 0 : 1, dy = y.jenis === urut ? 0 : 1;
+        return dx - dy || y.nominal - x.nominal || (y.tanggal > x.tanggal ? 1 : y.tanggal < x.tanggal ? -1 : 0);
+      });
+    }
+    return a;
+  }
+
   /** Pengeluaran per kategori, terbesar dulu: [{nama, total, n}] */
   function perKategori(list) {
     var g = {};
@@ -192,7 +207,7 @@
     var kat = document.getElementById('tk-kat'), katIsi = katHtml(f);
     kat.innerHTML = katIsi;
     kat.hidden = !katIsi;
-    var list = q ? f.rows.filter(function (r) { return cocok(r, q); }) : f.rows;
+    var list = urutkan(q ? f.rows.filter(function (r) { return cocok(r, q); }) : f.rows);
     body.innerHTML = list.length ? list.map(barisHtml).join('') :
       '<tr><td colspan="6" class="tk-empty">' + (q ? 'Tidak ada transaksi yang cocok.' :
         tanpa ? 'Semua transaksi sudah masuk folder project.' : 'Folder ini masih kosong. Klik Transaksi Baru, atau pindahkan transaksi dari "' + TANPA + '".') + '</td></tr>';
@@ -251,6 +266,14 @@
   }
 
   if (search) search.addEventListener('input', MH.debounce(render, 150));
+  if (urutSel) {
+    urutSel.value = urut;
+    urutSel.addEventListener('change', function () {
+      urut = urutSel.value;
+      try { localStorage.setItem('mh-tk-urut', urut); } catch (er) {}
+      renderIsi();
+    });
+  }
   foldersBox.addEventListener('click', function (e) {
     var b = e.target.closest('[data-open]');
     if (b) bukaFolder(b.getAttribute('data-open'));

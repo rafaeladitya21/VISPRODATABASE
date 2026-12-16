@@ -69,6 +69,16 @@ declare(strict_types=1);
       <button type="button" class="btn btn--secondary" id="tk-bulk-batal">Batal</button>
     </div>
 
+    <!-- Urutan tabel isi folder (disimpan di browser) — transaksi-kas.js → urutkan() -->
+    <div class="tk-sort">
+      <label class="tk-sort__lbl" for="tk-urut">Urutkan</label>
+      <select class="input" id="tk-urut" autocomplete="off" data-lpignore="true">
+        <option value="baru">Terbaru</option>
+        <option value="keluar">Pengeluaran terbesar</option>
+        <option value="masuk">Pemasukan terbesar</option>
+        <option value="lama">Terlama</option>
+      </select>
+    </div>
     <div class="table-wrap">
       <table class="table tk-table">
         <thead>
