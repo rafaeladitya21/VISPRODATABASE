@@ -6059,3 +6059,69 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .tk-bulk__to { flex: 1; }
   .tk-bulk__to .input { min-width: 0; flex: 1; }
 }
+
+/* ===== Laporan versi HP (≤ 640px): ringkas, kotak-kotak, tidak banyak gulir =====
+   Runway · Saldo Kas · Uang Masuk · Uang Keluar = kotak 2×2; grafik lebih pendek; folder project 2 kolom. */
+@media (max-width: 640px) {
+  .main:has(#lk-content) .lk-period { margin-bottom: 12px; }
+  /* Grafik Transaksi */
+  .lk-tx { margin-bottom: 12px; padding: 14px; }
+  .lk-tx__head { gap: 6px 12px; }
+  .lk-tx__legend { font-size: 12px; }
+  .lk-tx__chart { height: 150px; margin-top: 10px; }
+
+  /* 4 kotak 2×2 */
+  .lk-top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .lk-top > .lk-rw, .lk-top > #lk-kpis > .kpi { min-width: 0; padding: 12px 14px; border-radius: 14px; }
+  .lk-top .kpi { gap: 4px; }
+  .lk-top .kpi__label { font-size: 12px; font-weight: 500; }
+  .lk-top .kpi__value { font-size: 17px; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .lk-top .kpi__delta { padding-top: 6px; font-size: 12px; }
+  .lk-top .kpi__delta > i { font-size: 14px; }
+  .lk-top .kpi__delta > span { display: none; }          /* "vs minggu lalu" → cukup persentasenya */
+  /* Runway ringkas: judul + status, angka, garis tanpa angka 1–12 */
+  .lk-top .lk-rw__head { flex-wrap: wrap; gap: 4px 6px; }
+  .lk-top .lk-rw .card__title { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .lk-top .lk-rw__badge { padding: 1px 8px; font-size: 11px; }
+  .lk-top .lk-rw__big { margin-top: 4px; font-size: 24px; }
+  .lk-top .lk-rw__big small { font-size: 12px; margin-left: 4px; }
+  .lk-top .lk-rw__row { margin-top: 2px; }
+  .lk-top .lk-rw__row .lk-rw__right { margin-top: 8px; }
+  .lk-top .lk-rw__ticks { display: none; }
+  .lk-top .lk-rw__empty { margin-top: 6px; font-size: 12px; }
+
+  /* Keluar Masuk per Project */
+  .tk-box { margin-top: 12px; }
+  .tk-box__head { padding: 14px; gap: 10px; }
+  .tk-box__sub { display: none; }
+  .tk-box__head .lk-tbl-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tk-box__head .tk-search { grid-column: 1 / -1; }
+  .tk-box__head .lk-tbl-tools .btn, .main:has(#tk-modal) .tk-box__head #tx-new { width: 100%; height: 40px; padding: 0 10px; justify-content: center; font-size: 13px; }
+  .tk-folders { padding: 0 14px 14px; }
+  .tk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tk-fold { gap: 8px; padding: 12px; border-radius: 14px; }
+  .tk-fold__top { flex-wrap: wrap; gap: 4px 8px; }
+  .tk-fold__top i { font-size: 22px; }
+  .tk-fold__name { flex-basis: calc(100% - 30px); font-size: 14px; }
+  .tk-fold__n { padding: 1px 7px; font-size: 11px; }
+  .tk-fold__note { display: none; }
+  .tk-fold__rows { grid-template-columns: minmax(0, 1fr); gap: 0; font-size: 12px; }
+  .tk-fold__rows span { font-size: 11px; }
+  .tk-fold__rows b { justify-self: start; margin-bottom: 4px; }
+  .tk-fold__sisa { flex-direction: column; align-items: flex-start; gap: 0; font-size: 11px; }
+  .tk-fold__sisa b { margin-left: 0; font-size: 15px; }
+  .tk-fold__sisa small { font-size: 11px; }
+  /* Isi folder: 3 angka jadi 2 kolom (Sisa melebar) */
+  .tk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tk-stat { padding: 10px 12px; }
+  .tk-stat strong { font-size: 17px; }
+  .tk-stat small { font-size: 11px; }
+  .tk-stat--sisa { grid-column: 1 / -1; }
+  /* Tabel isi folder muat di HP 360px */
+  .tk-isi .table-wrap { overflow: hidden; }
+  .tk-table th, .tk-table td { padding-left: 8px; padding-right: 8px; }
+  .tk-table th.tk-cek, .tk-table td.tk-cek { width: 36px; }
+  .tk-table .tk-aksi { width: 40px; }
+  .tk-nama span { overflow-wrap: anywhere; }
+}
+
