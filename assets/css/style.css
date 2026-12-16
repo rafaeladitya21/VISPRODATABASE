@@ -5896,14 +5896,14 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   animation: none !important; transition: none !important;
 }
 
-/* Laporan: grafik Transaksi (pemasukan vs pengeluaran) — batang berdampingan, tinggi cukup supaya tidak ceper */
-.lk-tx { margin-top: 0; }
+/* Laporan: grafik Transaksi (pemasukan vs pengeluaran) — batang berdampingan, dibuat ringkas; kartu angka di bawahnya */
+.lk-tx { margin-top: 0; margin-bottom: 20px; }
 .lk-tx__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .lk-tx__sum { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 .lk-tx__legend { margin: 0; }
 .lk-tx__dot--in, .lk-tx__cols .is-in   { background: var(--blue); }
 .lk-tx__dot--out, .lk-tx__cols .is-out { background: var(--red); }
-.lk-tx__chart { position: relative; height: 340px; margin-top: 20px; padding: 0 0 26px 44px; }
+.lk-tx__chart { position: relative; height: 200px; margin-top: 14px; padding: 0 0 26px 44px; }
 .lk-tx__grid { position: absolute; inset: 0 0 26px 44px; display: flex; flex-direction: column; justify-content: space-between; }
 .lk-tx__grid span { position: relative; height: 0; border-top: 1px solid var(--line); }
 .lk-tx__grid span:last-child { border-top-color: var(--dash, var(--line)); }
@@ -5915,7 +5915,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .lk-tx__bars i { flex: 1; max-width: 28px; border-radius: 4px 4px 0 0; }
 .lk-tx__lbl { position: absolute; left: 0; right: 0; bottom: -22px; text-align: center; font-size: 11px; color: var(--muted); white-space: nowrap; }
 .lk-tx__col.is-kini .lk-tx__lbl { color: var(--ink); font-weight: 500; }
-@media (max-width: 640px) { .lk-tx__chart { height: 280px; } .lk-tx__bars { padding: 0 8%; } .lk-tx__lbl { font-size: 10px; } }
+@media (max-width: 640px) { .lk-tx__chart { height: 170px; } .lk-tx__bars { padding: 0 8%; } .lk-tx__lbl { font-size: 10px; } }
 
 /* Transaksi (sementara): halaman awal hanya kotak Cari + tombol Transaksi Baru.
    Judul, jumlah, dan daftar invoice disembunyikan; daftar muncul lagi begitu ada kata yang dicari. */

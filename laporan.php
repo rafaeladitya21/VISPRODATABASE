@@ -137,16 +137,6 @@ layout_start('Laporan Keuangan', 'laporan');
 </div>
 
 <div id="lk-content" aria-busy="true">
-  <!-- KartuAngka -->
-  <!-- Baris atas: Saldo Kas · Uang Masuk · Uang Keluar + Runway di sebelahnya -->
-  <div class="lk-top">
-    <section class="kpis kpis--3" id="lk-kpis" aria-label="Ringkasan periode"></section>
-    <!-- Runway: saldo kas ÷ rata-rata pengeluaran per bulan (3 bulan terakhir) — assets/js/laporan.js → Runway() -->
-    <section class="card lk-rw fbu" id="lk-rw" aria-labelledby="lk-rw-title">
-      <h2 class="card__title" id="lk-rw-title">Runway</h2>
-  </section>
-  </div>
-
   <!-- Grafik transaksi: pemasukan vs pengeluaran per hari / minggu / bulan (ikut dropdown periode) — laporan.js → GrafikPeriode() -->
   <section class="card lk-tx" aria-labelledby="lk-tx-title">
     <div class="card__head lk-tx__head">
@@ -158,6 +148,15 @@ layout_start('Laporan Keuangan', 'laporan');
     </div>
     <div class="lk-tx__chart" id="lk-tx-chart"></div>
   </section>
+
+  <!-- KartuAngka — di bawah diagram Transaksi: Runway · Saldo Kas · Uang Masuk · Uang Keluar -->
+  <div class="lk-top">
+    <section class="kpis kpis--3" id="lk-kpis" aria-label="Ringkasan periode"></section>
+    <!-- Runway: saldo kas ÷ rata-rata pengeluaran per bulan (3 bulan terakhir) — assets/js/laporan.js → Runway() -->
+    <section class="card lk-rw fbu" id="lk-rw" aria-labelledby="lk-rw-title">
+      <h2 class="card__title" id="lk-rw-title">Runway</h2>
+  </section>
+  </div>
 
   <!-- Banner nota belum ada -->
   <div class="lk-warn" id="lk-warn" role="status" hidden></div>
