@@ -67,7 +67,6 @@ $FASE = [
             ['langkah', 'Siapkan alat', 'Admin / Crew', ['Inventaris', 'inventaris.php'], [
                 'Checkout alat ke nomor invoice event ini (jumlah per alat).',
                 'Cek kondisi alat sebelum dibawa; alat yang sedang servis tidak bisa dipakai.',
-                'Alat kurang / rusak? Ajukan pembelian di <b>Pengadaan</b> (Ajukan Barang → disetujui → dibeli → diterima, otomatis menambah stok Inventaris).',
             ], 'Semua alat di bagian 6 sudah di-checkout.'],
         ],
     ],

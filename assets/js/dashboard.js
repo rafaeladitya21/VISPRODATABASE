@@ -77,8 +77,6 @@
       if (Pi.n) items.push(['danger', Pi.n, 'event sudah lewat, belum lunas · sisa ' + rp(Pi.sisa), 'transaksi.php', Pi.items.map(function (t) {
         return [t.event, t.invoice_no + ' · ' + tglPendek(t.tanggal) + ' · ' + t.termin + ' · sisa ' + rp(t.sisa), 'transaksi.php?inv=' + encodeURIComponent(t.invoice_no)];
       })]);
-      var Pg = P.pengadaan;
-      if (Pg && Pg.n) items.push([Pg.mendesak ? 'danger' : 'warn', Pg.n, 'pengajuan barang menunggu persetujuan' + (Pg.mendesak ? ' · ' + Pg.mendesak + ' mendesak' : ''), 'pengadaan.php', []]);
       if (P.jurnal_belum_dilihat) items.push(['info', P.jurnal_belum_dilihat, 'jurnal magang belum dilihat (7 hari terakhir)', 'intern.php#jurnal', []]);
     }
     if (d.leads && d.leads.hold) items.push(['info', d.leads.hold, 'lead Hold perlu follow-up', 'leads.php', []]);

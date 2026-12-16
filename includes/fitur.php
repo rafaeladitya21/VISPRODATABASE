@@ -5,7 +5,7 @@
  *   Diatur di Pengaturan › Akses Admin (api/aksesadmin.php). Super Admin selalu bisa semua fitur.
  *
  * Fitur dimatikan → menu & tombolnya hilang, halaman miliknya 403, dan API yang HANYA dipakai fitur itu 403.
- * API yang dipakai bersama beberapa halaman (mis. leads/pengadaan juga dipakai widget Dashboard) tidak ikut ditutup.
+ * API yang dipakai bersama beberapa halaman (mis. leads juga dipakai widget Dashboard) tidak ikut ditutup.
  * Hanya berlaku untuk area admin — karyawan, magang & guru tidak terpengaruh.
  */
 declare(strict_types=1);
@@ -19,7 +19,6 @@ const FITUR_ADMIN = [
     'jadwal'        => ['Jadwal & Timeline Crew', ['jadwal', 'timeline', 'tugas'],                 ['timeline']],
     'customer'      => ['Customer',               ['customer'],                                    []],
     'inventaris'    => ['Inventaris',             ['inventaris', 'label-inventaris'],              []],
-    'pengadaan'     => ['Pengadaan',              ['pengadaan'],                                   []],
     'laporan'       => ['Laporan Keuangan',       ['laporan'],                                     ['kas', 'tabungan', 'biayatetap', 'laporanpin']],
     'akun-karyawan' => ['Akun Karyawan',          ['akun-karyawan'],                               ['staff']],
     'slip-gaji'     => ['Slip Gaji',              ['slip-gaji', 'slip-cetak'],                     ['payroll']],

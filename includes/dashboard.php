@@ -2,13 +2,12 @@
 /**
  * Blok atas halaman Dashboard (api/summary.php → 'perhatian' & 'magang'):
  *   dash_perhatian() — hal yang perlu ditindak: tugas terlambat / deadline hari ini, piutang event yang sudah lewat,
- *                      jurnal magang belum dilihat, pengajuan barang menunggu persetujuan (leads Hold, alat rusak & nota kas diambil dari data kartu lain)
+ *                      jurnal magang belum dilihat (leads Hold, alat rusak & nota kas diambil dari data kartu lain)
  *   dash_magang()    — status anak magang hari ini: absen & jurnal
  * Tanggal "hari ini" = CURRENT_DATE database (Asia/Jakarta).
  */
 declare(strict_types=1);
 require_once __DIR__ . '/magang.php';
-require_once __DIR__ . '/pengadaan.php';
 
 function dash_perhatian(): array
 {
@@ -43,7 +42,6 @@ function dash_perhatian(): array
         'tugas' => ['telat' => (int)$n['telat'], 'hari_ini' => (int)$n['hari_ini'], 'items' => $telat],
         'piutang' => ['n' => (int)$p['n'], 'sisa' => (int)$p['sisa'], 'items' => $piutang],
         'jurnal_belum_dilihat' => $unseen,
-        'pengadaan' => pgd_menunggu(),   // pengajuan barang menunggu persetujuan Admin
     ];
 }
 
