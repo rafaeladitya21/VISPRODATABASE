@@ -6170,3 +6170,14 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .tk-katpil { display: grid; grid-template-columns: 1fr 1fr; }
   .tk-katpil__btn { padding: 0 8px; }
 }
+
+/* Isi folder: kolom Kategori di sebelah Jumlah (pengeluaran = label kategori, pemasukan = —) */
+.tk-table .tk-katcol { width: 150px; white-space: nowrap; }
+.tk-katcol .tk-chip { margin: 0; }
+.tk-katcol__none { color: var(--muted); }
+.tk-kat-hp { display: none; }
+/* HP: kolom Kategori disembunyikan → label kategori di bawah jumlah */
+@media (max-width: 640px) {
+  .tk-table .tk-katcol { display: none; }
+  .tk-kat-hp { display: table; margin: 4px 0 0 auto; font-size: 10.5px; font-weight: 500; }
+}

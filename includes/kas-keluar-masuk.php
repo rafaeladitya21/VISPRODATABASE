@@ -76,6 +76,7 @@ declare(strict_types=1);
             <th class="tk-cek"><input type="checkbox" id="tk-cek-all" aria-label="Pilih semua transaksi"></th>
             <th>Tanggal</th>
             <th>Nama transaksi</th>
+            <th class="tk-katcol">Kategori</th>
             <th class="r">Jumlah</th>
             <th class="tk-aksi"><span class="sr-only">Hapus</span></th>
           </tr>

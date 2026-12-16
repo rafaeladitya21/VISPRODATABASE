@@ -168,13 +168,14 @@
   function barisHtml(r) {
     var masuk = r.jenis === 'masuk', manual = r.sumber === 'manual', on = !!dipilih[r.id];
     var sub = [r.customer ? (masuk ? 'dari ' : 'ke ') + r.customer : '', r.vendor || '', !manual ? 'otomatis' : ''].filter(Boolean).map(esc).join(' · ');
-    if (!masuk) sub = '<em class="tk-chip">' + esc(r.kategori || LAIN) + '</em>' + (sub ? ' ' + sub : '');
     return '<tr class="' + (on ? 'is-sel' : '') + '">' +
       '<td class="tk-cek">' + (manual ? '<input type="checkbox" data-cek="' + r.id + '"' + (on ? ' checked' : '') + ' aria-label="Pilih ' + esc(nama(r)) + '">' : '') + '</td>' +
       '<td class="tk-tgl num">' + esc(MH.date(r.tanggal)) + '</td>' +
       '<td class="tk-nama"><span>' + esc(nama(r)) + '</span>' + (sub ? '<small>' + sub + '</small>' : '') +
         '<small class="tk-tgl-hp num">' + esc(MH.date(r.tanggal)) + '</small></td>' +
-      '<td class="r tk-jml num ' + (masuk ? 'is-in' : 'is-out') + '">' + (masuk ? '+' : '−') + ' ' + rp(r.nominal) + '</td>' +
+      '<td class="tk-katcol">' + (masuk ? '<span class="tk-katcol__none">—</span>' : '<em class="tk-chip">' + esc(r.kategori || LAIN) + '</em>') + '</td>' +
+      '<td class="r tk-jml num ' + (masuk ? 'is-in' : 'is-out') + '">' + (masuk ? '+' : '−') + ' ' + rp(r.nominal) +
+        (masuk ? '' : '<em class="tk-chip tk-kat-hp">' + esc(r.kategori || LAIN) + '</em>') + '</td>' +
       '<td class="tk-aksi">' + (manual ? '<button type="button" class="btn-icon" data-del-kas="' + r.id + '" aria-label="Hapus ' + esc(nama(r)) + '">' + MH.icon('trash') + '</button>' : '') + '</td></tr>';
   }
 
@@ -193,7 +194,7 @@
     kat.hidden = !katIsi;
     var list = q ? f.rows.filter(function (r) { return cocok(r, q); }) : f.rows;
     body.innerHTML = list.length ? list.map(barisHtml).join('') :
-      '<tr><td colspan="5" class="tk-empty">' + (q ? 'Tidak ada transaksi yang cocok.' :
+      '<tr><td colspan="6" class="tk-empty">' + (q ? 'Tidak ada transaksi yang cocok.' :
         tanpa ? 'Semua transaksi sudah masuk folder project.' : 'Folder ini masih kosong. Klik Transaksi Baru, atau pindahkan transaksi dari "' + TANPA + '".') + '</td></tr>';
     var bisa = list.filter(function (r) { return r.sumber === 'manual'; });
     cekAll.disabled = !bisa.length;
