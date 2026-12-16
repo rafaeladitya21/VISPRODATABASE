@@ -52,6 +52,8 @@ declare(strict_types=1);
     </div>
     <!-- 3 angka utama + bar: dari uang masuk, berapa persen terpakai & berapa persen sisa -->
     <div class="tk-stats" id="tk-stats"></div>
+    <!-- Pengeluaran per kategori (Operasional · Sewa Alat · Jasa Manpower · Lain-lain): terbesar → terkecil -->
+    <div class="tk-kat" id="tk-kat" hidden></div>
 
     <!-- Muncul saat ada transaksi dicentang -->
     <div class="tk-bulk" id="tk-bulk" hidden>
@@ -60,6 +62,10 @@ declare(strict_types=1);
         <select class="input" id="tk-bulk-to" aria-label="Folder tujuan"></select>
       </label>
       <button type="button" class="btn btn--primary" id="tk-bulk-go">Pindahkan</button>
+      <label class="tk-bulk__to"><span>Kategori</span>
+        <select class="input" id="tk-bulk-kat" aria-label="Kategori pengeluaran"></select>
+      </label>
+      <button type="button" class="btn btn--primary" id="tk-bulk-kat-go">Ubah kategori</button>
       <button type="button" class="btn btn--secondary" id="tk-bulk-batal">Batal</button>
     </div>
 
@@ -104,6 +110,11 @@ declare(strict_types=1);
       <!-- Teks bebas: tidak ditautkan ke data Customer (Vendor tidak diisi dari form ini) -->
       <input class="input" id="tk-cust" name="customer_nama" maxlength="150" placeholder="Nama customer"
              autocomplete="off" data-lpignore="true" data-form-type="other">
+    </div>
+    <!-- Hanya Pengeluaran: kategori untuk rincian per kategori di folder project -->
+    <div class="field" id="tk-kat-field" hidden>
+      <span class="field__label" id="tk-kat-label">Kategori pengeluaran</span>
+      <div class="tk-katpil" id="tk-katpil" role="group" aria-labelledby="tk-kat-label"></div>
     </div>
     <div class="field">
       <label class="field__label" for="tk-proj">Folder project <span class="lk-opt">(opsional)</span></label>

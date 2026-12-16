@@ -6,6 +6,7 @@
  *   GET ?stamp=1     → { stamp } penanda perubahan (dicek berkala oleh halaman)
  *   POST {jenis, tanggal, kategori, nominal, keterangan, no_invoice?, link_nota?, project_id? | project_baru?} → { item }
  *   POST ?aksi=project {id | ids[], project_id | project_baru} → pindahkan catatan manual ke folder (0 / kosong = tanpa project)
+ *   POST ?aksi=kategori {ids[], kategori} → kategori pengeluaran (KAS_KATEGORI_PROJECT); uang masuk dilewati
  *   POST ?aksi=folder {nama} → folder (project) baru kosong · ?aksi=folder_ubah {id, nama} → ganti nama
  *   POST ?aksi=folder_hapus {id} → hapus folder; catatannya pindah ke "Tanpa project" (tidak ikut terhapus)
  *   PUT  {id, …sama dengan POST}                                                → { item }
@@ -84,7 +85,7 @@ try {
         json_response(['ok' => true, 'tahun' => $tahun, 'items' => $items, 'saldo_awal' => $saldoAwal, 'harian' => $harian,
                        'tahun_list' => array_map('intval', $years), 'stamp' => $stamp,
                        'buku' => $buku, 'buku_list' => kas_buku_list(),
-                       'biaya_tetap' => bt_list(), 'projects' => kas_project_list()]);
+                       'biaya_tetap' => bt_list(), 'projects' => kas_project_list(), 'kategori_project' => KAS_KATEGORI_PROJECT]);
     }
 
     // Keluar Masuk: folder project — buat, ganti nama, hapus (catatan di dalamnya pindah ke "Tanpa project")
@@ -112,6 +113,25 @@ try {
             if (!$n) json_error('Folder tidak ditemukan — mungkin sudah dihapus.', 404);
         }
         json_response(['ok' => true, 'id' => $id, 'projects' => kas_project_list()]);
+    }
+
+    // Keluar Masuk per Project: ubah kategori pengeluaran banyak sekaligus (centang di isi folder → "Ubah kategori")
+    if ($method === "POST" && ($_GET["aksi"] ?? "") === "kategori") {
+        $in = read_json();
+        $ids = array_values(array_unique(array_filter(array_map("intval", (array)($in["ids"] ?? [$in["id"] ?? 0])), fn($v) => $v > 0)));
+        if (!$ids) json_error("Pilih transaksi yang mau diubah kategorinya.");
+        if (count($ids) > 500) json_error("Maksimal 500 transaksi sekali ubah.");
+        $kat = (string)($in["kategori"] ?? "");
+        if (!in_array($kat, KAS_KATEGORI_PROJECT, true)) json_error("Pilih kategori: " . implode(", ", KAS_KATEGORI_PROJECT) . ".");
+        // hanya pengeluaran yang punya kategori project; uang masuk yang ikut dicentang dilewati
+        $n = kas_as_user($uid, function (PDO $pdo) use ($ids, $kat) {
+            $st = $pdo->prepare("UPDATE kas SET kategori = ? WHERE id IN (" . implode(",", array_fill(0, count($ids), "?")) . ")
+                                   AND jenis = 'keluar' AND dihapus_at IS NULL");
+            $st->execute(array_merge([$kat], $ids));
+            return $st->rowCount();
+        });
+        if (!$n) json_error("Tidak ada pengeluaran yang dipilih — kategori hanya untuk uang keluar.", 422);
+        json_response(["ok" => true, "ubah" => $n, "kategori" => $kat]);
     }
 
     // Keluar Masuk: pilih project untuk satu catatan manual (dipilih manual per baris)

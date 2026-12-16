@@ -2,6 +2,7 @@
    Tampilan awal  : kotak folder — nama, jumlah transaksi, uang masuk / keluar, sisa + bar kecil.
                     "Belum dipilah" (transaksi tanpa folder) paling depan bila ada isinya.
    Folder dibuka  : 3 angka (Uang masuk · Uang keluar = X% dari uang masuk · Sisa = Y%) + bar merah/hijau,
+                    Pengeluaran per kategori (Operasional · Sewa Alat · Jasa Manpower · Lain-lain) terbesar → terkecil,
                     tabel ringkas Tanggal · Nama transaksi · Jumlah (+ hijau / − merah).
                     Centang transaksi → "Pindahkan ke [folder]" (banyak sekaligus). Ganti nama / Hapus folder.
    Kotak Cari     : tampilan awal → menyaring folder (nama folder atau isinya); di dalam folder → menyaring transaksi.
@@ -13,12 +14,14 @@
   var body = document.getElementById('tx-kas-body'), search = document.getElementById('tx-search');
   var foldersBox = document.getElementById('tk-folders'), isiBox = document.getElementById('tk-isi');
   if (!body || !foldersBox || !isiBox) return;
-  var bulk = document.getElementById('tk-bulk'), bulkTo = document.getElementById('tk-bulk-to'), cekAll = document.getElementById('tk-cek-all');
+  var bulk = document.getElementById('tk-bulk'), bulkTo = document.getElementById('tk-bulk-to'), bulkKat = document.getElementById('tk-bulk-kat'), cekAll = document.getElementById('tk-cek-all');
   var rows = [], projects = [], stamp = null, esc = MH.esc;
   // folder yang sedang dibuka: null = tampilan awal, '0' = belum dipilah, '12' = folder (project) id 12
   var buka = (/[#&]folder=(\d+)/.exec(location.hash) || [])[1] || null;
   var dipilih = {};   // id transaksi yang dicentang
   var BARU = 'baru', TANPA = 'Belum dipilah';
+  // Kategori pengeluaran project (api/kas.php → kategori_project = KAS_KATEGORI_PROJECT); kategori lama tetap tampil apa adanya
+  var KAT = ['Operasional', 'Sewa Alat', 'Jasa Manpower', 'Lain-lain'], LAIN = 'Lain-lain';
 
   /* ---------------- Bantuan ---------------- */
   function nama(r) { return r.keterangan || r.kategori || r.no_invoice || '—'; }
@@ -78,6 +81,36 @@
       (merah < 100 ? '<i class="is-in" style="width:' + (100 - merah).toFixed(2) + '%"></i>' : '') + '</div>';
   }
 
+  /** Pengeluaran per kategori, terbesar dulu: [{nama, total, n}] */
+  function perKategori(list) {
+    var g = {};
+    list.forEach(function (r) {
+      if (r.jenis !== 'keluar') return;
+      var k = r.kategori || LAIN;
+      (g[k] || (g[k] = { nama: k, total: 0, n: 0 })).total += r.nominal;
+      g[k].n++;
+    });
+    return Object.keys(g).map(function (k) { return g[k]; })
+      .sort(function (a, b) { return b.total - a.total || a.nama.localeCompare(b.nama); });
+  }
+  /** Rincian kategori di isi folder: bar per kategori (% dari uang keluar) + tanda Paling besar / Paling kecil */
+  function katHtml(f) {
+    var kat = perKategori(f.rows);
+    if (!kat.length) return '';
+    var max = kat[0].total, lain = kat.filter(function (k) { return k.nama === LAIN; })[0];
+    var n = kat.length;
+    return '<div class="tk-kat__head"><h4>Pengeluaran per kategori</h4><span class="num">' + rp(f.keluar) + '</span></div>' +
+      '<ol class="tk-kat__list">' + kat.map(function (k, i) {
+        var p = f.keluar ? k.total * 100 / f.keluar : 0;
+        var tag = n > 1 && i === 0 ? '<em class="is-max">Paling besar</em>' : n > 1 && i === n - 1 ? '<em class="is-min">Paling kecil</em>' : '';
+        return '<li' + (i === 0 && n > 1 ? ' class="is-top"' : '') + '><div class="tk-kat__row"><span class="tk-kat__name">' + esc(k.nama) + tag + '</span>' +
+          '<span class="tk-kat__val num"><b>' + rp(k.total) + '</b><small>' + pct(p) + '</small></span></div>' +
+          '<div class="tk-kat__bar" aria-hidden="true"><i style="width:' + (max ? k.total * 100 / max : 0).toFixed(2) + '%"></i></div>' +
+          '<small class="tk-kat__n num">' + k.n + ' transaksi</small></li>';
+      }).join('') + '</ol>' +
+      (lain ?'<p class="tk-kat__tip">Ada ' + lain.n + ' pengeluaran di "' + LAIN + '". Centang lalu pilih <b>Ubah kategori</b> supaya rinciannya lebih jelas.</p>' : '');
+  }
+
   /* ---------------- Tampilan awal: kotak folder ---------------- */
   function renderFolders() {
     var q = cari(), g = ringkas();
@@ -102,6 +135,7 @@
     foldersBox.innerHTML = '<ul class="tk-grid">' + list.map(function (f) {
       var tanpa = f.key === '0', n = f.rows.length, sisa = f.masuk - f.keluar, p = porsi(f.masuk, f.keluar);
       var jml = q && f.hit ? f.hit + ' cocok' : n ? n + ' transaksi' : 'Masih kosong';
+      var top = tanpa ? null : perKategori(f.rows)[0];   // kategori pengeluaran terbesar di folder ini
       return '<li><button type="button" class="tk-fold' + (tanpa ? ' is-none' : '') + (n ? '' : ' is-empty') + '" data-open="' + f.key + '">' +
         '<span class="tk-fold__top"><i class="' + (tanpa ? 'ri-inbox-unarchive-line' : 'ri-folder-3-fill') + '" aria-hidden="true"></i>' +
           '<span class="tk-fold__name">' + esc(f.nama) + '</span><span class="tk-fold__n num">' + jml + '</span></span>' +
@@ -110,7 +144,8 @@
              '<span>Keluar</span><b class="is-out">' + rp(f.keluar) + '</b></span>' +
              barHtml(f.masuk, f.keluar) +
              '<span class="tk-fold__sisa num">Sisa <b class="' + (sisa < 0 ? 'is-neg' : '') + '">' + (sisa < 0 ? '−' : '') + rp(Math.abs(sisa)) + '</b>' +
-               (p.sisa === null ? '' : ' <small>(' + pct(p.sisa) + ')</small>') + '</span>'
+               (p.sisa === null ? '' : ' <small>(' + pct(p.sisa) + ')</small>') + '</span>' +
+             (top ? '<span class="tk-fold__top-kat">Terbesar: <b>' + esc(top.nama) + '</b></span>' : '')
            : '') +
         '</button></li>';
     }).join('') + '</ul>';
@@ -133,6 +168,7 @@
   function barisHtml(r) {
     var masuk = r.jenis === 'masuk', manual = r.sumber === 'manual', on = !!dipilih[r.id];
     var sub = [r.customer ? (masuk ? 'dari ' : 'ke ') + r.customer : '', r.vendor || '', !manual ? 'otomatis' : ''].filter(Boolean).map(esc).join(' · ');
+    if (!masuk) sub = '<em class="tk-chip">' + esc(r.kategori || LAIN) + '</em>' + (sub ? ' ' + sub : '');
     return '<tr class="' + (on ? 'is-sel' : '') + '">' +
       '<td class="tk-cek">' + (manual ? '<input type="checkbox" data-cek="' + r.id + '"' + (on ? ' checked' : '') + ' aria-label="Pilih ' + esc(nama(r)) + '">' : '') + '</td>' +
       '<td class="tk-tgl num">' + esc(MH.date(r.tanggal)) + '</td>' +
@@ -152,6 +188,9 @@
       ? 'Centang transaksi lalu pilih folder project tujuannya.'
       : 'Isi folder project ' + f.nama + '.';
     document.getElementById('tk-stats').innerHTML = statsHtml(f);
+    var kat = document.getElementById('tk-kat'), katIsi = katHtml(f);
+    kat.innerHTML = katIsi;
+    kat.hidden = !katIsi;
     var list = q ? f.rows.filter(function (r) { return cocok(r, q); }) : f.rows;
     body.innerHTML = list.length ? list.map(barisHtml).join('') :
       '<tr><td colspan="5" class="tk-empty">' + (q ? 'Tidak ada transaksi yang cocok.' :
@@ -160,7 +199,7 @@
     cekAll.disabled = !bisa.length;
     cekAll.checked = bisa.length > 0 && bisa.every(function (r) { return dipilih[r.id]; });
     document.getElementById('tk-hint').textContent = list.length && bisa.length
-      ? 'Tip: centang beberapa transaksi untuk memindahkannya ke folder lain sekaligus.' : '';
+      ? 'Tip: centang beberapa transaksi untuk memindahkannya ke folder lain atau mengubah kategori pengeluarannya sekaligus.' : '';
     renderBulk();
   }
   function renderBulk() {
@@ -171,6 +210,9 @@
     var v = bulkTo.value;
     bulkTo.innerHTML = '<option value="" disabled' + (v ? '' : ' selected') + '>Pilih folder…</option>' + folderOptions(v, buka);
     if (v && bulkTo.querySelector('option[value="' + v + '"]')) bulkTo.value = v;
+    var k = bulkKat.value;
+    bulkKat.innerHTML = '<option value="" disabled' + (k ? '' : ' selected') + '>Pilih kategori…</option>' +
+      KAT.map(function (x) { return '<option' + (x === k ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
   }
 
   function render() {
@@ -193,7 +235,8 @@
     MH.api('api/kas.php?semua=1', { timeout: 20000 }).then(function (d) {
       stamp = d.stamp;
       projects = d.projects || [];
-      rows = (d.items || []).slice().reverse();   // API: terlama dulu → tampil terbaru dulu
+      if (d.kategori_project && d.kategori_project.length) KAT = d.kategori_project;
+      rows =(d.items || []).slice().reverse();   // API: terlama dulu → tampil terbaru dulu
       // centang yang transaksinya sudah tidak ada dibuang
       var ada = {};
       rows.forEach(function (r) { if (r.sumber === 'manual') ada[r.id] = 1; });
@@ -250,6 +293,24 @@
     goBtn.disabled = true;
     pindahkan({ project_id: +bulkTo.value }).then(MH.toast, function (err) { MH.toast(err.message); })
       .then(function () { goBtn.disabled = false; });
+  });
+
+  // Ubah kategori pengeluaran yang dicentang (uang masuk yang ikut dicentang dilewati server)
+  var katGo = document.getElementById('tk-bulk-kat-go');
+  katGo.addEventListener('click', function () {
+    var kat = bulkKat.value, ids = Object.keys(dipilih).map(Number);
+    if (!kat) { MH.toast('Pilih kategori dulu.'); return; }
+    katGo.disabled = true;
+    MH.api('api/kas.php?aksi=kategori', { method: 'POST', timeout: 20000, body: { ids: ids, kategori: kat } })
+      .then(function (d) {
+        rows.forEach(function (r) { if (r.sumber === 'manual' && r.jenis === 'keluar' && dipilih[r.id]) r.kategori = d.kategori; });
+        dipilih = {};
+        bulkKat.value = '';
+        render();
+        kabari();
+        MH.toast(d.ubah + ' pengeluaran masuk kategori ' + d.kategori);
+      }, function (err) { MH.toast(err.message); })
+      .then(function () { katGo.disabled = false; });
   });
 
   /* ---------------- Pop-up folder: baru · ganti nama · baru lalu pindahkan yang dicentang ---------------- */
@@ -359,7 +420,24 @@
     document.getElementById('tk-ket-label').textContent = j === 'keluar' ? 'Nama pengeluaran transaksi' : 'Nama event';
     form.elements.keterangan.placeholder = j === 'keluar' ? 'Mis. Bensin, sewa lighting, makan crew' : 'Mis. Wedding Rani & Dafa';
     document.getElementById('tk-cust-field').hidden = j === 'keluar';   // Nama customer hanya untuk Pemasukan
+    document.getElementById('tk-kat-field').hidden = j !== 'keluar';    // Kategori hanya untuk Pengeluaran
   }
+  // Pilihan kategori pengeluaran = tombol (Operasional · Sewa Alat · Jasa Manpower · Lain-lain)
+  var katPil = document.getElementById('tk-katpil'), kategori = '';
+  function setKategori(k) {
+    kategori = k;
+    katPil.innerHTML = KAT.map(function (x) {
+      var on = x === k;
+      return '<button type="button" class="tk-katpil__btn' + (on ? ' is-active' : '') + '" data-kat="' + esc(x) + '" aria-pressed="' + on + '">' + esc(x) + '</button>';
+    }).join('');
+  }
+  katPil.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-kat]');
+    if (!b) return;
+    setKategori(b.getAttribute('data-kat'));
+    katPil.classList.remove('is-invalid');
+    errBox.hidden = true;
+  });
   function error(msg, input) {
     errBox.innerHTML = MH.errorHtml(msg);
     errBox.hidden = false;
@@ -376,6 +454,8 @@
     errBox.hidden = true;
     form.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
     setJenis('masuk');
+    setKategori('');
+    katPil.classList.remove('is-invalid');
     isiPilihanForm();
     projSel.value = buka || '0';   // sedang di dalam folder → transaksi masuk folder itu
     projBaru.hidden = true;
@@ -393,12 +473,13 @@
     var f = form.elements, ket = f.keterangan.value.trim(), nominal = MH.parseRupiah(f.nominal.value);
     var baru = projSel.value === BARU ? projBaru.value.trim() : '';
     if (!ket) return error(jenis === 'keluar' ? 'Nama pengeluaran transaksi wajib diisi.' : 'Nama event wajib diisi.', f.keterangan);
+    if (jenis === 'keluar' && !kategori) { katPil.classList.add('is-invalid'); return error('Pilih kategori pengeluaran.'); }
     if (projSel.value === BARU && !baru) return error('Nama folder baru wajib diisi.', projBaru);
     if (!(nominal > 0)) return error('Total harus lebih dari Rp 0.', f.nominal);
     if (!f.tanggal.value) return error('Tanggal wajib diisi.', f.tanggal);
     saveBtn.disabled = true; saveBtn.classList.add('is-loading');
     MH.api('api/kas.php', { method: 'POST', timeout: 20000,
-      body: { jenis: jenis, keterangan: ket, nominal: nominal, tanggal: f.tanggal.value, kategori: 'Lain-lain',   // pilihan Kategori dihapus dari form → otomatis "Lain-lain"
+      body: { jenis: jenis, keterangan: ket, nominal: nominal, tanggal: f.tanggal.value, kategori: jenis === 'keluar' ? kategori : LAIN,   // uang masuk tanpa pilihan kategori
               customer_nama: jenis === 'keluar' ? '' : f.customer_nama.value.trim(),
               project_id: baru ? 0 : +projSel.value || 0, project_baru: baru } })
       .then(function () {

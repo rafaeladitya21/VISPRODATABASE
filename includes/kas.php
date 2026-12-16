@@ -8,8 +8,10 @@ declare(strict_types=1);
 const KAS_KATEGORI = [
     'masuk'  => ['DP Klien', 'Pelunasan Klien', 'Sewa Alat', 'Lain-lain'],
     'keluar' => ['Transport & Akomodasi', 'Gaji & Honor Crew', 'Sewa Alat', 'Konsumsi',
-                 'Perlengkapan & Bahan', 'Operasional Kantor', 'Lain-lain'],
+                 'Perlengkapan & Bahan', 'Operasional Kantor', 'Operasional', 'Jasa Manpower', 'Lain-lain'],
 ];
+/** Kategori pengeluaran per folder project (Laporan › Keluar Masuk per Project) — semuanya juga ada di KAS_KATEGORI['keluar'] */
+const KAS_KATEGORI_PROJECT = ['Operasional', 'Sewa Alat', 'Jasa Manpower', 'Lain-lain'];
 
 const KAS_COLS = 'id, tanggal, jenis, kategori, nominal, keterangan, no_invoice, link_nota,
                   dicatat_oleh, dicatat_at, diubah_oleh, diubah_at, dicatat_nama, diubah_nama';

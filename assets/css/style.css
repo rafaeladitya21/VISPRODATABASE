@@ -6125,3 +6125,48 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .tk-nama span { overflow-wrap: anywhere; }
 }
 
+
+/* ===== Keluar Masuk per Project › Pengeluaran per kategori (transaksi-kas.js → katHtml) =====
+   Operasional · Sewa Alat · Jasa Manpower · Lain-lain — urut terbesar → terkecil, bar relatif ke yang terbesar */
+.tk-kat { margin-bottom: 16px; padding: 16px; background: var(--white); border: 1px solid var(--line); border-radius: 14px; }
+.tk-kat[hidden] { display: none; }
+.tk-kat__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.tk-kat__head h4 { margin: 0; font-size: 15px; font-weight: 600; }
+.tk-kat__head span { font-size: 13px; color: var(--muted); }
+.tk-kat__list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.tk-kat__row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tk-kat__name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font-size: 14px; font-weight: 500; }
+.tk-kat__name em { padding: 1px 8px; font-size: 11px; font-style: normal; font-weight: 600; border-radius: 999px; }
+.tk-kat__name em.is-max { color: #B91C1C; background: #FEE2E2; }
+.tk-kat__name em.is-min { color: #15803D; background: #DCFCE7; }
+[data-theme="dark"] .tk-kat__name em.is-max { color: #FCA5A5; background: rgba(239, 68, 68, .16); }
+[data-theme="dark"] .tk-kat__name em.is-min { color: #86EFAC; background: rgba(34, 197, 94, .16); }
+.tk-kat__val { display: flex; align-items: baseline; gap: 8px; flex: none; }
+.tk-kat__val b { font-size: 14px; font-weight: 600; }
+.tk-kat__val small { min-width: 44px; text-align: right; font-size: 12px; color: var(--muted); }
+.tk-kat__bar { height: 8px; margin-top: 6px; overflow: hidden; background: var(--line-2); border-radius: 999px; }
+.tk-kat__bar i { display: block; height: 100%; background: #FCA5A5; border-radius: inherit; }
+.tk-kat__list li.is-top .tk-kat__bar i { background: #EF4444; }
+.tk-kat__n { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+.tk-kat__tip { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line-2); font-size: 12.5px; color: var(--text-2); }
+/* Label kategori di baris pengeluaran */
+.tk-chip { display: inline-block; padding: 0 7px; margin-right: 2px; font-size: 11px; font-style: normal; font-weight: 500; line-height: 18px;
+  color: var(--text-2); background: var(--soft); border-radius: 999px; }
+/* Kotak folder: kategori pengeluaran terbesar */
+.tk-fold__top-kat { font-size: 12px; color: var(--muted); }
+.tk-fold__top-kat b { font-weight: 600; color: var(--ink); }
+/* Form Transaksi Baru: pilihan kategori (tombol) */
+.tk-katpil { display: flex; flex-wrap: wrap; gap: 8px; border-radius: 12px; }
+.tk-katpil.is-invalid { outline: 2px solid var(--red); outline-offset: 3px; }
+.tk-katpil__btn { height: 36px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer;
+  background: var(--white); border: 1px solid var(--line); border-radius: 999px; }
+.tk-katpil__btn:hover { border-color: var(--ink); }
+.tk-katpil__btn.is-active { color: var(--white); background: var(--ink); border-color: var(--ink); }
+#tk-kat-field[hidden] { display: none; }
+@media (max-width: 640px) {
+  .tk-kat { padding: 12px; margin-bottom: 12px; }
+  .tk-kat__list { gap: 10px; }
+  .tk-kat__name, .tk-kat__val b { font-size: 13px; }
+  .tk-katpil { display: grid; grid-template-columns: 1fr 1fr; }
+  .tk-katpil__btn { padding: 0 8px; }
+}
