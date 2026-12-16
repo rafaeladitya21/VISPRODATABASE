@@ -6190,3 +6190,64 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .tk-sort { justify-content: space-between; }
   .tk-sort .input, .tk-sort .sel { flex: 1; min-width: 0; }
 }
+
+/* ===== Laporan › Log Saldo Kas: kartu Saldo Kas bisa diklik → pop-up riwayat (laporan.js → LogSaldo) ===== */
+.kpi--log { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.kpi--log:hover { border-color: var(--ink); box-shadow: 0 4px 14px rgba(0, 0, 0, .06); }
+.kpi--log:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.kpi--log .kpi__label { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.kpi__log { display: inline-flex; align-items: center; gap: 0; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.kpi__log i { font-size: 16px; line-height: 1; }
+.kpi--log:hover .kpi__log { color: var(--ink); }
+
+.lsk-dlg { width: min(640px, calc(100vw - 24px)); }
+.lsk-body { display: flex; flex-direction: column; gap: 14px; max-height: min(78dvh, 760px); }
+.lsk-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px 20px; padding: 14px 16px; background: var(--soft); border-radius: 14px; }
+.lsk-sum__main span { display: block; font-size: 13px; color: var(--muted); }
+.lsk-sum__main strong { display: block; margin-top: 4px; font-family: var(--font-display); font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; }
+.lsk-sum__main strong.is-neg { color: var(--red); }
+.lsk-sum__rows { display: grid; gap: 2px; margin: 0; font-size: 13px; }
+.lsk-sum__rows div { display: flex; justify-content: space-between; gap: 14px; }
+.lsk-sum__rows dt { color: var(--muted); }
+.lsk-sum__rows dd { margin: 0; font-weight: 600; text-align: right; }
+.lsk-dlg .is-in { color: #15803D; }
+.lsk-dlg .is-out { color: #B91C1C; }
+[data-theme="dark"] .lsk-dlg .is-in { color: #4ADE80; }
+[data-theme="dark"] .lsk-dlg .is-out { color: #F87171; }
+.lsk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lsk-tools .seg { margin: 0; }
+.lsk-search { flex: 1; min-width: 160px; }
+.lsk-list { flex: 1; min-height: 120px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; overscroll-behavior: contain; }
+.lsk-date { position: sticky; top: 0; z-index: 1; margin: 0; padding: 8px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--white); }
+.lsk-day { margin: 0 0 6px; padding: 0; list-style: none; }
+.lsk-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-2); }
+.lsk-day .lsk-item:last-child { border-bottom: 0; }
+.lsk-ic { display: grid; place-items: center; flex: none; width: 32px; height: 32px; font-size: 17px; border-radius: 10px; }
+.lsk-ic.is-in { background: #DCFCE7; }
+.lsk-ic.is-out { background: #FEE2E2; }
+[data-theme="dark"] .lsk-ic.is-in { background: rgba(34, 197, 94, .14); }
+[data-theme="dark"] .lsk-ic.is-out { background: rgba(239, 68, 68, .14); }
+.lsk-item__txt { flex: 1; min-width: 0; }
+.lsk-item__txt b { display: block; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.lsk-item__txt small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.lsk-item__num { flex: none; text-align: right; }
+.lsk-item__num b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.lsk-item__num small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.lsk-empty { margin: 0; padding: 28px 8px; text-align: center; font-size: 14px; color: var(--muted); }
+.lsk-awal { margin: 6px 0 4px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--muted); text-align: right; }
+.lsk-awal b { color: var(--ink); }
+@media (max-width: 640px) {
+  .lsk-dlg { width: calc(100vw - 16px); }
+  .lsk-body { max-height: 84dvh; gap: 12px; }
+  .lsk-sum { grid-template-columns: minmax(0, 1fr); padding: 12px 14px; }
+  .lsk-sum__main strong { font-size: 24px; }
+  .lsk-tools .seg { width: 100%; }
+  .lsk-tools .seg__btn { flex: 1; justify-content: center; }
+  .lsk-search { flex-basis: 100%; }
+  .lsk-item { gap: 10px; }
+  .lsk-ic { width: 28px; height: 28px; font-size: 15px; }
+  .lsk-item__txt b, .lsk-item__num b { font-size: 13px; }
+  .lsk-item__num small, .lsk-item__txt small { font-size: 11px; }
+  .kpi__log { font-size: 0; }                       /* HP: cukup ikon panah */
+  .kpi__log i { font-size: 16px; }
+}

@@ -305,6 +305,33 @@ layout_start('Laporan Keuangan', 'laporan');
 </dialog>
 
 
+<!-- Log Saldo Kas: klik kartu Saldo Kas → riwayat uang masuk / keluar + saldo setelah tiap catatan (laporan.js → LogSaldo) -->
+<dialog class="modal lsk-dlg" id="lsk-dlg" aria-labelledby="lsk-title">
+  <div class="window__bar">
+    <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="window__name" id="lsk-title">Log Saldo Kas</span>
+    <button class="btn-icon modal__close" type="button" data-close aria-label="Tutup">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="window__body lsk-body">
+    <div class="lsk-sum" id="lsk-sum"></div>
+    <div class="lsk-tools">
+      <div class="seg" role="group" aria-label="Filter log" id="lsk-filter">
+        <button class="seg__btn is-active" type="button" data-lsk="semua" aria-pressed="true">Semua</button>
+        <button class="seg__btn" type="button" data-lsk="masuk" aria-pressed="false">Masuk</button>
+        <button class="seg__btn" type="button" data-lsk="keluar" aria-pressed="false">Keluar</button>
+      </div>
+      <label class="search lsk-search">
+        <span class="sr-only">Cari di log</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="input" type="search" id="lsk-cari" placeholder="Cari…" autocomplete="off" data-lpignore="true" data-form-type="other">
+      </label>
+    </div>
+    <div class="lsk-list" id="lsk-list"></div>
+  </div>
+</dialog>
+
 <!-- Tabungan: sheet rincian kebutuhan (tidak terikat filter periode & tidak masuk buku kas) -->
 <section class="card card--flush tb" id="tb" aria-label="Tabungan" hidden>
   <div class="tb-tabs" id="tb-tabs" role="tablist" aria-label="Sheet tabungan"></div>

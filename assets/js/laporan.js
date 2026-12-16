@@ -126,6 +126,7 @@
     GrafikPeriode();
     BiayaTetap();
     TabelBukuKas(R.rows);
+    if (slDlg && slDlg.open) LogSaldo();   // log terbuka saat data berubah → ikut terbarui
   }
 
   function skeleton() {
@@ -291,6 +292,101 @@
         (b.aktif ? '' : '<a class="lk-kpi-btn" href="laporan.php">Kembali ke buku aktif</a>')) +
       kartu('Uang Masuk', esc(rp(B.masuk[0])), delta(B.masuk, true, B.label)) +
       kartu('Uang Keluar', esc(rp(B.keluar[0])), delta(B.keluar, false, B.label));
+    // Kartu Saldo Kas bisa diklik → pop-up Log Saldo Kas
+    var k = $('#lk-kpis .kpi');
+    if (k) {
+      k.classList.add('kpi--log');
+      k.setAttribute('role', 'button');
+      k.setAttribute('tabindex', '0');
+      k.setAttribute('aria-label', 'Saldo Kas ' + signed(R.saldo) + ' — lihat log saldo');
+      k.querySelector('.kpi__label').insertAdjacentHTML('beforeend', '<span class="kpi__log">Lihat log <i class="ri-arrow-right-s-line" aria-hidden="true"></i></span>');
+    }
+  }
+
+  /* ---- Log Saldo Kas (klik kartu Saldo Kas) ----
+     Catatan periode yang sama dengan kartu (hitung()), terbaru dulu, dikelompokkan per tanggal.
+     Tiap baris: nama · kategori · folder · sumber/dicatat oleh, jumlah ± dan saldo SETELAH catatan itu. */
+  var SL = { filter: 'semua', q: '' }, slDlg = $('#lsk-dlg');
+  function slSumber(r) {
+    if (r.sumber === 'transaksi') return 'Otomatis dari Transaksi';
+    if (r.sumber === 'tetap') return 'Biaya tetap bulanan';
+    return r.dicatat_nama ? 'oleh ' + r.dicatat_nama + (r.dicatat_at ? ' · ' + stamp(r.dicatat_at) : '') : '';
+  }
+  function slFolder(id) {
+    var p = (S.data.projects || []).filter(function (x) { return x.id === id; })[0];
+    return p ? p.nama : '';
+  }
+  function LogSaldo() {
+    if (!S.data || !slDlg) return;
+    var R = hitung(), saldo = R.awal;
+    var list = R.rows.map(function (r) {
+      saldo += r.jenis === 'masuk' ? r.nominal : -r.nominal;
+      return { r: r, saldo: saldo };
+    }).reverse();
+    $('#lsk-sum').innerHTML =
+      '<div class="lsk-sum__main"><span>Saldo kas ' + esc(periodeLabel()) + '</span><strong class="num' + (R.saldo < 0 ? ' is-neg' : '') + '">' + esc(signed(R.saldo)) + '</strong></div>' +
+      '<dl class="lsk-sum__rows num">' +
+        '<div><dt>Saldo awal</dt><dd>' + esc(signed(R.awal)) + '</dd></div>' +
+        '<div><dt>Uang masuk</dt><dd class="is-in">' + esc(plus(R.masuk)) + '</dd></div>' +
+        '<div><dt>Uang keluar</dt><dd class="is-out">' + esc(minus(R.keluar)) + '</dd></div>' +
+      '</dl>';
+    var q = SL.q.trim().toLowerCase();
+    var tampil = list.filter(function (x) {
+      var r = x.r;
+      if (SL.filter !== 'semua' && r.jenis !== SL.filter) return false;
+      if (!q) return true;
+      return [r.keterangan, r.kategori, r.no_invoice, r.customer, r.dicatat_nama, slFolder(r.project_id)].some(function (v) {
+        return v && String(v).toLowerCase().indexOf(q) !== -1;
+      });
+    });
+    if (!tampil.length) {
+      $('#lsk-list').innerHTML = '<p class="lsk-empty">' + (list.length ? 'Tidak ada catatan yang cocok.' : 'Belum ada catatan kas di ' + esc(periodeLabel()) + '.') + '</p>';
+      return;
+    }
+    var html = '', tgl = null;
+    tampil.forEach(function (x) {
+      var r = x.r, masuk = r.jenis === 'masuk';
+      if (r.tanggal !== tgl) {
+        if (tgl !== null) html += '</ul>';
+        tgl = r.tanggal;
+        html += '<h4 class="lsk-date num">' + esc(MH.date(r.tanggal)) + '</h4><ul class="lsk-day">';
+      }
+      var meta = [masuk ? (r.customer ? 'dari ' + r.customer : '') : r.kategori, slFolder(r.project_id) ? 'Folder ' + slFolder(r.project_id) : '', slSumber(r)]
+        .filter(Boolean).map(esc).join(' · ');
+      html += '<li class="lsk-item">' +
+        '<i class="lsk-ic ' + (masuk ? 'is-in ri-arrow-left-down-line' : 'is-out ri-arrow-right-up-line') + '" aria-hidden="true"></i>' +
+        '<div class="lsk-item__txt"><b>' + esc(r.keterangan || r.kategori || r.no_invoice || '—') + '</b>' + (meta ? '<small>' + meta + '</small>' : '') + '</div>' +
+        '<div class="lsk-item__num num"><b class="' + (masuk ? 'is-in' : 'is-out') + '">' + esc(masuk ? plus(r.nominal) : minus(r.nominal)) + '</b>' +
+        '<small>Saldo ' + esc(signed(x.saldo)) + '</small></div></li>';
+    });
+    $('#lsk-list').innerHTML = html + '</ul>' +
+      '<p class="lsk-awal num">Saldo awal ' + esc(periodeLabel()) + ': <b>' + esc(signed(R.awal)) + '</b></p>';
+  }
+  function bukaLog() {
+    SL.filter = 'semua'; SL.q = '';
+    $('#lsk-cari').value = '';
+    $$('#lsk-filter [data-lsk]').forEach(function (b) { var on = b.getAttribute('data-lsk') === 'semua'; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); });
+    LogSaldo();
+    MH.openModal(slDlg);
+    $('#lsk-list').scrollTop = 0;
+  }
+  if (slDlg) {
+    $('#lk-kpis').addEventListener('click', function (e) {
+      if (e.target.closest('a')) return;            // "Kembali ke buku aktif"
+      if (e.target.closest('.kpi--log')) bukaLog();
+    });
+    $('#lk-kpis').addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('kpi--log')) { e.preventDefault(); bukaLog(); }
+    });
+    $('#lsk-filter').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-lsk]');
+      if (!b) return;
+      SL.filter = b.getAttribute('data-lsk');
+      $$('#lsk-filter [data-lsk]').forEach(function (x) { var on = x === b; x.classList.toggle('is-active', on); x.setAttribute('aria-pressed', on); });
+      LogSaldo();
+    });
+    $('#lsk-cari').addEventListener('input', MH.debounce(function () { SL.q = $('#lsk-cari').value; LogSaldo(); }, 150));
+    $$('[data-close]', slDlg).forEach(function (b) { b.addEventListener('click', function () { MH.closeModal(slDlg); }); });
   }
 
   /* ---- Banner nota belum ada ---- */
