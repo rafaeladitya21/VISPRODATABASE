@@ -118,7 +118,8 @@ function render_sidebar(string $active, array $user): void
         }
         foreach ($menu as $section => $items):
             // Admin: menu fitur yang dimatikan Super Admin disembunyikan (includes/fitur.php)
-            $items = array_filter($items, fn($k) => fitur_on($user, (string)$k), ARRAY_FILTER_USE_KEY);
+            // Transaksi tinggal Input Transaksi Customer → disembunyikan bagi Admin tanpa fitur itu
+            $items = array_filter($items, fn($k) => fitur_on($user, (string)$k) && ($k !== 'transaksi' || fitur_on($user, 'transaksi-client')), ARRAY_FILTER_USE_KEY);
             if (!$items) continue; ?>
         <p class="sidebar__label"><?= e($section) ?></p>
         <ul class="sidebar__list">

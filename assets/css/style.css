@@ -5622,10 +5622,8 @@ a.tg-ev:hover { color: var(--ink); text-decoration: underline; }
 .lk-rw__foot { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 400; color: var(--muted); }
 .lk-rw__empty { margin: 14px 0 0; font-size: 14px; font-weight: 400; color: var(--muted); }
 .lk-rw__empty span { display: block; margin-bottom: 4px; font-weight: 500; color: var(--ink); }
-/* Runway kas ↔ Transaksi › Runway: judul kartu & catatan jadi tautan */
-.lk-rw__link { color: inherit; text-decoration: none; }
-.lk-rw__link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.lk-rw__empty a, .rw-now__note a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
+/* Runway kas: tautan di catatan kosong */
+.lk-rw__empty a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
 
 /* Jadwal Saya: kartu menuju Plotting Kamera (operator kamera) — assets/js/k-jadwal.js */
 .kj-plot { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; text-decoration: none; color: inherit;
@@ -5916,11 +5914,8 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .main:has(#tk-modal) .page-head { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 16px; }
   .tx-head-search { max-width: none; }
   .main:has(#tk-modal) #tx-new { width: 100%; justify-content: center; }
-  .tx-tabs { display: flex; width: 100%; }
-  .tx-tabs__btn { flex: 1; justify-content: center; padding: 0 10px; }
 }
 @media (max-width: 640px) {
-  .tx-tabs__btn { font-size: 13px; gap: 4px; }
   .tx-kas .table-wrap { overflow: visible; }
   .tx-kas .table thead { display: none; }
   .tx-kas .table, .tx-kas .table tbody { display: block; }
@@ -5939,34 +5934,11 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .tx-kas__name { display: block; font-weight: 500; overflow-wrap: anywhere; }
   .tx-kas__sub { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
   .tx-kas__type { padding: 2px 8px 2px 6px; font-size: 11px; }
-  .rw-now__big { font-size: 36px; }
-  .rw-form__foot .btn { width: 100%; justify-content: center; }
 }
 
-/* Transaksi: tab dua fitur — Keluar Masuk · Input Transaksi Customer */
-.tx-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 16px; background: var(--white); border: 1px solid var(--line); border-radius: 999px; }
-.tx-tabs__btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 999px;
-  font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: none; }
-.tx-tabs__btn i { font-size: 16px; line-height: 1; }
-.tx-tabs__btn:hover { color: var(--ink); }
-.tx-tabs__btn.is-active { background: var(--ink); color: var(--white); }
-.main:has(#tx-editor:not([hidden])) .tx-tabs { display: none; }
 
-/* Transaksi › Runway: ringkasan runway (kiri) + form saldo awal kas (kanan) */
-.rw-setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 20px; align-items: start; }
-@media (max-width: 900px) { .rw-setup { grid-template-columns: minmax(0, 1fr); } }
-.rw-now { margin: 0; }
-.rw-now__head { display: flex; justify-content: space-between; align-items: center; }
-.rw-now__big { margin: 12px 0 16px; font: 500 44px/1 var(--font-display); letter-spacing: -.02em; }
-.rw-now__big small { margin-left: 6px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
-.rw-now__list { margin: 0; display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
-.rw-now__list div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-.rw-now__list dt { color: var(--muted); }
-.rw-now__list dd { margin: 0; font-weight: 500; text-align: right; }
-.rw-now__note { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
-.rw-form__sub { margin: 6px 0 18px; font-size: 14px; color: var(--muted); }
-.rw-form .grid2 { gap: 12px; }
-.rw-form__foot { display: flex; justify-content: flex-end; margin-top: 16px; }
+/* Transaksi: pesan bila Admin tanpa akses Input Transaksi Customer */
+.tx-kosong { margin: 0; padding: 24px; background: var(--white); border: 1px solid var(--line); border-radius: 16px; color: var(--muted); font-size: 14px; }
 
 /* ===== Laporan › Keluar Masuk per Project (includes/kas-keluar-masuk.php · transaksi-kas.js) =====
    Kotak folder → isi folder (3 angka + bar terpakai/sisa + tabel ringkas + centang & pindahkan) */

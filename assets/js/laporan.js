@@ -465,22 +465,21 @@
      Hanya bulan di tahun yang dimuat & tidak melewati bulan berjalan. */
   function Runway() {
     var el = $('#lk-rw');
-    // Tanggal acuan = akhir periode yang dipilih, maks. hari ini (sama dengan kartu angka) — rumus MH.runway (app.js),
-    // SAMA dengan Transaksi › Runway, jadi angka di kedua halaman selalu cocok.
+    // Tanggal acuan = akhir periode yang dipilih, maks. hari ini (sama dengan kartu angka); rumus di MH.runway (app.js).
     var ref = S.bulan ? new Date(S.tahun, S.bulan, 0) : new Date(S.tahun, 11, 31);
     if (ref > now) ref = now;
     var RW = MH.runway(S.data.harian, iso(ref));
     var bln = RW.bulan, st = RW.status, label = RW.label, angka = RW.angka;
     var head = function (badge) {
       return '<div class="lk-rw__head"><h2 class="card__title" id="lk-rw-title">' +
-        '<a class="lk-rw__link" href="transaksi.php?tab=runway" title="Atur saldo awal kas di Transaksi › Runway">Runway kas</a></h2>' + (badge || '') + '</div>';
+        'Runway kas</h2>' + (badge || '') + '</div>';
     };
 
     // Belum ada data: saldo 0 & pengeluaran 0 → teks netral, tanpa badge / angka / garis
     if (RW.kosong) {
       el.className = 'card lk-rw fbu is-kosong';
       el.innerHTML = head() + '<p class="lk-rw__empty"><span>Belum ada data kas</span>' +
-        'Isi saldo awal di <a href="transaksi.php?tab=runway">Transaksi › Runway</a> atau catat uang masuk / keluar dulu.</p>';
+        'Catat uang masuk / keluar dulu di Keluar Masuk per Project.</p>';
       return;
     }
     var msg;

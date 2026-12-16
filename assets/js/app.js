@@ -68,7 +68,7 @@
   MH.num = function (n) { return fmt.format(Math.round(Number(n) || 0)); };
   MH.rupiah = function (n) { return 'Rp ' + MH.num(n); };
 
-  /* --- Runway kas: SATU rumus untuk Laporan (kartu Runway kas) & Transaksi › Runway ---
+  /* --- Runway kas: rumus kartu Runway kas di Laporan ---
      harian = api/kas.php → harian [[tanggal, masuk, keluar, …], …] (seluruh buku aktif); ref = 'YYYY-MM-DD' (default hari ini).
      saldo = semua masuk − keluar s/d ref · burn = pengeluaran 3 bulan terakhir (> ref−3 bln, ≤ ref) ÷ 3
      bulan = saldo ÷ burn (saldo ≤ 0 → 0; belum ada pengeluaran → Infinity, tampil "12+") */
