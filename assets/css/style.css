@@ -6251,3 +6251,18 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .kpi__log { font-size: 0; }                       /* HP: cukup ikon panah */
   .kpi__log i { font-size: 16px; }
 }
+
+/* Biaya per kategori: persen dari nilai project jadi angka utama + baris Total operasional */
+.tk-kat__val b { min-width: 52px; text-align: right; font-size: 15px; }
+.tk-kat__val small { min-width: 0; }
+.tk-kat__total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 10px 12px;
+  font-size: 14px; font-weight: 600; background: var(--soft); border-radius: 10px; }
+.tk-kat__total .num { display: flex; align-items: baseline; gap: 8px; }
+.tk-kat__total b { font-size: 17px; }
+.tk-kat__total small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.tk-kat__total.is-over { color: #B91C1C; background: #FEF2F2; }
+[data-theme="dark"] .tk-kat__total.is-over { color: #F87171; background: rgba(239, 68, 68, .1); }
+@media (max-width: 640px) {
+  .tk-kat__head { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .tk-kat__head span { font-size: 12px; }
+}

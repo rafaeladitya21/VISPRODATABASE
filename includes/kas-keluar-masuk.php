@@ -52,7 +52,7 @@ declare(strict_types=1);
     </div>
     <!-- 3 angka utama + bar: dari uang masuk, berapa persen terpakai & berapa persen sisa -->
     <div class="tk-stats" id="tk-stats"></div>
-    <!-- Pengeluaran per kategori (Operasional · Sewa Alat · Jasa Manpower · Lain-lain): terbesar → terkecil -->
+    <!-- Biaya per kategori: % dari nilai project (uang masuk folder) + total operasional — transaksi-kas.js → katHtml -->
     <div class="tk-kat" id="tk-kat" hidden></div>
 
     <!-- Muncul saat ada transaksi dicentang -->

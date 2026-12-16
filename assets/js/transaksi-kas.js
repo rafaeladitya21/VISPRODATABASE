@@ -2,7 +2,7 @@
    Tampilan awal  : kotak folder — nama, jumlah transaksi, uang masuk / keluar, sisa + bar kecil.
                     "Belum dipilah" (transaksi tanpa folder) paling depan bila ada isinya.
    Folder dibuka  : 3 angka (Uang masuk · Uang keluar = X% dari uang masuk · Sisa = Y%) + bar merah/hijau,
-                    Pengeluaran per kategori (Operasional · Sewa Alat · Jasa Manpower · Lain-lain) terbesar → terkecil,
+                    Biaya per kategori (Operasional · Sewa Alat · Jasa Manpower · Lain-lain) = % dari nilai project (uang masuk) + total operasional,
                     tabel ringkas Tanggal · Nama transaksi · Jumlah (+ hijau / − merah).
                     Centang transaksi → "Pindahkan ke [folder]" (banyak sekaligus). Ganti nama / Hapus folder.
    Kotak Cari     : tampilan awal → menyaring folder (nama folder atau isinya); di dalam folder → menyaring transaksi.
@@ -108,22 +108,28 @@
     return Object.keys(g).map(function (k) { return g[k]; })
       .sort(function (a, b) { return b.total - a.total || a.nama.localeCompare(b.nama); });
   }
-  /** Rincian kategori di isi folder: bar per kategori (% dari uang keluar) + tanda Paling besar / Paling kecil */
+  /** Biaya per kategori di isi folder: persen DARI NILAI PROJECT (= uang masuk folder ini) + total operasional.
+      Bar = porsi dari nilai project (maks. 100%). Tanda Paling besar / Paling kecil. Belum ada uang masuk → persen "—". */
   function katHtml(f) {
     var kat = perKategori(f.rows);
     if (!kat.length) return '';
-    var max = kat[0].total, lain = kat.filter(function (k) { return k.nama === LAIN; })[0];
+    var nilai = f.masuk, lain = kat.filter(function (k) { return k.nama === LAIN; })[0];
     var n = kat.length;
-    return '<div class="tk-kat__head"><h4>Pengeluaran per kategori</h4><span class="num">' + rp(f.keluar) + '</span></div>' +
+    var persen = function (v) { return nilai ? pct(v * 100 / nilai) : '—'; };
+    var lebar = function (v) { return nilai ? Math.min(v * 100 / nilai, 100) : (f.keluar ? v * 100 / f.keluar : 0); };
+    var tot = nilai ? f.keluar * 100 / nilai : null;
+    return '<div class="tk-kat__head"><h4>Biaya per kategori</h4><span class="num">' +
+        (nilai ? 'dari nilai project ' + rp(nilai) : 'belum ada uang masuk (nilai project)') + '</span></div>' +
       '<ol class="tk-kat__list">' + kat.map(function (k, i) {
-        var p = f.keluar ? k.total * 100 / f.keluar : 0;
         var tag = n > 1 && i === 0 ? '<em class="is-max">Paling besar</em>' : n > 1 && i === n - 1 ? '<em class="is-min">Paling kecil</em>' : '';
         return '<li' + (i === 0 && n > 1 ? ' class="is-top"' : '') + '><div class="tk-kat__row"><span class="tk-kat__name">' + esc(k.nama) + tag + '</span>' +
-          '<span class="tk-kat__val num"><b>' + rp(k.total) + '</b><small>' + pct(p) + '</small></span></div>' +
-          '<div class="tk-kat__bar" aria-hidden="true"><i style="width:' + (max ? k.total * 100 / max : 0).toFixed(2) + '%"></i></div>' +
+          '<span class="tk-kat__val num"><b>' + persen(k.total) + '</b><small>' + rp(k.total) + '</small></span></div>' +
+          '<div class="tk-kat__bar" aria-hidden="true"><i style="width:' + lebar(k.total).toFixed(2) + '%"></i></div>' +
           '<small class="tk-kat__n num">' + k.n + ' transaksi</small></li>';
       }).join('') + '</ol>' +
-      (lain ?'<p class="tk-kat__tip">Ada ' + lain.n + ' pengeluaran di "' + LAIN + '". Centang lalu pilih <b>Ubah kategori</b> supaya rinciannya lebih jelas.</p>' : '');
+      '<div class="tk-kat__total' + (tot !== null && tot > 100 ? ' is-over' : '') + '"><span>Total operasional</span>' +
+        '<span class="num"><b>' + persen(f.keluar) + '</b><small>' + rp(f.keluar) + '</small></span></div>' +
+      (lain ? '<p class="tk-kat__tip">Ada ' + lain.n + ' pengeluaran di "' + LAIN + '". Centang lalu pilih <b>Ubah kategori</b> supaya rinciannya lebih jelas.</p>' : '');
   }
 
   /* ---------------- Tampilan awal: kotak folder ---------------- */
@@ -160,7 +166,7 @@
              barHtml(f.masuk, f.keluar) +
              '<span class="tk-fold__sisa num">Sisa <b class="' + (sisa < 0 ? 'is-neg' : '') + '">' + (sisa < 0 ? '−' : '') + rp(Math.abs(sisa)) + '</b>' +
                (p.sisa === null ? '' : ' <small>(' + pct(p.sisa) + ')</small>') + '</span>' +
-             (top ? '<span class="tk-fold__top-kat">Terbesar: <b>' + esc(top.nama) + '</b></span>' : '')
+             (top ? '<span class="tk-fold__top-kat">Terbesar: <b>' + esc(top.nama) + (f.masuk ? ' ' + pct(top.total * 100 / f.masuk) : '') + '</b>' + (f.masuk ? ' dari nilai project' : '') + '</span>' : '')
            : '') +
         '</button></li>';
     }).join('') + '</ul>';
