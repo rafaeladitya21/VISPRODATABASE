@@ -108,28 +108,32 @@
     return Object.keys(g).map(function (k) { return g[k]; })
       .sort(function (a, b) { return b.total - a.total || a.nama.localeCompare(b.nama); });
   }
-  /** Biaya per kategori di isi folder: persen DARI NILAI PROJECT (= uang masuk folder ini) + total operasional.
-      Bar = porsi dari nilai project (maks. 100%). Tanda Paling besar / Paling kecil. Belum ada uang masuk → persen "—". */
+  /** Biaya per kategori (ringkas): satu bar berwarna = porsi tiap kategori dari NILAI PROJECT (uang masuk folder),
+      lalu daftar  ● Kategori ……… 17%  Rp 3,85 jt  (terbesar dulu). Belum ada uang masuk → persen "—". */
+  var WARNA = { 'Jasa Manpower': '#8B5CF6', 'Sewa Alat': '#3B82F6', 'Operasional': '#F59E0B', 'Lain-lain': '#9CA3AF' };
+  var WARNA_LAIN = ['#EC4899', '#14B8A6', '#F97316', '#64748B'];
+  function warna(nama, i) { return WARNA[nama] || WARNA_LAIN[i % WARNA_LAIN.length]; }
+  function rpPendek(n) {
+    var f = function (v) { return v.toLocaleString('id-ID', { maximumFractionDigits: 2 }); };
+    return 'Rp ' + (n >= 1e9 ? f(n / 1e9) + ' M' : n >= 1e6 ? f(n / 1e6) + ' jt' : n >= 1e3 ? Math.round(n / 1e3) + ' rb' : MH.num(n));
+  }
   function katHtml(f) {
     var kat = perKategori(f.rows);
     if (!kat.length) return '';
-    var nilai = f.masuk, lain = kat.filter(function (k) { return k.nama === LAIN; })[0];
-    var n = kat.length;
+    var nilai = f.masuk, dasar = nilai || f.keluar, lain = kat.filter(function (k) { return k.nama === LAIN; })[0];
     var persen = function (v) { return nilai ? pct(v * 100 / nilai) : '—'; };
-    var lebar = function (v) { return nilai ? Math.min(v * 100 / nilai, 100) : (f.keluar ? v * 100 / f.keluar : 0); };
-    var tot = nilai ? f.keluar * 100 / nilai : null;
-    return '<div class="tk-kat__head"><h4>Biaya per kategori</h4><span class="num">' +
-        (nilai ? 'dari nilai project ' + rp(nilai) : 'belum ada uang masuk (nilai project)') + '</span></div>' +
-      '<ol class="tk-kat__list">' + kat.map(function (k, i) {
-        var tag = n > 1 && i === 0 ? '<em class="is-max">Paling besar</em>' : n > 1 && i === n - 1 ? '<em class="is-min">Paling kecil</em>' : '';
-        return '<li' + (i === 0 && n > 1 ? ' class="is-top"' : '') + '><div class="tk-kat__row"><span class="tk-kat__name">' + esc(k.nama) + tag + '</span>' +
-          '<span class="tk-kat__val num"><b>' + persen(k.total) + '</b><small>' + rp(k.total) + '</small></span></div>' +
-          '<div class="tk-kat__bar" aria-hidden="true"><i style="width:' + lebar(k.total).toFixed(2) + '%"></i></div>' +
-          '<small class="tk-kat__n num">' + k.n + ' transaksi</small></li>';
-      }).join('') + '</ol>' +
-      '<div class="tk-kat__total' + (tot !== null && tot > 100 ? ' is-over' : '') + '"><span>Total operasional</span>' +
-        '<span class="num"><b>' + persen(f.keluar) + '</b><small>' + rp(f.keluar) + '</small></span></div>' +
-      (lain ? '<p class="tk-kat__tip">Ada ' + lain.n + ' pengeluaran di "' + LAIN + '". Centang lalu pilih <b>Ubah kategori</b> supaya rinciannya lebih jelas.</p>' : '');
+    var bar = kat.map(function (k, i) {
+      return '<i style="width:' + Math.min(k.total * 100 / dasar, 100).toFixed(2) + '%;background:' + warna(k.nama, i) + '" title="' + esc(k.nama + ' ' + persen(k.total)) + '"></i>';
+    }).join('');
+    return '<div class="tk-kat__head"><h4>Biaya per kategori</h4>' +
+        '<span class="num' + (nilai && f.keluar > nilai ? ' is-over' : '') + '">Total <b>' + persen(f.keluar) + '</b> dari nilai project</span></div>' +
+      '<div class="tk-kat__bar" role="img" aria-label="Porsi biaya dari nilai project">' + bar + '</div>' +
+      '<ul class="tk-kat__list">' + kat.map(function (k, i) {
+        return '<li><span class="tk-kat__name"><i style="background:' + warna(k.nama, i) + '"></i>' + esc(k.nama) + '</span>' +
+          '<b class="num">' + persen(k.total) + '</b><small class="num">' + rpPendek(k.total) + '</small></li>';
+      }).join('') + '</ul>' +
+      (nilai ? '' : '<p class="tk-kat__tip">Belum ada uang masuk, jadi persen dari nilai project belum bisa dihitung.</p>') +
+      (lain ? '<p class="tk-kat__tip">' + lain.n + ' pengeluaran masih "' + LAIN + '" — centang lalu <b>Ubah kategori</b>.</p>' : '');
   }
 
   /* ---------------- Tampilan awal: kotak folder ---------------- */
