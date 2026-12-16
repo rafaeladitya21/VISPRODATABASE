@@ -10,14 +10,17 @@
 declare(strict_types=1);
 ?>
 <!-- Keluar Masuk: folder per project → isi folder -->
-<section class="card card--flush tx-kas fbu" aria-labelledby="tx-kas-title">
-  <div class="lk-tbl-head tx-kas__head">
-    <h2 class="card__title" id="tx-kas-title">Keluar Masuk</h2>
+<section class="card card--flush tk-box fbu" aria-labelledby="tx-kas-title">
+  <div class="lk-tbl-head tk-box__head">
+    <div>
+      <h2 class="card__title" id="tx-kas-title">Keluar Masuk per Project</h2>
+      <p class="tk-box__sub" id="tk-box-sub">Setiap project punya folder sendiri. Klik folder untuk melihat transaksinya.</p>
+    </div>
     <div class="lk-tbl-tools">
-      <label class="search tx-kas__search">
+      <label class="search tk-search">
         <span class="sr-only">Cari transaksi atau folder</span>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input class="input" type="search" id="tx-search" name="q_kas_7f1" placeholder="Cari transaksi atau folder…"
+        <input class="input" type="search" id="tx-search" name="q_kas_7f1" placeholder="Cari…"
                autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
       </label>
       <button class="btn btn--secondary" type="button" id="tk-folder-new">
@@ -32,28 +35,49 @@ declare(strict_types=1);
   </div>
 
   <!-- Tampilan awal: kotak folder (transaksi-kas.js → renderFolders) -->
-  <div class="tk-folders" id="tk-folders" aria-live="polite"><p class="tx-kas__empty">Memuat…</p></div>
+  <div class="tk-folders" id="tk-folders" aria-live="polite"><p class="tk-empty">Memuat…</p></div>
 
-  <!-- Folder dibuka: judul + ringkasan + aksi folder (transaksi-kas.js → renderIsi) -->
-  <div class="tk-isi__head" id="tk-isi-head" hidden>
-    <nav class="tk-crumb" aria-label="Lokasi folder">
-      <button type="button" class="tk-crumb__back" id="tk-back"><i class="ri-arrow-left-line" aria-hidden="true"></i>Semua folder</button>
-      <span aria-hidden="true">/</span>
-      <strong id="tk-isi-nama"></strong>
-    </nav>
-    <div class="tk-isi__acts" id="tk-isi-acts">
-      <button type="button" class="btn btn--secondary btn--sm" id="tk-folder-ubah"><i class="ri-pencil-line" aria-hidden="true"></i>Ganti nama</button>
-      <button type="button" class="btn btn--secondary btn--sm tk-danger" id="tk-folder-hapus"><i class="ri-delete-bin-line" aria-hidden="true"></i>Hapus folder</button>
+  <!-- Folder dibuka (transaksi-kas.js → renderIsi) -->
+  <div class="tk-isi" id="tk-isi" hidden>
+    <div class="tk-isi__top">
+      <button type="button" class="tk-back" id="tk-back"><i class="ri-arrow-left-line" aria-hidden="true"></i>Semua folder</button>
+      <div class="tk-isi__title">
+        <i class="ri-folder-3-fill" id="tk-isi-ikon" aria-hidden="true"></i>
+        <h3 id="tk-isi-nama"></h3>
+      </div>
+      <div class="tk-isi__acts" id="tk-isi-acts">
+        <button type="button" class="btn btn--secondary" id="tk-folder-ubah"><i class="ri-pencil-line" aria-hidden="true"></i>Ganti nama</button>
+        <button type="button" class="btn btn--secondary tk-danger" id="tk-folder-hapus"><i class="ri-delete-bin-line" aria-hidden="true"></i>Hapus folder</button>
+      </div>
     </div>
-    <div class="tk-isi__sum num" id="tk-isi-sum"></div>
-  </div>
-  <div class="table-wrap" id="tk-isi-tabel" hidden>
-    <table class="table">
-      <thead>
-        <tr><th>Tanggal</th><th>Nama</th><th>Customer</th><th>Vendor</th><th class="r">Total</th><th>Type</th><th class="tx-kas__aksi"><span class="sr-only">Hapus</span></th></tr>
-      </thead>
-      <tbody id="tx-kas-body"><tr><td colspan="7" class="tx-kas__empty">Memuat…</td></tr></tbody>
-    </table>
+    <!-- 3 angka utama + bar: dari uang masuk, berapa persen terpakai & berapa persen sisa -->
+    <div class="tk-stats" id="tk-stats"></div>
+
+    <!-- Muncul saat ada transaksi dicentang -->
+    <div class="tk-bulk" id="tk-bulk" hidden>
+      <strong id="tk-bulk-n"></strong>
+      <label class="tk-bulk__to"><span>Pindahkan ke</span>
+        <select class="input" id="tk-bulk-to" aria-label="Folder tujuan"></select>
+      </label>
+      <button type="button" class="btn btn--primary" id="tk-bulk-go">Pindahkan</button>
+      <button type="button" class="btn btn--secondary" id="tk-bulk-batal">Batal</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table tk-table">
+        <thead>
+          <tr>
+            <th class="tk-cek"><input type="checkbox" id="tk-cek-all" aria-label="Pilih semua transaksi"></th>
+            <th>Tanggal</th>
+            <th>Nama transaksi</th>
+            <th class="r">Jumlah</th>
+            <th class="tk-aksi"><span class="sr-only">Hapus</span></th>
+          </tr>
+        </thead>
+        <tbody id="tx-kas-body"></tbody>
+      </table>
+    </div>
+    <p class="tk-hint" id="tk-hint"></p>
   </div>
 </section>
 

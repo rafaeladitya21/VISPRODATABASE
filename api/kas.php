@@ -5,7 +5,7 @@
  *                    buku kosong = buku aktif (terbaru). Tiap buku mulai Rp 0 — lihat KAS_SEMUA_SQL.
  *   GET ?stamp=1     → { stamp } penanda perubahan (dicek berkala oleh halaman)
  *   POST {jenis, tanggal, kategori, nominal, keterangan, no_invoice?, link_nota?, project_id? | project_baru?} → { item }
- *   POST ?aksi=project {id, project_id | project_baru} → pindahkan catatan manual ke project (0 / kosong = tanpa project)
+ *   POST ?aksi=project {id | ids[], project_id | project_baru} → pindahkan catatan manual ke folder (0 / kosong = tanpa project)
  *   POST ?aksi=folder {nama} → folder (project) baru kosong · ?aksi=folder_ubah {id, nama} → ganti nama
  *   POST ?aksi=folder_hapus {id} → hapus folder; catatannya pindah ke "Tanpa project" (tidak ikut terhapus)
  *   PUT  {id, …sama dengan POST}                                                → { item }
@@ -116,16 +116,20 @@ try {
 
     // Keluar Masuk: pilih project untuk satu catatan manual (dipilih manual per baris)
     if ($method === 'POST' && ($_GET['aksi'] ?? '') === 'project') {
+        // {id} satu catatan, atau {ids: [..]} banyak sekaligus (centang di isi folder → "Pindahkan ke folder")
         $in = read_json();
-        $id = (int)($in['id'] ?? 0);
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array)($in['ids'] ?? [$in['id'] ?? 0])), fn($v) => $v > 0)));
+        if (!$ids) json_error('Pilih transaksi yang mau dipindahkan.');
+        if (count($ids) > 500) json_error('Maksimal 500 transaksi sekali pindah.');
         $pid = kas_project_input($in, $uid);
-        $n = kas_as_user($uid, function (PDO $pdo) use ($id, $pid) {
-            $st = $pdo->prepare('UPDATE kas SET project_id = ? WHERE id = ? AND dihapus_at IS NULL');
-            $st->execute([$pid, $id]);
+        $n = kas_as_user($uid, function (PDO $pdo) use ($ids, $pid) {
+            $st = $pdo->prepare('UPDATE kas SET project_id = ? WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') AND dihapus_at IS NULL');
+            $st->execute(array_merge([$pid], $ids));
             return $st->rowCount();
         });
-        if (!$n) json_error('Catatan tidak ditemukan — mungkin sudah dihapus admin lain.', 404);
-        json_response(['ok' => true, 'item' => kas_get($id), 'projects' => kas_project_list()]);
+        if (!$n) json_error('Transaksi tidak ditemukan — mungkin sudah dihapus admin lain.', 404);
+        json_response(['ok' => true, 'pindah' => $n, 'project_id' => $pid, 'item' => count($ids) === 1 ? kas_get($ids[0]) : null,
+                       'projects' => kas_project_list()]);
     }
 
     if ($method === 'POST') {
