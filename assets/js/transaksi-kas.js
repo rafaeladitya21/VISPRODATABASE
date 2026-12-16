@@ -112,6 +112,31 @@
         : '') + '</td></tr>';
   }
 
+  /** Persen 1 desimal gaya Indonesia (12,5%) */
+  function pct(n) { return (Math.round(n * 10) / 10).toLocaleString('id-ID') + '%'; }
+  /**
+   * Persentase uang di dalam folder:
+   *   bar  = porsi pemasukan vs pengeluaran dari total uang yang bergerak (masuk + keluar = 100%)
+   *   teks = pengeluaran sebagai % dari pemasukan (biaya project) · margin = selisih ÷ pemasukan
+   */
+  function persenHtml(masuk, keluar) {
+    var total = masuk + keluar;
+    if (!total) return '<div class="tk-pct is-empty">Belum ada uang masuk atau keluar di folder ini.</div>';
+    var pIn = masuk * 100 / total, pOut = 100 - pIn;
+    var biaya = masuk ? pct(keluar * 100 / masuk) + ' dari pemasukan' : 'belum ada pemasukan';
+    var margin = masuk ? (masuk - keluar) * 100 / masuk : null;
+    return '<div class="tk-pct">' +
+      '<div class="tk-pct__bar" role="img" aria-label="Pemasukan ' + pct(pIn) + ', pengeluaran ' + pct(pOut) + '">' +
+        (pIn ? '<i class="is-in" style="width:' + pIn.toFixed(2) + '%"></i>' : '') +
+        (pOut ? '<i class="is-out" style="width:' + pOut.toFixed(2) + '%"></i>' : '') + '</div>' +
+      '<div class="tk-pct__legend num">' +
+        '<span class="is-in"><b>' + pct(pIn) + '</b> Pemasukan</span>' +
+        '<span class="is-out"><b>' + pct(pOut) + '</b> Pengeluaran</span>' +
+        '<span>Pengeluaran = <b>' + biaya + '</b></span>' +
+        (margin === null ? '' : '<span>Margin <b class="tk-net' + (margin < 0 ? ' is-neg' : '') + '">' + pct(margin) + '</b></span>') +
+      '</div></div>';
+  }
+
   function renderIsi() {
     var q = (search && search.value || '').trim().toLowerCase();
     var f = ringkas()[buka] || { key: buka, nama: namaFolder(buka), rows: [], masuk: 0, keluar: 0 };
@@ -120,7 +145,8 @@
     document.getElementById('tk-isi-acts').hidden = tanpa;   // "Tanpa project" bukan folder sungguhan
     document.getElementById('tk-isi-sum').innerHTML =
       '<span>' + f.rows.length + ' catatan</span><span class="is-in">Masuk ' + rp(f.masuk) + '</span>' +
-      '<span class="is-out">Keluar ' + rp(f.keluar) + '</span><span>Selisih ' + selisihHtml(f.masuk - f.keluar) + '</span>';
+      '<span class="is-out">Keluar ' + rp(f.keluar) + '</span><span>Selisih ' + selisihHtml(f.masuk - f.keluar) + '</span>' +
+      persenHtml(f.masuk, f.keluar);
     var list = q ? f.rows.filter(function (r) { return cocok(r, q); }) : f.rows;
     body.innerHTML = list.length ? list.map(barisHtml).join('') :
       '<tr><td colspan="7" class="tx-kas__empty">' + (q ? 'Tidak ada yang cocok dengan pencarian.' :
