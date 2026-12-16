@@ -6,6 +6,8 @@
  *   GET ?stamp=1     → { stamp } penanda perubahan (dicek berkala oleh halaman)
  *   POST {jenis, tanggal, kategori, nominal, keterangan, no_invoice?, link_nota?, project_id? | project_baru?} → { item }
  *   POST ?aksi=project {id, project_id | project_baru} → pindahkan catatan manual ke project (0 / kosong = tanpa project)
+ *   POST ?aksi=folder {nama} → folder (project) baru kosong · ?aksi=folder_ubah {id, nama} → ganti nama
+ *   POST ?aksi=folder_hapus {id} → hapus folder; catatannya pindah ke "Tanpa project" (tidak ikut terhapus)
  *   PUT  {id, …sama dengan POST}                                                → { item }
  *   DELETE ?id= {pin} → soft delete, wajib kode sandi (dihapus_at); tidak pernah DELETE permanen
  *   POST ?aksi=tutup_buku {pin} → KHUSUS SUPER ADMIN (dari Pengaturan › Buku Kas, tanpa kunci Laporan):
@@ -83,6 +85,33 @@ try {
                        'tahun_list' => array_map('intval', $years), 'stamp' => $stamp,
                        'buku' => $buku, 'buku_list' => kas_buku_list(),
                        'biaya_tetap' => bt_list(), 'projects' => kas_project_list()]);
+    }
+
+    // Keluar Masuk: folder project — buat, ganti nama, hapus (catatan di dalamnya pindah ke "Tanpa project")
+    if ($method === 'POST' && in_array($_GET['aksi'] ?? '', ['folder', 'folder_ubah', 'folder_hapus'], true)) {
+        $in = read_json();
+        $aksi = $_GET['aksi'];
+        $id = (int)($in['id'] ?? 0);
+        if ($aksi === 'folder') {
+            $id = (int)kas_project_input(['project_baru' => kas_project_nama($in['nama'] ?? '')], $uid);
+        } elseif ($aksi === 'folder_ubah') {
+            $nama = kas_project_nama($in['nama'] ?? '');
+            $st = db()->prepare('SELECT id FROM kas_project WHERE nama = ? AND id <> ?');
+            $st->execute([$nama, $id]);
+            if ($st->fetchColumn()) json_error('Nama folder itu sudah dipakai.', 409);
+            $st = db()->prepare('UPDATE kas_project SET nama = ? WHERE id = ?');
+            $st->execute([$nama, $id]);
+            if (!$st->rowCount()) json_error('Folder tidak ditemukan — mungkin sudah dihapus.', 404);
+        } else {
+            // FK ON DELETE SET NULL mengubah baris kas → trigger kas_audit butuh user (kas_as_user)
+            $n = kas_as_user($uid, function (PDO $pdo) use ($id) {
+                $st = $pdo->prepare('DELETE FROM kas_project WHERE id = ?');
+                $st->execute([$id]);
+                return $st->rowCount();
+            });
+            if (!$n) json_error('Folder tidak ditemukan — mungkin sudah dihapus.', 404);
+        }
+        json_response(['ok' => true, 'id' => $id, 'projects' => kas_project_list()]);
     }
 
     // Keluar Masuk: pilih project untuk satu catatan manual (dipilih manual per baris)

@@ -1,30 +1,53 @@
 <?php
 /**
- * Bagian "Keluar Masuk" di halaman Laporan (dulu tab Keluar Masuk di Transaksi):
- * tabel uang masuk / keluar dari buku kas (api/kas.php), dikelompokkan per project (dipilih manual per catatan),
- * + pop-up "Transaksi Baru" (pemasukan / pengeluaran + project) dan pop-up "Project baru".
- * Dipanggil dari laporan.php; JS: assets/js/transaksi-kas.js (id tx-search, tx-new, tx-kas-body, tk-*).
+ * Bagian "Keluar Masuk" di halaman Laporan (dulu tab Keluar Masuk di Transaksi): transaksi per project dalam FOLDER.
+ *   Tampilan awal  = kotak-kotak folder (satu per project + "Tanpa project"): jumlah catatan, masuk / keluar / selisih.
+ *   Folder dibuka  = tabel isi folder (Tanggal · Nama · Customer · Vendor · Total · Type) + pindah folder per catatan,
+ *                    Ganti nama / Hapus folder (catatan di folder yang dihapus pindah ke "Tanpa project").
+ * Data buku kas: api/kas.php; folder = kas_project. Pop-up: "Transaksi Baru" (masuk / keluar + folder) dan "Folder".
+ * Dipanggil dari laporan.php; JS: assets/js/transaksi-kas.js (id tx-search, tx-new, tk-*).
  */
 declare(strict_types=1);
 ?>
-<!-- Keluar Masuk: Tanggal · Nama · Customer · Vendor · Total · Type -->
+<!-- Keluar Masuk: folder per project → isi folder -->
 <section class="card card--flush tx-kas fbu" aria-labelledby="tx-kas-title">
   <div class="lk-tbl-head tx-kas__head">
     <h2 class="card__title" id="tx-kas-title">Keluar Masuk</h2>
     <div class="lk-tbl-tools">
       <label class="search tx-kas__search">
-        <span class="sr-only">Cari transaksi</span>
+        <span class="sr-only">Cari transaksi atau folder</span>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input class="input" type="search" id="tx-search" name="q_kas_7f1" placeholder="Cari nama transaksi…"
+        <input class="input" type="search" id="tx-search" name="q_kas_7f1" placeholder="Cari transaksi atau folder…"
                autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
       </label>
+      <button class="btn btn--secondary" type="button" id="tk-folder-new">
+        <i class="ri-folder-add-line" aria-hidden="true"></i>
+        Folder Baru
+      </button>
       <button class="btn btn--primary" type="button" id="tx-new">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         Transaksi Baru
       </button>
     </div>
   </div>
-  <div class="table-wrap">
+
+  <!-- Tampilan awal: kotak folder (transaksi-kas.js → renderFolders) -->
+  <div class="tk-folders" id="tk-folders" aria-live="polite"><p class="tx-kas__empty">Memuat…</p></div>
+
+  <!-- Folder dibuka: judul + ringkasan + aksi folder (transaksi-kas.js → renderIsi) -->
+  <div class="tk-isi__head" id="tk-isi-head" hidden>
+    <nav class="tk-crumb" aria-label="Lokasi folder">
+      <button type="button" class="tk-crumb__back" id="tk-back"><i class="ri-arrow-left-line" aria-hidden="true"></i>Semua folder</button>
+      <span aria-hidden="true">/</span>
+      <strong id="tk-isi-nama"></strong>
+    </nav>
+    <div class="tk-isi__acts" id="tk-isi-acts">
+      <button type="button" class="btn btn--secondary btn--sm" id="tk-folder-ubah"><i class="ri-pencil-line" aria-hidden="true"></i>Ganti nama</button>
+      <button type="button" class="btn btn--secondary btn--sm tk-danger" id="tk-folder-hapus"><i class="ri-delete-bin-line" aria-hidden="true"></i>Hapus folder</button>
+    </div>
+    <div class="tk-isi__sum num" id="tk-isi-sum"></div>
+  </div>
+  <div class="table-wrap" id="tk-isi-tabel" hidden>
     <table class="table">
       <thead>
         <tr><th>Tanggal</th><th>Nama</th><th>Customer</th><th>Vendor</th><th class="r">Total</th><th>Type</th><th class="tx-kas__aksi"><span class="sr-only">Hapus</span></th></tr>
@@ -59,10 +82,10 @@ declare(strict_types=1);
              autocomplete="off" data-lpignore="true" data-form-type="other">
     </div>
     <div class="field">
-      <label class="field__label" for="tk-proj">Project <span class="lk-opt">(opsional)</span></label>
-      <!-- Diisi transaksi-kas.js: Tanpa project · daftar project · + Project baru… -->
+      <label class="field__label" for="tk-proj">Folder project <span class="lk-opt">(opsional)</span></label>
+      <!-- Diisi transaksi-kas.js: Tanpa project · daftar folder · + Folder baru… -->
       <select class="input" id="tk-proj" name="project"></select>
-      <input class="input tk-proj-baru" id="tk-proj-baru" name="project_baru" maxlength="100" placeholder="Nama project baru, mis. Preston Fest"
+      <input class="input tk-proj-baru" id="tk-proj-baru" name="project_baru" maxlength="100" placeholder="Nama folder baru, mis. Preston Fest"
              autocomplete="off" data-lpignore="true" data-form-type="other" hidden>
     </div>
     <div class="grid2">
@@ -89,11 +112,11 @@ declare(strict_types=1);
   </form>
 </dialog>
 
-<!-- Project baru dari pilihan project di baris tabel → catatan itu langsung masuk project baru -->
+<!-- Folder: buat baru (tombol Folder Baru / + Folder baru… di baris) atau ganti nama — judul & tombol diatur transaksi-kas.js -->
 <dialog class="modal tp-modal" id="tp-modal" aria-labelledby="tp-title">
   <div class="window__bar">
     <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="window__name" id="tp-title">Project baru</span>
+    <span class="window__name" id="tp-title">Folder baru</span>
     <button class="btn-icon modal__close" type="button" data-close aria-label="Tutup">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
@@ -101,7 +124,7 @@ declare(strict_types=1);
   <form class="window__body" id="tp-form" novalidate autocomplete="off" data-form-type="other">
     <p class="tp-for" id="tp-for"></p>
     <div class="field">
-      <label class="field__label" for="tp-nama">Nama project</label>
+      <label class="field__label" for="tp-nama">Nama folder</label>
       <input class="input" id="tp-nama" name="nama" maxlength="100" placeholder="Mis. Preston Fest" data-lpignore="true" data-form-type="other">
     </div>
     <div id="tp-error" hidden></div>

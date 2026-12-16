@@ -1,16 +1,19 @@
-/* Bagian "Keluar Masuk" di halaman Laporan — tabel Tanggal · Nama · Customer · Vendor · Total · Type (Pemasukan / Pengeluaran),
-   DIKELOMPOKKAN PER PROJECT: tiap grup punya baris judul (nama project, jumlah catatan, total masuk / keluar / selisih)
-   dan bisa dilipat. Catatan yang belum dipilih projectnya masuk grup "Tanpa project" (paling atas).
-   Project dipilih manual per catatan lewat dropdown kecil di kolom Nama (+ Project baru…) → POST api/kas.php?aksi=project.
-   Data: api/kas.php?semua=1 (buku kas aktif: catatan manual, transaksi, biaya tetap) + daftar project, terbaru dulu.
-   Kotak Cari ikut menyaring (nama, customer, vendor, project). Dimuat ulang saat data kas berubah (stamp / tab lain).
-   Simpan / hapus / pindah project → event mh:kas-changed (kartu & grafik Laporan di halaman yang sama ikut terbarui). */
+/* Bagian "Keluar Masuk" di halaman Laporan — transaksi per project dalam FOLDER.
+   Tampilan awal  : kotak folder (satu per project, + "Tanpa project" paling depan bila ada isinya): jumlah catatan,
+                    masuk / keluar / selisih, tanggal terakhir. Klik → folder dibuka.
+   Folder dibuka  : tabel Tanggal · Nama · Customer · Vendor · Total · Type; tiap catatan manual punya dropdown
+                    "pindah folder" (+ Folder baru…). Ganti nama / Hapus folder (isinya pindah ke "Tanpa project").
+   Kotak Cari     : di tampilan awal menyaring folder (nama folder atau isinya); di dalam folder menyaring catatan.
+   Data: api/kas.php?semua=1 (buku kas aktif) + projects (= folder). Folder: POST api/kas.php?aksi=folder|folder_ubah|folder_hapus,
+   pindah catatan: ?aksi=project. Simpan / hapus / pindah → event mh:kas-changed (kartu & grafik Laporan ikut terbarui). */
 (function () {
   'use strict';
   var body = document.getElementById('tx-kas-body'), search = document.getElementById('tx-search');
-  if (!body) return;
+  var foldersBox = document.getElementById('tk-folders');
+  if (!body || !foldersBox) return;
+  var isiHead = document.getElementById('tk-isi-head'), isiTabel = document.getElementById('tk-isi-tabel');
   var rows = [], projects = [], stamp = null, esc = MH.esc;
-  var tutup = {};   // grup yang sedang dilipat: { key: true }
+  var buka = null;   // folder yang sedang dibuka: null = tampilan awal, '0' = Tanpa project, '12' = project id 12
   var BARU = 'baru';
 
   function nama(r) { return r.keterangan || r.kategori || r.no_invoice || '—'; }
@@ -18,25 +21,81 @@
     for (var i = 0; i < projects.length; i++) if (projects[i].id === id) return projects[i].nama;
     return '';
   }
+  function keyOf(r) { return r.project_id ? String(r.project_id) : '0'; }
+  function namaFolder(key) { return key === '0' ? 'Tanpa project' : namaProject(+key) || 'Folder'; }
   function rp(n) { return 'Rp ' + MH.num(n); }
+  function selisihHtml(n) { return '<span class="tk-net' + (n < 0 ? ' is-neg' : '') + '">' + (n < 0 ? '−' : '') + rp(Math.abs(n)) + '</span>'; }
+  function cocok(r, q) {
+    return (nama(r) + ' ' + (r.no_invoice || '') + ' ' + r.kategori + ' ' + (r.customer || '') + ' ' + (r.vendor || '')).toLowerCase().indexOf(q) !== -1;
+  }
   function kabari() {
     try { localStorage.setItem('mh-kas-changed', String(Date.now())); } catch (er) {}   // Laporan di tab lain ikut terbarui
     document.dispatchEvent(new CustomEvent('mh:kas-changed'));                       // kartu & grafik Laporan di halaman ini
   }
 
-  /** <option> project: Tanpa project · daftar project · + Project baru… */
+  /** <option> folder: Tanpa project · daftar folder · + Folder baru… */
   function projectOptions(sel) {
     return '<option value="0"' + (!sel ? ' selected' : '') + '>Tanpa project</option>' +
       projects.map(function (p) { return '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(p.nama) + '</option>'; }).join('') +
-      '<option value="' + BARU + '">+ Project baru…</option>';
+      '<option value="' + BARU + '">+ Folder baru…</option>';
   }
 
+  /** Ringkasan semua folder: { key: {key, nama, rows, masuk, keluar, akhir} } — folder kosong ikut */
+  function ringkas() {
+    var g = {};
+    function folder(key) {
+      return g[key] || (g[key] = { key: key, nama: namaFolder(key), rows: [], masuk: 0, keluar: 0, akhir: '' });
+    }
+    projects.forEach(function (p) { folder(String(p.id)); });
+    rows.forEach(function (r) {
+      var f = folder(keyOf(r));
+      f.rows.push(r);
+      if (r.jenis === 'masuk') f.masuk += r.nominal; else f.keluar += r.nominal;
+      if (r.tanggal > f.akhir) f.akhir = r.tanggal;
+    });
+    return g;
+  }
+
+  /* ---------------- Tampilan awal: kotak folder ---------------- */
+  function renderFolders() {
+    var q = (search && search.value || '').trim().toLowerCase();
+    var g = ringkas(), list = Object.keys(g).map(function (k) { return g[k]; });
+    // Tanpa project hanya tampil bila ada isinya; lalu folder dengan catatan terbaru dulu, folder kosong di belakang
+    list = list.filter(function (f) { return f.key !== '0' || f.rows.length; });
+    list.sort(function (a, b) {
+      if (a.key === '0') return -1;
+      if (b.key === '0') return 1;
+      return a.akhir < b.akhir ? 1 : a.akhir > b.akhir ? -1 : a.nama.localeCompare(b.nama);
+    });
+    if (q) list = list.filter(function (f) {
+      f.hit = f.rows.filter(function (r) { return cocok(r, q); }).length;
+      return f.nama.toLowerCase().indexOf(q) !== -1 || f.hit;
+    });
+    if (!list.length) {
+      foldersBox.innerHTML = '<p class="tx-kas__empty">' + (q ? 'Tidak ada folder atau transaksi yang cocok.' : 'Belum ada transaksi. Buat folder project lalu catat transaksinya.') + '</p>';
+      return;
+    }
+    foldersBox.innerHTML = '<ul class="tk-grid">' + list.map(function (f) {
+      var tanpa = f.key === '0', n = f.rows.length;
+      var meta = n ? n + ' catatan' + (f.akhir ? ' · terakhir ' + MH.date(f.akhir) : '') : 'Folder kosong';
+      if (q && f.hit) meta = f.hit + ' cocok dari ' + n + ' catatan';
+      return '<li><button type="button" class="tk-fold' + (tanpa ? ' is-none' : '') + (n ? '' : ' is-empty') + '" data-open="' + f.key + '">' +
+        '<span class="tk-fold__top"><i class="' + (tanpa ? 'ri-folder-unknow-line' : 'ri-folder-3-fill') + '" aria-hidden="true"></i>' +
+        '<span class="tk-fold__name">' + esc(f.nama) + '</span></span>' +
+        '<span class="tk-fold__meta num">' + esc(meta) + (tanpa ? ' · perlu dipilihkan folder' : '') + '</span>' +
+        '<span class="tk-fold__sum num"><span class="is-in">Masuk ' + rp(f.masuk) + '</span><span class="is-out">Keluar ' + rp(f.keluar) + '</span></span>' +
+        '<span class="tk-fold__net num">Selisih ' + selisihHtml(f.masuk - f.keluar) + '</span>' +
+        '</button></li>';
+    }).join('') + '</ul>';
+  }
+
+  /* ---------------- Folder dibuka: tabel isi ---------------- */
   function barisHtml(r) {
     var masuk = r.jenis === 'masuk', manual = r.sumber === 'manual';
     // tx-kas__sub: baris kecil Tanggal · Customer · Vendor — hanya tampil di HP (kolomnya disembunyikan di sana)
     var sub = [MH.date(r.tanggal), r.customer, r.vendor].filter(Boolean).map(esc).join(' · ');
     var pilih = manual
-      ? '<label class="tk-proj"><span class="sr-only">Project untuk ' + esc(nama(r)) + '</span>' +
+      ? '<label class="tk-proj"><span class="sr-only">Pindah folder untuk ' + esc(nama(r)) + '</span>' +
         '<select class="input ab-select--sm" data-proj-kas="' + r.id + '">' + projectOptions(r.project_id) + '</select></label>'
       : '';
     return '<tr><td class="num tx-kas__tgl">' + esc(MH.date(r.tanggal)) + '</td>' +
@@ -53,42 +112,33 @@
         : '') + '</td></tr>';
   }
 
-  function render() {
+  function renderIsi() {
     var q = (search && search.value || '').trim().toLowerCase();
-    var list = q ? rows.filter(function (r) {
-      return (nama(r) + ' ' + (r.no_invoice || '') + ' ' + r.kategori + ' ' + (r.customer || '') + ' ' + (r.vendor || '') + ' ' +
-              namaProject(r.project_id)).toLowerCase().indexOf(q) !== -1;
-    }) : rows;
-    if (!list.length) {
-      body.innerHTML = '<tr><td colspan="7" class="tx-kas__empty">' + (q ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada pemasukan atau pengeluaran.') + '</td></tr>';
-      return;
-    }
-    // Kelompokkan per project (urutan baris di dalam grup tetap: terbaru dulu)
-    var grup = {}, urut = [];
-    list.forEach(function (r) {
-      var key = r.project_id ? String(r.project_id) : '0';
-      if (!grup[key]) { grup[key] = { key: key, nama: r.project_id ? namaProject(r.project_id) || 'Project' : 'Tanpa project', rows: [], masuk: 0, keluar: 0, akhir: r.tanggal }; urut.push(grup[key]); }
-      var g = grup[key];
-      g.rows.push(r);
-      if (r.jenis === 'masuk') g.masuk += r.nominal; else g.keluar += r.nominal;
-      if (r.tanggal > g.akhir) g.akhir = r.tanggal;
-    });
-    // "Tanpa project" paling atas (perlu dipilihkan), lalu project dengan catatan terbaru dulu
-    urut.sort(function (a, b) {
-      if (a.key === '0') return -1;
-      if (b.key === '0') return 1;
-      return a.akhir < b.akhir ? 1 : a.akhir > b.akhir ? -1 : a.nama.localeCompare(b.nama);
-    });
-    body.innerHTML = urut.map(function (g) {
-      var lipat = !q && tutup[g.key], selisih = g.masuk - g.keluar, tanpa = g.key === '0';
-      return '<tr class="tk-grp' + (tanpa ? ' is-none' : '') + '"><td colspan="7"><div class="tk-grp__in">' +
-        '<button type="button" class="tk-grp__tog" data-grp="' + g.key + '" aria-expanded="' + !lipat + '">' +
-        '<i class="ri-arrow-down-s-line" aria-hidden="true"></i><strong>' + esc(g.nama) + '</strong>' +
-        '<small class="num">' + g.rows.length + ' catatan' + (tanpa ? ' · pilih project di tiap baris' : '') + '</small></button>' +
-        '<span class="tk-grp__sum num"><span class="is-in">Masuk ' + rp(g.masuk) + '</span><span class="is-out">Keluar ' + rp(g.keluar) + '</span>' +
-        '<span class="tk-grp__net' + (selisih < 0 ? ' is-neg' : '') + '">Selisih ' + (selisih < 0 ? '−' : '') + rp(Math.abs(selisih)) + '</span></span>' +
-        '</div></td></tr>' + (lipat ? '' : g.rows.map(barisHtml).join(''));
-    }).join('');
+    var f = ringkas()[buka] || { key: buka, nama: namaFolder(buka), rows: [], masuk: 0, keluar: 0 };
+    var tanpa = buka === '0';
+    document.getElementById('tk-isi-nama').textContent = f.nama;
+    document.getElementById('tk-isi-acts').hidden = tanpa;   // "Tanpa project" bukan folder sungguhan
+    document.getElementById('tk-isi-sum').innerHTML =
+      '<span>' + f.rows.length + ' catatan</span><span class="is-in">Masuk ' + rp(f.masuk) + '</span>' +
+      '<span class="is-out">Keluar ' + rp(f.keluar) + '</span><span>Selisih ' + selisihHtml(f.masuk - f.keluar) + '</span>';
+    var list = q ? f.rows.filter(function (r) { return cocok(r, q); }) : f.rows;
+    body.innerHTML = list.length ? list.map(barisHtml).join('') :
+      '<tr><td colspan="7" class="tx-kas__empty">' + (q ? 'Tidak ada yang cocok dengan pencarian.' :
+        tanpa ? 'Semua transaksi sudah masuk folder.' : 'Folder ini masih kosong. Pindahkan transaksi ke sini lewat pilihan folder di tiap baris, atau klik Transaksi Baru.') + '</td></tr>';
+  }
+
+  function render() {
+    // Folder yang dibuka sudah tidak ada (dihapus admin lain / Tanpa project kosong) → kembali ke tampilan awal
+    if (buka && buka !== '0' && !namaProject(+buka)) buka = null;
+    foldersBox.hidden = !!buka;
+    isiHead.hidden = isiTabel.hidden = !buka;
+    if (buka) renderIsi(); else renderFolders();
+  }
+  function bukaFolder(key) {
+    buka = key;
+    if (search) search.value = '';
+    render();
+    document.getElementById('tx-kas-title').scrollIntoView({ block: 'nearest' });
   }
 
   function load() {
@@ -99,22 +149,19 @@
       render();
       isiPilihanForm();
     }, function (err) {
-      body.innerHTML = '<tr><td colspan="7" class="tx-kas__empty">Gagal memuat: ' + esc(err.message) + '</td></tr>';
+      foldersBox.hidden = false;
+      foldersBox.innerHTML = '<p class="tx-kas__empty">Gagal memuat: ' + esc(err.message) + '</p>';
     });
   }
 
   if (search) search.addEventListener('input', MH.debounce(render, 150));
-
-  // Lipat / buka grup project
-  body.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-grp]');
-    if (!t) return;
-    var k = t.getAttribute('data-grp');
-    tutup[k] = !tutup[k];
-    render();
+  foldersBox.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-open]');
+    if (b) bukaFolder(b.getAttribute('data-open'));
   });
+  document.getElementById('tk-back').addEventListener('click', function () { bukaFolder(null); });
 
-  /* ---- Pilih project per catatan (manual) ---- */
+  /* ---------------- Pindah folder per catatan ---------------- */
   function pindahProject(id, data) {
     return MH.api('api/kas.php?aksi=project', { method: 'POST', timeout: 20000, body: Object.assign({ id: id }, data) })
       .then(function (d) {
@@ -130,41 +177,64 @@
     var s = e.target.closest('[data-proj-kas]');
     if (!s) return;
     var id = +s.getAttribute('data-proj-kas');
-    if (s.value === BARU) { bukaProjectBaru(id); return; }
+    if (s.value === BARU) { bukaFolderDialog('pindah', id); return; }
     pindahProject(id, { project_id: +s.value }).then(function (d) {
-      MH.toast(d.item && d.item.project_id ? 'Masuk project ' + namaProject(d.item.project_id) : 'Dikeluarkan dari project');
+      MH.toast(d.item && d.item.project_id ? 'Dipindah ke folder ' + namaProject(d.item.project_id) : 'Dipindah ke Tanpa project');
     }, function (err) { MH.toast(err.message); render(); });
   });
 
-  // Project baru dari dropdown baris → catatan itu langsung masuk project baru
+  /* ---------------- Pop-up folder: baru · ganti nama · baru dari baris (langsung pindah) ---------------- */
   var tp = document.getElementById('tp-modal'), tpForm = document.getElementById('tp-form'), tpErr = document.getElementById('tp-error'),
-      tpSave = document.getElementById('tp-save'), tpId = 0;
-  function bukaProjectBaru(id) {
-    var r = rows.filter(function (x) { return x.sumber === 'manual' && x.id === id; })[0];
-    tpId = id;
+      tpSave = document.getElementById('tp-save'), tpMode = null, tpId = 0;
+  function bukaFolderDialog(mode, id) {
+    tpMode = mode; tpId = id || 0;
     tpForm.reset();
     tpErr.hidden = true;
-    document.getElementById('tp-for').textContent = r ? 'Untuk: ' + nama(r) + ' · ' + rp(r.nominal) : '';
+    var r = mode === 'pindah' ? rows.filter(function (x) { return x.sumber === 'manual' && x.id === id; })[0] : null;
+    document.getElementById('tp-title').textContent = mode === 'ubah' ? 'Ganti nama folder' : 'Folder baru';
+    document.getElementById('tp-for').textContent = r ? 'Transaksi ' + nama(r) + ' · ' + rp(r.nominal) + ' langsung masuk folder ini.' : '';
+    document.getElementById('tp-for').hidden = !r;
+    if (mode === 'ubah') tpForm.elements.nama.value = namaFolder(buka);
     MH.openModal(tp);
-    setTimeout(function () { tpForm.elements.nama.focus(); }, 50);
+    setTimeout(function () { tpForm.elements.nama.focus(); tpForm.elements.nama.select(); }, 50);
   }
-  if (tp) {
-    // Ditutup tanpa simpan → dropdown kembali ke project semula
-    tp.addEventListener('close', function () { if (tpId) { tpId = 0; render(); } });
-    tpForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var n = tpForm.elements.nama.value.trim();
-      if (!n) { tpErr.innerHTML = MH.errorHtml('Nama project wajib diisi.'); tpErr.hidden = false; tpForm.elements.nama.focus(); return; }
-      tpSave.disabled = true; tpSave.classList.add('is-loading');
-      var id = tpId;
-      pindahProject(id, { project_baru: n }).then(function (d) {
-        tpId = 0;
-        MH.closeModal(tp);
-        MH.toast('Masuk project ' + (d.item ? namaProject(d.item.project_id) : n));
-      }, function (err) { tpErr.innerHTML = MH.errorHtml(err.message); tpErr.hidden = false; })
-        .then(function () { tpSave.disabled = false; tpSave.classList.remove('is-loading'); });
+  function tpError(msg) { tpErr.innerHTML = MH.errorHtml(msg); tpErr.hidden = false; tpForm.elements.nama.focus(); }
+  // Ditutup tanpa simpan dari dropdown baris → dropdown kembali ke folder semula
+  tp.addEventListener('close', function () { if (tpMode === 'pindah') render(); tpMode = null; });
+  tpForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var n = tpForm.elements.nama.value.trim(), mode = tpMode;
+    if (!n) return tpError('Nama folder wajib diisi.');
+    tpSave.disabled = true; tpSave.classList.add('is-loading');
+    var job = mode === 'pindah'
+      ? pindahProject(tpId, { project_baru: n }).then(function (d) { return 'Dipindah ke folder ' + (d.item ? namaProject(d.item.project_id) : n); })
+      : MH.api('api/kas.php?aksi=' + (mode === 'ubah' ? 'folder_ubah' : 'folder'), { method: 'POST', timeout: 20000, body: { id: +buka || 0, nama: n } })
+        .then(function (d) {
+          projects = d.projects || projects;
+          isiPilihanForm();
+          kabari();
+          if (mode === 'baru') { buka = String(d.id); }   // folder baru langsung dibuka
+          render();
+          return mode === 'ubah' ? 'Nama folder diganti' : 'Folder ' + n + ' dibuat';
+        });
+    job.then(function (msg) { tpMode = null; MH.closeModal(tp); MH.toast(msg); }, function (err) { tpError(err.message); })
+      .then(function () { tpSave.disabled = false; tpSave.classList.remove('is-loading'); });
+  });
+  document.getElementById('tk-folder-new').addEventListener('click', function () { bukaFolderDialog('baru'); });
+  document.getElementById('tk-folder-ubah').addEventListener('click', function () { if (buka && buka !== '0') bukaFolderDialog('ubah'); });
+  document.getElementById('tk-folder-hapus').addEventListener('click', function () {
+    if (!buka || buka === '0') return;
+    var f = ringkas()[buka], id = +buka, n = f ? f.rows.length : 0;
+    MH.confirmDelete({
+      window: 'Hapus Folder',
+      name: 'folder ' + namaFolder(buka),
+      meta: [n + ' catatan'],
+      desc: n ? 'Transaksi di dalamnya TIDAK ikut terhapus — semuanya pindah ke "Tanpa project".' : 'Folder ini kosong.',
+      toast: 'Folder dihapus',
+      action: function () { return MH.api('api/kas.php?aksi=folder_hapus', { method: 'POST', body: { id: id }, timeout: 20000 }); },
+      done: function () { buka = null; kabari(); load(); }
     });
-  }
+  });
 
   // Hapus catatan (soft delete di api/kas.php) — konfirmasi Ya / Tidak
   body.addEventListener('click', function (e) {
@@ -193,7 +263,7 @@
   // Laporan / tab lain menyimpan catatan kas → muat ulang langsung
   window.addEventListener('storage', function (e) { if (e.key === 'mh-kas-changed') load(); });
 
-  /* ---- Transaksi Baru = catat uang masuk / keluar (+ project opsional) ---- */
+  /* ---------------- Transaksi Baru = catat uang masuk / keluar (+ folder; di dalam folder → folder itu) ---------------- */
   var modal = document.getElementById('tk-modal');
   var form = modal && document.getElementById('tk-form'), errBox = document.getElementById('tk-error'), saveBtn = document.getElementById('tk-save');
   var projSel = document.getElementById('tk-proj'), projBaru = document.getElementById('tk-proj-baru');
@@ -230,7 +300,7 @@
     errBox.hidden = false;
     if (input) { input.classList.add('is-invalid'); input.focus(); }
   }
-  // "+ Project baru…" → kotak nama project muncul di bawah pilihan
+  // "+ Folder baru…" → kotak nama folder muncul di bawah pilihan
   projSel.addEventListener('change', function () {
     projBaru.hidden = projSel.value !== BARU;
     if (!projBaru.hidden) projBaru.focus();
@@ -242,7 +312,7 @@
     form.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
     setJenis('masuk');
     isiPilihanForm();
-    projSel.value = '0';
+    projSel.value = buka && buka !== '0' ? buka : '0';   // sedang di dalam folder → transaksi masuk folder itu
     projBaru.hidden = true;
     form.elements.tanggal.value = today();
     MH.openModal(modal);
@@ -258,7 +328,7 @@
     var f = form.elements, ket = f.keterangan.value.trim(), nominal = MH.parseRupiah(f.nominal.value);
     var baru = projSel.value === BARU ? projBaru.value.trim() : '';
     if (!ket) return error(jenis === 'keluar' ? 'Nama pengeluaran transaksi wajib diisi.' : 'Nama event wajib diisi.', f.keterangan);
-    if (projSel.value === BARU && !baru) return error('Nama project baru wajib diisi.', projBaru);
+    if (projSel.value === BARU && !baru) return error('Nama folder baru wajib diisi.', projBaru);
     if (!(nominal > 0)) return error('Total harus lebih dari Rp 0.', f.nominal);
     if (!f.tanggal.value) return error('Tanggal wajib diisi.', f.tanggal);
     saveBtn.disabled = true; saveBtn.classList.add('is-loading');

@@ -207,6 +207,15 @@ function kas_project_list(): array
         db()->query('SELECT id, nama::text AS nama FROM kas_project ORDER BY nama')->fetchAll());
 }
 
+/** Nama folder / project: spasi dirapikan, wajib, maks. 100 karakter */
+function kas_project_nama(mixed $v): string
+{
+    $s = trim(preg_replace('/\s+/u', ' ', (string)$v));
+    if ($s === '') json_error('Nama folder wajib diisi.');
+    if (mb_strlen($s) > 100) json_error('Nama folder maksimal 100 karakter.');
+    return $s;
+}
+
 /**
  * Project dari input: {project_baru: "Nama"} → dibuat (nama sama, beda huruf besar/kecil → project yang sudah ada),
  * {project_id: N} → project yang ada, kosong / 0 → null (tanpa project).
@@ -215,7 +224,7 @@ function kas_project_input(array $in, int $uid): ?int
 {
     $baru = trim(preg_replace('/\s+/u', ' ', (string)($in['project_baru'] ?? '')));
     if ($baru !== '') {
-        if (mb_strlen($baru) > 100) json_error('Nama project maksimal 100 karakter.');
+        $baru = kas_project_nama($baru);
         $st = db()->prepare('INSERT INTO kas_project (nama, dibuat_oleh) VALUES (?, ?)
                              ON CONFLICT (nama) DO UPDATE SET nama = kas_project.nama RETURNING id');
         $st->execute([$baru, $uid]);
