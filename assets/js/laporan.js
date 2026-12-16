@@ -952,6 +952,8 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
   // Transaksi (tab lain) menyimpan catatan kas → Laporan langsung memuat ulang
   window.addEventListener('storage', function (e) { if (e.key === 'mh-kas-changed' && S.data) load({ silent: true }); });
+  // Keluar Masuk (transaksi-kas.js) di halaman ini menyimpan / menghapus catatan → kartu & grafik ikut terbarui
+  document.addEventListener('mh:kas-changed', function () { if (S.data) load({ silent: true }); });
   setInterval(poll, POLL_MS);
 
   load();

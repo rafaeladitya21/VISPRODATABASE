@@ -238,6 +238,8 @@ layout_start('Laporan Keuangan', 'laporan');
     </div>
   </section>
 </div>
+
+<?php require __DIR__ . '/includes/kas-keluar-masuk.php'; /* Keluar Masuk (pindahan dari Transaksi) — transaksi-kas.js */ ?>
 </div><!-- /#lp-kas -->
 
 <!-- Biaya Tetap Bulanan: pop-up dari tombol di bar atas (assets/js/laporan.js → BiayaTetap) -->
@@ -310,7 +312,7 @@ layout_start('Laporan Keuangan', 'laporan');
 </section>
 
 <div class="inv-toast" id="lk-toast" role="status" aria-live="polite"></div>
-<?php layout_end(['laporan.js', 'tabungan.js', 'passcode.js'], [
+<?php layout_end(['laporan.js', 'tabungan.js', 'passcode.js', 'transaksi-kas.js'], [
     'kas_kategori' => KAS_KATEGORI,
     'me' => $user['name'],
     'passcode' => 'open',

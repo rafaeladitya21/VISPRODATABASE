@@ -1,6 +1,6 @@
-/* Halaman Transaksi — tabel ringkas di bawah kotak Cari: Nama · Total · Type (Pemasukan / Pengeluaran).
-   Data: api/kas.php?tahun=… (buku kas aktif: catatan manual, transaksi, biaya tetap), terbaru dulu.
-   Kotak Cari ikut menyaring tabel ini. Dimuat ulang saat data kas berubah (stamp) & saat editor ditutup. */
+/* Bagian "Keluar Masuk" di halaman Laporan — tabel Tanggal · Nama · Customer · Vendor · Total · Type (Pemasukan / Pengeluaran).
+   Data: api/kas.php?semua=1 (buku kas aktif: catatan manual, transaksi, biaya tetap), terbaru dulu.
+   Kotak Cari ikut menyaring tabel ini. Dimuat ulang saat data kas berubah (stamp / tab lain). Simpan & hapus → event mh:kas-changed. */
 (function () {
   'use strict';
   var body = document.getElementById('tx-kas-body'), search = document.getElementById('tx-search');
@@ -65,6 +65,7 @@
       action: function (pin) { return MH.api('api/kas.php?id=' + id, { method: 'DELETE', body: { pin: pin }, timeout: 20000 }); },
       done: function () {
         try { localStorage.setItem('mh-kas-changed', String(Date.now())); } catch (er) {}   // Laporan di tab lain ikut terbarui
+        document.dispatchEvent(new CustomEvent('mh:kas-changed'));   // kartu & grafik Laporan di halaman ini
         load();
       }
     });
@@ -83,7 +84,7 @@
   window.addEventListener('storage', function (e) { if (e.key === 'mh-kas-changed') load(); });
   load();
 
-  /* ---- Mode kas (Admin tanpa "Input Transaksi Client", mis. Irfani): Transaksi Baru = catat uang masuk / keluar ---- */
+  /* ---- Transaksi Baru = catat uang masuk / keluar ---- */
   var modal = document.getElementById('tk-modal');
   if (!modal) return;
   var form = document.getElementById('tk-form'), errBox = document.getElementById('tk-error'), saveBtn = document.getElementById('tk-save');
@@ -139,6 +140,7 @@
         MH.closeModal(modal);
         MH.toast((jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran') + ' tersimpan');
         try { localStorage.setItem('mh-kas-changed', String(Date.now())); } catch (e) {}   // Laporan di tab lain ikut terbarui
+        document.dispatchEvent(new CustomEvent('mh:kas-changed'));   // kartu & grafik Laporan di halaman ini
         load();
       }, function (err) { error(err.message); })
       .then(function () { saveBtn.disabled = false; saveBtn.classList.remove('is-loading'); });

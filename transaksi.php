@@ -35,22 +35,27 @@ function payment_options(): string
     return $h;
 }
 
+// Keluar Masuk (catat uang masuk / keluar) sudah pindah ke halaman Laporan — tautan lama ?tab=kas diarahkan ke sana
+if (($_GET['tab'] ?? '') === 'kas' && fitur_on($user, 'laporan')) {
+    header('Location: laporan.php');
+    exit;
+}
+
 layout_start('Transaksi', 'transaksi');
 
-/* Dua fitur di Transaksi (tab di atas halaman):
- *   ?tab=kas      → Keluar Masuk: catat uang masuk / keluar (includes/transaksi-kas-view.php)
+/* Fitur di Transaksi (tab di atas halaman):
+ *   ?tab=customer → Input Transaksi Customer: transaksi client/event (form lengkap di bawah) — bawaan
  *   ?tab=runway   → Runway: set up saldo awal kas (includes/transaksi-runway-view.php)
- *   ?tab=customer → Input Transaksi Customer: transaksi client/event (form lengkap di bawah)
- * Admin tanpa fitur "Input Transaksi Client" (mis. Irfani) tidak mendapat tab Input Transaksi Customer.
+ * Keluar Masuk ada di Laporan (includes/kas-keluar-masuk.php).
+ * Admin tanpa fitur "Input Transaksi Client" (mis. Irfani) tidak mendapat tab Input Transaksi Customer → langsung Runway.
  * ?inv= / ?new (tautan dari halaman lain) selalu membuka Input Transaksi Customer. */
 $bisaClient = fitur_on($user, 'transaksi-client');
-$txTab = ($_GET['tab'] ?? '') === 'customer' || isset($_GET['inv']) || isset($_GET['new']) ? 'customer'
-       : (($_GET['tab'] ?? '') === 'runway' ? 'runway' : 'kas');
-if (!$bisaClient && $txTab === 'customer') $txTab = 'kas';
+$txTab = ($_GET['tab'] ?? '') === 'runway' || !$bisaClient ? 'runway' : 'customer';
 function tx_tabs(string $aktif, bool $bisaClient): void
 {
-    $tabs = ['kas' => ['Keluar Masuk', 'ri-exchange-funds-line'], 'runway' => ['Runway', 'ri-timer-flash-line']];
+    $tabs = [];
     if ($bisaClient) $tabs['customer'] = ['Input Transaksi Customer', 'ri-file-list-3-line'];
+    $tabs['runway'] = ['Runway', 'ri-timer-flash-line'];
     echo '<nav class="tx-tabs fbu" aria-label="Fitur transaksi">';
     foreach ($tabs as $k => [$label, $ic]) {
         $on = $k === $aktif;
@@ -60,7 +65,6 @@ function tx_tabs(string $aktif, bool $bisaClient): void
     echo '</nav>';
 }
 tx_tabs($txTab, $bisaClient);
-if ($txTab === 'kas') { require __DIR__ . '/includes/transaksi-kas-view.php'; return; }
 if ($txTab === 'runway') { require __DIR__ . '/includes/transaksi-runway-view.php'; return; }
 ?>
 <header class="page-head fbu">

@@ -26,7 +26,7 @@ const FITUR_ADMIN = [
     'intern'        => ['Intern',                 ['intern', 'absensi', 'absensi-cetak', 'jurnal-magang', 'surat-ortu'], ['absensi', 'jurnalmagang']],
     'pengaturan'    => ['Pengaturan',             ['pengaturan', 'harga-alat', 'pengumuman'],      ['settings', 'tarif', 'security']],
     'alur'          => ['Alur Kerja',             ['alur'],                                        []],
-    // Tanpa halaman sendiri: dimatikan → halaman Transaksi jadi pencatatan uang masuk / keluar saja (transaksi.php → mode kas)
+    // Tanpa halaman sendiri: dimatikan → tab Input Transaksi Customer di Transaksi disembunyikan (tinggal Runway)
     'transaksi-client' => ['Input Transaksi Client (event)', [],                                     []],
 ];
 

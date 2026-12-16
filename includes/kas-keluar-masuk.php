@@ -1,30 +1,28 @@
 <?php
 /**
- * Halaman Transaksi — mode kas (Admin yang fitur "Input Transaksi Client" dimatikan, mis. Irfani).
- * Hanya mencatat uang masuk / keluar ke buku kas (api/kas.php), bukan transaksi client/event.
- * Dipanggil dari transaksi.php sesudah layout_start(); JS: assets/js/transaksi-kas.js.
+ * Bagian "Keluar Masuk" di halaman Laporan (dulu tab Keluar Masuk di Transaksi):
+ * tabel uang masuk / keluar dari buku kas (api/kas.php) + pop-up "Transaksi Baru" untuk mencatat pemasukan / pengeluaran.
+ * Dipanggil dari laporan.php; JS: assets/js/transaksi-kas.js (id tx-search, tx-new, tx-kas-body, tk-*).
  */
 declare(strict_types=1);
-require_once __DIR__ . '/kas.php';
 ?>
-<header class="page-head fbu">
-  <h1 class="sr-only">Transaksi</h1>
-  <label class="search tx-finder__search tx-head-search">
-    <span class="sr-only">Cari transaksi</span>
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input class="input" type="search" id="tx-search" name="q_kas_7f1" placeholder="Cari nama transaksi…"
-           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
-  </label>
-  <div class="page-head__actions">
-    <button class="btn btn--secondary tk-new" type="button" id="tx-new">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      Transaksi Baru
-    </button>
+<!-- Keluar Masuk: Tanggal · Nama · Customer · Vendor · Total · Type -->
+<section class="card card--flush tx-kas fbu" aria-labelledby="tx-kas-title">
+  <div class="lk-tbl-head tx-kas__head">
+    <h2 class="card__title" id="tx-kas-title">Keluar Masuk</h2>
+    <div class="lk-tbl-tools">
+      <label class="search tx-kas__search">
+        <span class="sr-only">Cari transaksi</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="input" type="search" id="tx-search" name="q_kas_7f1" placeholder="Cari nama transaksi…"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
+      </label>
+      <button class="btn btn--primary" type="button" id="tx-new">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Transaksi Baru
+      </button>
+    </div>
   </div>
-</header>
-
-<!-- Tabel Nama · Total · Type -->
-<section class="card card--flush tx-kas" aria-label="Pemasukan dan pengeluaran">
   <div class="table-wrap">
     <table class="table">
       <thead>
@@ -82,5 +80,3 @@ require_once __DIR__ . '/kas.php';
     </div>
   </form>
 </dialog>
-<?php
-layout_end(['transaksi-kas.js']);
