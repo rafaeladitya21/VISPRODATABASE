@@ -4,7 +4,9 @@
      Web Audio — bukan rekaman), pop-up kecil di layar, dan notifikasi sistem (HP / laptop) bila diizinkan & tab di belakang.
    - Browser baru mengizinkan suara setelah pengguna menyentuh halaman sekali; tombol "Aktifkan suara & notifikasi HP"
      di panel sekaligus meminta izin notifikasi sistem.
-   - id notifikasi terakhir yang sudah "berbunyi" disimpan per akun di localStorage → tidak berbunyi dua kali. */
+   - id notifikasi terakhir yang sudah "berbunyi" disimpan per akun di localStorage → tidak berbunyi dua kali.
+   - Web Push: setelah izin diberikan, HP didaftarkan (sw.js + api/push.php) → notifikasi tetap masuk saat HP terkunci,
+     browser / aplikasi ditutup, atau HP baru dinyalakan. iPhone: harus dipasang dulu lewat Tambah ke Layar Utama. */
 (function () {
   'use strict';
   var root = document.querySelector('.nt');
@@ -13,6 +15,60 @@
   var badge = document.getElementById('nt-badge'), allBtn = document.getElementById('nt-all'), enableBtn = document.getElementById('nt-enable');
   var KEY = 'mh-notif-last-' + root.getAttribute('data-uid'), POLL_MS = 20000, esc = MH.esc;
   var items = [], seen = +(localStorage.getItem(KEY) || 0), busy = false, firstLoad = true;
+  var iosBtn = document.getElementById('nt-ios'), tesBtn = document.getElementById('nt-tes');
+
+  /* ---------- Web Push: daftarkan HP ini supaya notifikasi masuk walau HP terkunci / aplikasi ditutup ---------- */
+  var pushOn = false, PUSH_SYNC = 'mh-push-' + root.getAttribute('data-uid');
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  function pushBisa() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext; }
+  function kunci(b64) {
+    var s = (b64 + '===='.slice((b64.length + 3) % 4 + 1)).replace(/-/g, '+').replace(/_/g, '/'), raw = atob(s), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function pasangPush(paksa) {
+    if (!pushBisa() || Notification.permission !== 'granted') return Promise.resolve(false);
+    return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; })
+      .then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (sub) {
+          if (sub) return sub;
+          return MH.api('api/push.php').then(function (d) {
+            return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kunci(d.key) });
+          });
+        });
+      })
+      .then(function (sub) {
+        var j = sub.toJSON();
+        pushOn = true;
+        renderEnable();
+        try { if (!paksa && sessionStorage.getItem(PUSH_SYNC) === j.endpoint) return true; } catch (e) {}
+        return MH.api('api/push.php', { method: 'POST', body: { endpoint: j.endpoint, keys: j.keys }, timeout: 15000 }).then(function () {
+          try { sessionStorage.setItem(PUSH_SYNC, j.endpoint); } catch (e) {}
+          return true;
+        });
+      })
+      .catch(function (e) { if (window.console) console.warn('[push]', e); return false; });
+  }
+  /* iPhone di Safari biasa: Web Push hanya jalan setelah aplikasi dipasang ke Layar Utama → tampilkan panduan */
+  function panduanIos(paksa) {
+    if (!IOS || STANDALONE) return false;
+    try { if (!paksa && sessionStorage.getItem('mh-ios-tawar')) return true; sessionStorage.setItem('mh-ios-tawar', '1'); } catch (e) {}
+    var dlg = document.createElement('dialog');
+    dlg.className = 'modal nt-ask';
+    dlg.setAttribute('aria-labelledby', 'nt-ios-title');
+    dlg.innerHTML = '<div class="nt-ask__body"><h2 id="nt-ios-title">Pasang Aplikasi untuk Notifikasi</h2>' +
+      '<p>Supaya notifikasi tugas &amp; jadwal tetap masuk saat iPhone terkunci:</p>' +
+      '<ol class="nt-ask__steps"><li>Ketuk tombol <b>Bagikan</b> <i class="ri-share-box-line" aria-hidden="true"></i> di Safari</li>' +
+      '<li>Pilih <b>Tambah ke Layar Utama</b></li><li>Buka <b>Visual Prod</b> dari Layar Utama, lalu ketuk <b>Izinkan</b></li></ol></div>' +
+      '<div class="nt-ask__btns nt-ask__btns--one"><button type="button" class="is-main" id="nt-ios-ok" autofocus>Mengerti</button></div>';
+    document.body.appendChild(dlg);
+    var tutup = function () { MH.closeModal(dlg); setTimeout(function () { dlg.remove(); }, 300); };
+    dlg.addEventListener('cancel', function (e) { e.preventDefault(); tutup(); });
+    dlg.querySelector('#nt-ios-ok').addEventListener('click', tutup);
+    MH.openModal(dlg);
+    return true;
+  }
 
   /* ---------- Bunyi "ting": dua nada lonceng pendek (E6 → A6) ---------- */
   var AC = window.AudioContext || window.webkitAudioContext, ctx = null;
@@ -39,6 +95,7 @@
      "Nanti saja" → muncul lagi di login / sesi berikutnya (sessionStorage). */
   var SESI = 'mh-notif-tawar';
   function tawarkan() {
+    if (panduanIos(false)) return;
     if (!('Notification' in window) || Notification.permission !== 'default') return;
     try { if (sessionStorage.getItem(SESI)) return; } catch (e) {}
     var dlg = document.createElement('dialog');
@@ -61,7 +118,7 @@
         tutup();
         renderEnable();
         setTimeout(ting, 120);
-        if (Notification.permission === 'granted') MH.toast('Notifikasi aktif — kamu akan dapat kabar jadwal & tugas');
+        if (Notification.permission === 'granted') { pasangPush(true); MH.toast('Notifikasi aktif — tetap masuk walau HP terkunci'); }
         else if (Notification.permission === 'denied') MH.toast('Notifikasi diblokir browser. Buka pengaturan situs untuk mengizinkan.');
       };
       try { var p = Notification.requestPermission(selesai); if (p && p.then) p.then(selesai, selesai); } catch (e) { selesai(); }
@@ -117,6 +174,8 @@
   function renderEnable() {
     var perluIzin = 'Notification' in window && Notification.permission === 'default';
     enableBtn.hidden = !(perluIzin || (AC && (!ctx || ctx.state !== 'running')));
+    if (iosBtn) iosBtn.hidden = !(IOS && !STANDALONE);
+    if (tesBtn) tesBtn.hidden = !pushOn;
   }
 
   /* Pop-up kecil di pojok layar (hilang sendiri 8 detik) */
@@ -138,7 +197,7 @@
     setTimeout(function () { el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 400); }, 8000);
   }
   function notifSistem(n) {
-    if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
+    if (pushOn || !('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;   // push → sw.js yang menampilkan
     try {
       var s = new Notification(n.judul, { body: n.isi || '', icon: 'assets/img/logo-mark.png', tag: 'mh-notif-' + n.id });
       s.onclick = function () { window.focus(); location.href = n.link || location.href; s.close(); };
@@ -193,7 +252,7 @@
   allBtn.addEventListener('click', function () { baca(null); });
   enableBtn.addEventListener('click', function () {
     audio();
-    var selesai = function () { setTimeout(function () { ting(); renderEnable(); }, 60); };
+    var selesai = function () { pasangPush(true); setTimeout(function () { ting(); renderEnable(); }, 60); };
     if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(selesai, selesai);
     else selesai();
   });
@@ -209,11 +268,36 @@
     }
   });
 
+  if (iosBtn) iosBtn.addEventListener('click', function () { panduanIos(true); });
+  if (tesBtn) tesBtn.addEventListener('click', function () {
+    tesBtn.disabled = true;
+    MH.api('api/push.php', { method: 'POST', body: { tes: true }, timeout: 20000 }).then(function (d) {
+      MH.toast(d.ok ? 'Notifikasi tes dikirim — kunci HP untuk mencoba' : 'Notifikasi tes gagal dikirim. Coba izinkan ulang.');
+    }, function (e) { MH.toast(e.message); }).then(function () { tesBtn.disabled = false; });
+  });
+
   load();
+  pasangPush(false);           // izin sudah ada → pastikan HP ini terdaftar ke akun yang login
   setTimeout(tawarkan, 600);   // jendela Aktifkan notifikasi (sekali per login sampai diizinkan)
   // Keluar → "Nanti saja" dilupakan, jadi jendela muncul lagi di login berikutnya
   var keluar = document.querySelector('.topbar__form');
-  if (keluar) keluar.addEventListener('submit', function () { try { sessionStorage.removeItem(SESI); } catch (e) {} });
+  var lepas = false;
+  if (keluar) keluar.addEventListener('submit', function (e) {
+    try { sessionStorage.removeItem(SESI); sessionStorage.removeItem(PUSH_SYNC); } catch (x) {}
+    // HP dilepas dari akun ini dulu (maks. 1,5 detik) supaya notifikasinya tidak masuk ke orang lain yang login di HP yang sama
+    if (lepas || !pushBisa() || !navigator.serviceWorker.controller) return;
+    e.preventDefault();
+    lepas = true;
+    var sudah = false, lanjut = function () { if (sudah) return; sudah = true; keluar.submit(); };
+    var batas = setTimeout(lanjut, 1500);
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      if (!sub) return;
+      return fetch('api/push.php', { method: 'DELETE', keepalive: true, credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': MH.csrf() }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+    }).catch(function () {}).then(function () { clearTimeout(batas); lanjut(); });
+  });
   setInterval(load, POLL_MS);   // tetap jalan saat tab di belakang → notifikasi sistem HP / laptop
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  // Push masuk (sw.js) → lonceng langsung diperbarui tanpa menunggu 20 detik
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.mhPush) load(); });
 })();

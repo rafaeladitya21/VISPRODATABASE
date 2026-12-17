@@ -4,10 +4,12 @@
  *   - notif_plot(): dipanggil tx_save() — akun crew yang BARU diplot ke sebuah event (belum ada di crew sebelumnya)
  *     mendapat satu notifikasi. Transaksi Batal tidak memicu notifikasi.
  *   - Dibaca di lonceng topbar karyawan / magang (assets/js/notif.js ↔ api/notif.php), dengan bunyi "ting".
+ *   - Tiap notifikasi juga dikirim sebagai Web Push (includes/webpush.php) → masuk walau HP terkunci / browser ditutup.
  */
 declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/karyawan.php';
+require_once __DIR__ . '/webpush.php';
 
 /** Tautan notifikasi plot: halaman Jadwal Saya sesuai area akun (karyawan / magang) */
 function notif_jadwal_link(string $tipe): string
@@ -33,7 +35,7 @@ function notif_plot(PDO $pdo, int $txId, array $baru): int
     }
 
     $event = trim((string)$t['event_name']) ?: 'event baru';
-    $ins = $pdo->prepare('INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, ?, ?, ?, ?, ?)');
+    $ins = $pdo->prepare('INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id');
     $n = 0;
     foreach ($baru as $uid => $role) {
         if (!isset($tipe[$uid]) || $tipe[$uid] === 'guru') continue;
@@ -44,6 +46,7 @@ function notif_plot(PDO $pdo, int $txId, array $baru): int
         ]));
         $ins->execute([$uid, 'plot', mb_substr('Kamu diplot di ' . $event, 0, 200), mb_substr($isi, 0, 500),
                        notif_jadwal_link($tipe[$uid]), $txId]);
+        push_antre((int)$ins->fetchColumn());
         $n++;
     }
     return $n;
@@ -67,8 +70,9 @@ function notif_tugas(PDO $pdo, ?int $uid, string $jenis, string $judul, ?string 
         if ($cek->fetchColumn()) return false;
     }
     $link = (normal_tipe((string)$tipe) === 'intern' ? 'magang' : 'karyawan') . '/beranda.php#kt-card';
-    $pdo->prepare('INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, ?, ?, ?, ?, ?)')
-        ->execute([$uid, $jenis, mb_substr($judul, 0, 200), $isi === null ? null : mb_substr($isi, 0, 500), $link, $tugasId]);
+    $ins = $pdo->prepare('INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id');
+    $ins->execute([$uid, $jenis, mb_substr($judul, 0, 200), $isi === null ? null : mb_substr($isi, 0, 500), $link, $tugasId]);
+    push_antre((int)$ins->fetchColumn());
     return true;
 }
 

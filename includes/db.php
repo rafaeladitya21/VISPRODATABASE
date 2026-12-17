@@ -425,7 +425,10 @@ function favicon_tags(): string
          . '<link rel="icon" type="image/png" sizes="32x32" href="' . asset($d . 'favicon-32x32.png') . '">'
          . '<link rel="icon" type="image/png" sizes="16x16" href="' . asset($d . 'favicon-16x16.png') . '">'
          . '<link rel="apple-touch-icon" sizes="180x180" href="' . asset($d . 'apple-touch-icon.png') . '">'
-         . '<link rel="manifest" href="' . asset($d . 'site.webmanifest') . '">';
+         . '<link rel="manifest" href="' . asset($d . 'site.webmanifest') . '">'
+         // iPhone: "Tambah ke Layar Utama" → buka seperti aplikasi (syarat Web Push di iOS 16.4+)
+         . '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
+         . '<meta name="apple-mobile-web-app-title" content="Visual Prod"><meta name="apple-mobile-web-app-status-bar-style" content="default">';
 }
 
 /** Escape untuk output HTML. */

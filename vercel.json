@@ -20,6 +20,14 @@
             "dest": "/assets/img/icon/favicon.ico"
         },
         {
+            "src": "/sw\\.js",
+            "dest": "/sw.js",
+            "headers": {
+                "Cache-Control": "no-cache",
+                "Service-Worker-Allowed": "/"
+            }
+        },
+        {
             "src": "/(.*)",
             "dest": "/api/index.php?__route=$1"
         }

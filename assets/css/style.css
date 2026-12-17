@@ -6359,6 +6359,10 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 }
 .nt-ask__btns button + button { border-left: .5px solid rgba(60, 60, 67, .3); }
 .nt-ask__btns button.is-main { font-weight: 600; }
+.nt-ask__btns--one { grid-template-columns: 1fr; }
+.nt-ask__steps { margin: 10px 0 0; padding: 0 0 0 20px; font-size: 13px; line-height: 1.5; text-align: left; }
+.nt-ask__steps li + li { margin-top: 3px; }
+.nt-ask__steps i { font-size: 14px; vertical-align: -2px; color: #007AFF; }
 .nt-ask__btns button:active, .nt-ask__btns button:hover { background: rgba(0, 0, 0, .06); }
 .nt-ask__btns button:focus-visible { outline: none; background: rgba(0, 122, 255, .1); }
 :root[data-theme="dark"] .nt-ask { color: #fff; background: rgba(44, 44, 46, .86); }
