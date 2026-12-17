@@ -6304,16 +6304,34 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .nt__panel { position: fixed; top: 64px; right: 16px; }
 
 /* Jendela "Aktifkan notifikasi" saat login (assets/js/notif.js → tawarkan) */
-.nt-ask { width: min(380px, calc(100vw - 32px)); }
-.nt-ask__body { display: grid; justify-items: center; gap: 10px; padding: 26px 22px 20px; text-align: center; }
-.nt-ask__ic { display: grid; place-items: center; width: 64px; height: 64px; font-size: 32px; color: #fff; background: linear-gradient(160deg, #FF5F57, #FF3B30); border-radius: 18px; box-shadow: 0 8px 20px rgba(255, 59, 48, .3); }
-.nt-ask__body h2 { margin: 6px 0 0; font-family: var(--font-display); font-size: 21px; letter-spacing: -0.02em; }
-.nt-ask__body p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
-.nt-ask__go { width: 100%; height: 46px; margin-top: 8px; justify-content: center; gap: 8px; font-size: 15px; }
-.nt-ask__go i { font-size: 18px; }
-.nt-ask__later { padding: 8px; font: 500 14px/1 var(--font-body); color: var(--muted); background: none; border: 0; cursor: pointer; }
-.nt-ask__later:hover { color: var(--ink); }
-.nt-ask__body .nt-ask__hint { font-size: 12px; color: var(--muted); }
+/* "Aktifkan notifikasi" bergaya alert iPhone: kaca buram, sudut 14px, judul 17px tebal, tombol biru bergaris tipis */
+.nt-ask {
+  width: 270px; max-width: calc(100vw - 48px); overflow: hidden;
+  color: #000; background: rgba(242, 242, 247, .86);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  border: 0; border-radius: 14px; box-shadow: 0 10px 40px rgba(0, 0, 0, .25);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font-body), sans-serif;
+}
+.nt-ask[open] { animation: nt-ask-in .22s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes nt-ask-in { from { opacity: 0; transform: scale(1.15); } to { opacity: 1; transform: none; } }
+.nt-ask::backdrop { background: rgba(0, 0, 0, .3); }
+.nt-ask__body { padding: 19px 16px 18px; text-align: center; }
+.nt-ask__body h2 { margin: 0; font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; }
+.nt-ask__body p { margin: 4px 0 0; font-size: 13px; line-height: 1.35; letter-spacing: -0.005em; }
+.nt-ask__btns { display: grid; grid-template-columns: 1fr 1fr; border-top: .5px solid rgba(60, 60, 67, .3); }
+.nt-ask__btns button {
+  height: 44px; padding: 0 8px; font-family: inherit; font-size: 17px; font-weight: 400; line-height: 1; color: #007AFF;
+  background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.nt-ask__btns button + button { border-left: .5px solid rgba(60, 60, 67, .3); }
+.nt-ask__btns button.is-main { font-weight: 600; }
+.nt-ask__btns button:active, .nt-ask__btns button:hover { background: rgba(0, 0, 0, .06); }
+.nt-ask__btns button:focus-visible { outline: none; background: rgba(0, 122, 255, .1); }
+:root[data-theme="dark"] .nt-ask { color: #fff; background: rgba(44, 44, 46, .86); }
+:root[data-theme="dark"] .nt-ask__btns, :root[data-theme="dark"] .nt-ask__btns button + button { border-color: rgba(84, 84, 88, .6); }
+:root[data-theme="dark"] .nt-ask__btns button { color: #0A84FF; }
+:root[data-theme="dark"] .nt-ask__btns button:active, :root[data-theme="dark"] .nt-ask__btns button:hover { background: rgba(255, 255, 255, .08); }
+@media (prefers-reduced-motion: reduce) { .nt-ask[open] { animation: none; } }
 
 /* =========================================================
    Tampilan HP karyawan/freelance & intern (body.area-karyawan / .area-magang) — dibuat simpel:

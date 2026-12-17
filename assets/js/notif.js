@@ -44,13 +44,13 @@
     var dlg = document.createElement('dialog');
     dlg.className = 'modal nt-ask';
     dlg.setAttribute('aria-labelledby', 'nt-ask-title');
+    // Gaya alert iOS: judul tebal, teks kecil, dua tombol bergaris tipis (Nanti | Izinkan)
     dlg.innerHTML = '<div class="nt-ask__body">' +
-      '<span class="nt-ask__ic" aria-hidden="true"><i class="ri-notification-3-fill"></i></span>' +
-      '<h2 id="nt-ask-title">Aktifkan notifikasi</h2>' +
-      '<p>Dapat kabar langsung — dengan bunyi <b>“ting”</b> — setiap kali kamu diplot ke event. Cukup sekali, berlaku seterusnya di HP / laptop ini.</p>' +
-      '<button type="button" class="btn btn--primary nt-ask__go" id="nt-ask-go" autofocus><i class="ri-notification-badge-line" aria-hidden="true"></i>Aktifkan sekarang</button>' +
-      '<button type="button" class="nt-ask__later" id="nt-ask-later">Nanti saja</button>' +
-      '<p class="nt-ask__hint">Setelah menekan Aktifkan, pilih <b>Izinkan / Allow</b> di jendela browser.</p></div>';
+      '<h2 id="nt-ask-title">“Visual Production” Ingin Mengirimi Anda Notifikasi</h2>' +
+      '<p>Dapat kabar dan bunyi “ting” setiap kali Anda diplot ke event.</p></div>' +
+      '<div class="nt-ask__btns">' +
+      '<button type="button" id="nt-ask-later">Nanti</button>' +
+      '<button type="button" class="is-main" id="nt-ask-go" autofocus>Izinkan</button></div>';
     document.body.appendChild(dlg);
     var tutup = function () { try { sessionStorage.setItem(SESI, '1'); } catch (e) {} MH.closeModal(dlg); setTimeout(function () { dlg.remove(); }, 300); };
     dlg.addEventListener('cancel', function (e) { e.preventDefault(); tutup(); });
