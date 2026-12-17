@@ -1,129 +1,105 @@
-<?php /* Tab "Tugas & Deadline" di halaman Jadwal (jadwal.php?tab=tugas) — dipindah dari tugas.php; JS: assets/js/tugas.js */ ?>
+<?php /* Tab "Tugas & Deadline" di halaman Jadwal (jadwal.php?tab=tugas) — mengawal post-pro freelance. JS: assets/js/tugas.js
+   Alur: tombol "Jadwalkan post-pro" → pop-up 3 langkah (event → yang mengerjakan → centang tugas + deadline H+n).
+   Daftar: 3 tab — Berjalan (dikelompokkan per event, yang terlambat paling atas) · Perlu dicek (Setujui / Minta revisi) · Selesai. */ ?>
 
-<!-- Tambah tugas — semua bagian langsung terlihat, disusun rapi (assets/js/tugas.js):
-     judul "Tugas baru" · nama tugas (lebar) · 4 kolom sama rata (Untuk siapa · Deadline · Event · Catatan)
-     · baris bawah: deadline cepat + tugas standar event | tombol Tambah. Ubah tugas lama tetap lewat pop-up. -->
-<form class="tg-qa card fbu" id="tg-qa" novalidate autocomplete="off" aria-labelledby="tg-qa-h">
-  <div class="tg-qa__head">
-    <h2 class="tg-qa__h" id="tg-qa-h">Tugas baru</h2>
-    <span class="tg-qa__kbd">Tekan <kbd>Enter</kbd> untuk menambah</span>
+<div class="pp-top fbu">
+  <button type="button" class="pp-new" id="pp-new">
+    <span class="pp-new__ic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+    <span class="pp-new__txt"><strong>Jadwalkan post-pro</strong><small>Pilih event → freelance → tugas &amp; deadline</small></span>
+  </button>
+  <div class="pp-stats" id="pp-stats" aria-live="polite">
+    <button type="button" class="pp-stat is-late" data-go="jalan"><strong class="num" data-n="telat">0</strong><span>Terlambat</span></button>
+    <button type="button" class="pp-stat is-today" data-go="jalan"><strong class="num" data-n="dekat">0</strong><span>Deadline hari ini / besok</span></button>
+    <button type="button" class="pp-stat is-cek" data-go="cek"><strong class="num" data-n="cek">0</strong><span>Menunggu dicek</span></button>
   </div>
+</div>
 
-  <label class="tg-qa__field tg-qa__title">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-    <span class="sr-only">Nama tugas</span>
-    <input class="input" id="tg-qa-judul" name="judul" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" maxlength="120" placeholder="Nama tugas — mis. Edit Highlight">
-  </label>
+<section class="card pp-card fbu">
+  <div class="pp-bar">
+    <div class="seg pp-tabs" id="pp-tabs" role="tablist" aria-label="Tampilkan">
+      <button type="button" class="seg__btn" data-v="jalan" role="tab">Berjalan <small class="num" data-c="jalan">0</small></button>
+      <button type="button" class="seg__btn" data-v="cek" role="tab">Perlu dicek <small class="num" data-c="cek">0</small></button>
+      <button type="button" class="seg__btn" data-v="selesai" role="tab">Selesai <small class="num" data-c="selesai">0</small></button>
+    </div>
+    <div class="pp-filter">
+      <select class="input" id="pp-pic" aria-label="Filter yang mengerjakan"><option value="">Semua crew</option></select>
+      <label class="pp-search">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="sr-only">Cari</span>
+        <input class="input" type="search" id="pp-q" placeholder="Cari tugas / event…" autocomplete="off">
+      </label>
+    </div>
+  </div>
+  <div id="tg-error" hidden></div>
+  <div class="pp-list" id="pp-list" aria-live="polite"><p class="ak-empty">Memuat…</p></div>
+</section>
 
-  <div class="tg-qa__grid">
-    <div class="tg-qa__cell">
-      <label class="tg-qa__label" for="tg-qa-pic">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Untuk siapa
-      </label>
-      <select class="input" id="tg-qa-pic" name="pic_id"><option value="">— Pilih yang mengerjakan —</option></select>
-    </div>
-    <div class="tg-qa__cell">
-      <label class="tg-qa__label" for="tg-qa-date">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Deadline
-      </label>
-      <input class="input" id="tg-qa-date" name="deadline" type="date">
-    </div>
-    <div class="tg-qa__cell tg-qa__ev">
-      <label class="tg-qa__label" for="tg-qa-tx"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Event <span class="tg-qa__hint">opsional</span></label>
-      <div class="tg-qa__evbox">
-        <div class="tg-qa__picked" id="tg-qa-picked" hidden></div>
-        <input class="input" id="tg-qa-tx" type="search" placeholder="Cari event yang sudah lewat…"
-               role="combobox" aria-expanded="false" aria-controls="tg-qa-txlist" aria-autocomplete="list">
-        <ul class="tg-tx__list tg-qa__txlist" id="tg-qa-txlist" role="listbox" hidden></ul>
+<!-- Jadwalkan post-pro: 3 langkah dalam satu pop-up -->
+<dialog class="modal mform pp-wiz" id="pp-wiz" aria-labelledby="pp-wiz-title">
+  <form class="mform__form" id="pp-wiz-form" novalidate autocomplete="off">
+    <header class="mform__head">
+      <div class="mform__heading">
+        <h2 class="mform__title" id="pp-wiz-title">Jadwalkan post-pro</h2>
+        <p class="mform__sub">Crew langsung dapat notifikasi &amp; diingatkan tiap hari sampai hasilnya dikumpulkan.</p>
       </div>
-    </div>
-    <div class="tg-qa__cell">
-      <label class="tg-qa__label" for="tg-qa-cat">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg>Catatan <span class="tg-qa__hint">opsional</span>
-      </label>
-      <input class="input" id="tg-qa-cat" name="catatan" maxlength="1000" placeholder="mis. Format 16:9">
-    </div>
-  </div>
-
-  <!-- Layanan event: menyaring saran nama tugas & tugas standar (includes/tugas.php → TUGAS_LAYANAN) -->
-  <div class="tg-qa__lay">
-    <span class="tg-qa__label">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Layanan <span class="tg-qa__hint">pilih sesuai paket event · boleh lebih dari satu</span>
-    </span>
-    <div class="tg-lay" id="tg-qa-lay" role="group" aria-label="Layanan event"></div>
-  </div>
-
-  <div class="tg-qa__foot">
-    <div class="tg-qa__quickwrap">
-      <span class="tg-qa__qlbl">Deadline cepat<span class="tg-qa__hint" id="tg-qa-dlhint"></span></span>
-      <div class="tg-quick" id="tg-qa-quick" aria-label="Deadline cepat"></div>
-    </div>
-    <div class="tg-qa__actions">
-      <button class="btn btn--secondary tg-qa__tpl" type="button" id="tg-qa-tpl" hidden>Buat semua tugas standar event ini</button>
-      <button class="btn btn--primary tg-qa__add" type="submit" id="tg-qa-save">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah tugas
+      <button class="mform__close" type="button" data-close aria-label="Tutup">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
+    </header>
+    <div class="mform__body pp-steps">
+      <section class="pp-step" id="pp-s1">
+        <h3 class="pp-step__h"><span class="pp-step__n">1</span>Event</h3>
+        <div class="pp-picked" id="pp-ev-picked" hidden></div>
+        <div id="pp-ev-pick">
+          <input class="input" type="search" id="pp-ev-q" placeholder="Cari nama event, klien, atau invoice…" autocomplete="off">
+          <ul class="pp-evlist" id="pp-ev-list" role="listbox" aria-label="Event"><li class="pp-evlist__none">Memuat…</li></ul>
+        </div>
+      </section>
+
+      <section class="pp-step" id="pp-s2">
+        <h3 class="pp-step__h"><span class="pp-step__n">2</span>Siapa yang mengerjakan?</h3>
+        <div class="pp-crew" id="pp-crew" role="radiogroup" aria-label="Yang mengerjakan"></div>
+      </section>
+
+      <section class="pp-step" id="pp-s3">
+        <h3 class="pp-step__h"><span class="pp-step__n">3</span>Tugas &amp; deadline <small id="pp-base"></small></h3>
+        <div class="pp-lay" id="pp-lay" role="group" aria-label="Layanan event"></div>
+        <ul class="pp-rows" id="pp-rows"></ul>
+        <div class="pp-addrow">
+          <input class="input" id="pp-add-judul" maxlength="120" placeholder="Tugas lain… mis. Edit Reels">
+          <button type="button" class="btn btn--secondary" id="pp-add-btn">Tambah</button>
+        </div>
+        <label class="pp-note">
+          <span>Catatan untuk crew <em>(opsional)</em></span>
+          <input class="input" id="pp-cat" maxlength="1000" placeholder="mis. Format 16:9, musik sesuai brief klien">
+        </label>
+      </section>
+      <div id="pp-wiz-error" hidden></div>
     </div>
-  </div>
-</form>
+    <footer class="mform__foot pp-wiz__foot">
+      <p class="pp-wiz__sum" id="pp-wiz-sum"></p>
+      <button class="btn btn--secondary" type="button" data-close>Batal</button>
+      <button class="btn btn--primary" type="submit" id="pp-wiz-save">Jadwalkan</button>
+    </footer>
+  </form>
+</dialog>
 
-<div class="tg-sum fbu" id="tg-sum" role="group" aria-label="Filter waktu deadline">
-  <button type="button" class="tg-sum__item is-danger" data-kat="telat"><span>Terlambat</span><strong class="num" data-n="telat">0</strong></button>
-  <button type="button" class="tg-sum__item" data-kat="hari_ini"><span>Hari ini</span><strong class="num" data-n="hari_ini">0</strong></button>
-  <button type="button" class="tg-sum__item" data-kat="besok"><span>Besok</span><strong class="num" data-n="besok">0</strong></button>
-  <button type="button" class="tg-sum__item" data-kat="minggu"><span>7 hari ke depan</span><strong class="num" data-n="minggu">0</strong></button>
-  <button type="button" class="tg-sum__item" data-kat="nanti"><span>Nanti</span><strong class="num" data-n="nanti">0</strong></button>
-  <button type="button" class="tg-sum__item" data-kat="selesai"><span>Selesai (14 hari)</span><strong class="num" data-n="selesai">0</strong></button>
-</div>
-
-<div class="tg-bar fbu">
-  <label class="ak-search">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <span class="sr-only">Cari tugas</span>
-    <input class="input" type="search" id="tg-q" placeholder="Cari tugas, event, invoice…" autocomplete="off">
-  </label>
-  <select class="input tg-select" id="tg-pic" aria-label="Filter yang mengerjakan"><option value="">Semua karyawan</option></select>
-  <select class="input tg-select" id="tg-status" aria-label="Tampilkan">
-    <option value="aktif">Aktif + selesai 14 hari</option>
-    <option value="semua">Semua tugas</option>
-    <option value="selesai">Hanya selesai</option>
-  </select>
-  <button type="button" class="btn btn--secondary" id="tg-clear" hidden>Hapus filter</button>
-</div>
-
-<div id="tg-error" hidden></div>
-<section class="tg-list fbu" id="tg-list" aria-live="polite"><p class="ak-empty">Memuat…</p></section>
-
+<!-- Ubah satu tugas -->
 <dialog class="modal mform" id="tg-modal" aria-labelledby="tg-modal-title">
   <form class="mform__form" id="tg-form" novalidate autocomplete="off">
     <header class="mform__head">
       <div class="mform__heading">
-        <h2 class="mform__title" id="tg-modal-title">Tambah Tugas</h2>
-        <p class="mform__sub" id="tg-modal-sub">Pilih event, siapa yang mengerjakan, dan deadline.</p>
+        <h2 class="mform__title" id="tg-modal-title">Ubah tugas</h2>
+        <p class="mform__sub" id="tg-modal-sub"></p>
       </div>
       <button class="mform__close" type="button" data-close aria-label="Tutup">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </header>
     <div class="mform__body">
-      <input type="hidden" name="id">
-      <input type="hidden" name="transaction_id">
-      <div class="field tg-tx">
-        <label class="field__label" for="tg-tx-q">Event / transaksi</label>
-        <div class="tg-tx__picked" id="tg-tx-picked" hidden></div>
-        <input class="input" id="tg-tx-q" type="search" placeholder="Cari invoice, nama event, atau klien…" autocomplete="off"
-               role="combobox" aria-expanded="false" aria-controls="tg-tx-list" aria-autocomplete="list">
-        <ul class="tg-tx__list" id="tg-tx-list" role="listbox" hidden></ul>
-        <p class="field__hint">Boleh kosong untuk tugas yang tidak terkait event.</p>
-      </div>
-      <div class="tg-tpl" id="tg-tpl" hidden>
-        <p class="field__hint" id="tg-tpl-text"></p>
-        <button type="button" class="btn btn--secondary" id="tg-tpl-btn">Buat tugas standar</button>
-      </div>
       <div class="field">
         <label class="field__label" for="tg-judul">Nama tugas</label>
-        <input class="input" id="tg-judul" name="judul" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" maxlength="120" required placeholder="mis. Edit Highlight">
-        <datalist id="tg-judul-list"></datalist>
+        <input class="input" id="tg-judul" name="judul" maxlength="120" required>
       </div>
       <div class="mform__grid2">
         <div class="field">
@@ -133,15 +109,17 @@
         <div class="field">
           <label class="field__label" for="tg-deadline">Deadline</label>
           <input class="input" id="tg-deadline" name="deadline" type="date" required>
-          <div class="tg-quick" id="tg-quick" aria-label="Deadline cepat"></div>
+          <div class="pp-chips" id="tg-quick" aria-label="Deadline cepat"></div>
         </div>
       </div>
       <div class="field">
-        <label class="field__label" for="tg-st">Status</label>
-        <select class="input" id="tg-st" name="status">
-          <option value="belum">Belum mulai</option><option value="proses">Dikerjakan</option>
-          <option value="review">Review</option><option value="selesai">Selesai</option>
-        </select>
+        <span class="field__label">Status</span>
+        <div class="pp-stsel" id="tg-st" role="radiogroup" aria-label="Status">
+          <label><input type="radio" name="status" value="belum"><span>Belum mulai</span></label>
+          <label><input type="radio" name="status" value="proses"><span>Dikerjakan</span></label>
+          <label><input type="radio" name="status" value="review"><span>Perlu dicek</span></label>
+          <label><input type="radio" name="status" value="selesai"><span>Selesai</span></label>
+        </div>
       </div>
       <div class="field">
         <label class="field__label" for="tg-link">Link hasil <span class="dft-opsional">(opsional)</span></label>
@@ -149,23 +127,25 @@
       </div>
       <div class="field">
         <label class="field__label" for="tg-cat">Catatan <span class="dft-opsional">(opsional)</span></label>
-        <textarea class="input" id="tg-cat" name="catatan" rows="2" maxlength="1000" placeholder="mis. durasi 3 menit, musik sesuai brief klien"></textarea>
+        <textarea class="input" id="tg-cat" name="catatan" rows="2" maxlength="1000"></textarea>
       </div>
       <div id="tg-form-error" hidden></div>
     </div>
     <footer class="mform__foot">
-      <button class="btn btn--secondary tg-del" type="button" id="tg-del" hidden>Hapus</button>
+      <button class="btn btn--secondary tg-del" type="button" id="tg-del">Hapus</button>
       <button class="btn btn--secondary" type="button" data-close>Batal</button>
-      <button class="btn btn--primary" type="submit" id="tg-save">Simpan Tugas</button>
+      <button class="btn btn--primary" type="submit" id="tg-save">Simpan</button>
     </footer>
   </form>
 </dialog>
-<dialog class="modal mform" id="tg-sb" aria-labelledby="tg-sb-title">
-  <form class="mform__form" id="tg-sb-form" novalidate autocomplete="off">
+
+<!-- Minta revisi -->
+<dialog class="modal mform" id="pp-rev" aria-labelledby="pp-rev-title">
+  <form class="mform__form" id="pp-rev-form" novalidate autocomplete="off">
     <header class="mform__head">
       <div class="mform__heading">
-        <h2 class="mform__title" id="tg-sb-title">Kumpulkan Hasil</h2>
-        <p class="mform__sub" id="tg-sb-sub"></p>
+        <h2 class="mform__title" id="pp-rev-title">Minta revisi</h2>
+        <p class="mform__sub" id="pp-rev-sub"></p>
       </div>
       <button class="mform__close" type="button" data-close aria-label="Tutup">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -173,24 +153,29 @@
     </header>
     <div class="mform__body">
       <div class="field">
-        <label class="field__label" for="tg-sb-link">Link hasil</label>
-        <input class="input" id="tg-sb-link" name="link" type="url" maxlength="500" required placeholder="https://drive.google.com/…">
-        <p class="field__hint">Tempel link Google Drive / folder hasil (pastikan aksesnya bisa dibuka). Setelah dikumpulkan, status otomatis jadi <strong>Review</strong>.</p>
+        <label class="field__label" for="pp-rev-cat">Apa yang perlu diperbaiki?</label>
+        <textarea class="input" id="pp-rev-cat" rows="3" maxlength="1000" required placeholder="mis. Musik terlalu keras di menit 1, logo klien belum ada"></textarea>
       </div>
-      <div id="tg-sb-error" hidden></div>
+      <div class="field">
+        <label class="field__label" for="pp-rev-date">Deadline revisi</label>
+        <input class="input" id="pp-rev-date" type="date" required>
+        <div class="pp-chips" id="pp-rev-quick"></div>
+      </div>
+      <div id="pp-rev-error" hidden></div>
     </div>
     <footer class="mform__foot">
       <button class="btn btn--secondary" type="button" data-close>Batal</button>
-      <button class="btn btn--primary" type="submit" id="tg-sb-save">Kumpulkan</button>
+      <button class="btn btn--primary" type="submit" id="pp-rev-save">Kirim revisi</button>
     </footer>
   </form>
 </dialog>
-<dialog class="modal mform" id="tg-rm"aria-labelledby="tg-rm-title">
+
+<dialog class="modal mform" id="tg-rm" aria-labelledby="tg-rm-title">
   <div class="mform__form">
     <header class="mform__head">
       <div class="mform__heading">
         <h2 class="mform__title" id="tg-rm-title">Pengingat WhatsApp</h2>
-        <p class="mform__sub">Otomatis tiap pagi 07.00 WIB. Tiap tugas hanya diingatkan sekali per hari per jenis (H-1, hari H, terlambat s/d 7 hari).</p>
+        <p class="mform__sub">Otomatis tiap pagi 07.00 WIB: H-1, hari H, lalu tiap hari selama terlambat sampai hasilnya dikumpulkan. Sekali per hari per tugas.</p>
       </div>
       <button class="mform__close" type="button" data-close aria-label="Tutup">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>

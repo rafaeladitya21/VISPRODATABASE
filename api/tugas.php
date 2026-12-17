@@ -6,6 +6,7 @@
  *   GET  ?tx=kata                                               → cari transaksi (invoice, event, klien) untuk form
  *   POST {transaction_id?, judul, pic_id?, deadline, catatan?, link_hasil?, status?}  → tambah satu tugas
  *   POST {template: true, transaction_id, pic_id?, layanan?: []}  → tambah tugas standar (umum + layanan terpilih; kosong = semua) dari tanggal event
+ *   POST {batch: true, transaction_id?, pic_id?, catatan?, tugas: [{judul, deadline}]}  → jadwalkan beberapa tugas sekaligus (1 notifikasi)
  *   PUT  {id, ...sama dengan POST}                               → ubah
  *   DELETE ?id=                                                  → hapus
  *   GET  ?layanan=1                                             → layanan & tugas standar (Pengaturan)
@@ -139,6 +140,53 @@ try {
         $h = tugas_reminder_run(true);
         log_activity($uid, 'tugas_pengingat', 'tugas', null, ['pesan' => $h['pesan'], 'tugas' => $h['tugas'], 'gagal' => count($h['gagal'])]);
         json_response(['ok' => true] + $h);
+    }
+
+    // Jadwalkan post-pro: beberapa tugas sekaligus untuk satu event + satu crew (1 notifikasi saja)
+    if ($method === 'POST' && !empty($in['batch'])) {
+        $list = is_array($in['tugas'] ?? null) ? array_slice($in['tugas'], 0, 40) : [];
+        if (!$list) json_error('Pilih minimal satu tugas.', 422);
+        $rows = [];
+        foreach ($list as $x) {
+            if (!is_array($x)) continue;
+            $rows[] = tugas_input(['transaction_id' => $in['transaction_id'] ?? null, 'pic_id' => $in['pic_id'] ?? null,
+                'judul' => $x['judul'] ?? '', 'deadline' => $x['deadline'] ?? null, 'catatan' => $in['catatan'] ?? '', 'status' => 'belum']);
+        }
+        if (!$rows) json_error('Pilih minimal satu tugas.', 422);
+        $sudah = [];
+        if ($rows[0]['transaction_id'] !== null) {
+            $ada = db()->prepare('SELECT lower(judul::text) FROM tugas WHERE transaction_id = ?');
+            $ada->execute([$rows[0]['transaction_id']]);
+            $sudah = array_flip($ada->fetchAll(PDO::FETCH_COLUMN));
+        }
+        $pdo = db();
+        $pdo->beginTransaction();
+        $ins = $pdo->prepare("INSERT INTO tugas (transaction_id, judul, pic_id, deadline, status, catatan, dibuat_oleh) VALUES (?, ?, ?, ?, 'belum', ?, ?) RETURNING id");
+        $baru = [];
+        foreach ($rows as $d) {
+            $k = mb_strtolower($d['judul']);
+            if (isset($sudah[$k])) continue;   // tidak dobel di event yang sama
+            $sudah[$k] = true;
+            $ins->execute([$d['transaction_id'], $d['judul'], $d['pic_id'], $d['deadline'], $d['catatan'], $uid]);
+            $baru[] = ['id' => (int)$ins->fetchColumn(), 'judul' => $d['judul'], 'deadline' => $d['deadline']];
+        }
+        $pdo->commit();
+        if (!$baru) json_error('Semua tugas itu sudah ada di event ini.', 409);
+        $pic = $rows[0]['pic_id'];
+        if ($pic) {
+            usort($baru, fn($a, $b) => strcmp($a['deadline'], $b['deadline']) ?: $a['id'] <=> $b['id']);
+            $ev = null;
+            if ($rows[0]['transaction_id'] !== null) {
+                $st = db()->prepare('SELECT event_name FROM transactions WHERE id = ?');
+                $st->execute([$rows[0]['transaction_id']]);
+                $ev = $st->fetchColumn() ?: null;
+            }
+            $judul = count($baru) === 1 ? 'Tugas baru: ' . $baru[0]['judul'] : count($baru) . ' tugas post-pro baru' . ($ev ? ' · ' . $ev : '');
+            notif_tugas(db(), $pic, 'tugas', $judul,
+                implode(', ', array_map(fn($r) => $r['judul'], $baru)) . ' · deadline pertama ' . tgl_id($baru[0]['deadline']), $baru[0]['id']);
+        }
+        log_activity($uid, 'tugas_jadwal', 'tugas', $baru[0]['id'], ['jumlah' => count($baru), 'pic_id' => $pic]);
+        tugas_response(true, $uid, 201);
     }
 
     if ($method === 'POST' && !empty($in['template'])) {
