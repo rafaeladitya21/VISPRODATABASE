@@ -31,17 +31,28 @@ function push_host_ok(string $endpoint): bool
     return false;
 }
 
-/** Opsi openssl: di Windows / XAMPP OpenSSL butuh file openssl.cnf (di Linux / Vercel tidak) */
+/**
+ * Opsi openssl. openssl_pkey_new() butuh file openssl.cnf yang bisa dibaca — di XAMPP letaknya di extras/ssl,
+ * di Vercel (vercel-php) file itu TIDAK ada sehingga pembuatan kunci gagal. Bila tidak ditemukan, dibuat
+ * openssl.cnf minimal di folder sementara (/tmp) dan dipakai.
+ */
 function push_ssl_cfg(): array
 {
     static $cfg = null;
     if ($cfg !== null) return $cfg;
     $cfg = ['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1'];
+    $php = dirname(PHP_BINARY);
+    $cari = [getenv('OPENSSL_CONF') ?: ''];
     if (PHP_OS_FAMILY === 'Windows') {
-        $php = dirname(PHP_BINARY);
-        foreach ([getenv('OPENSSL_CONF') ?: '', $php . '/extras/ssl/openssl.cnf', dirname($php) . '/php/extras/ssl/openssl.cnf', dirname($php) . '/apache/conf/openssl.cnf', 'C:/xampp/php/extras/ssl/openssl.cnf'] as $p) {
-            if ($p !== '' && is_file($p)) { $cfg['config'] = $p; break; }
-        }
+        array_push($cari, $php . '/extras/ssl/openssl.cnf', dirname($php) . '/php/extras/ssl/openssl.cnf', dirname($php) . '/apache/conf/openssl.cnf', 'C:/xampp/php/extras/ssl/openssl.cnf');
+    }
+    foreach ($cari as $p) {
+        if ($p !== '' && is_readable($p)) { $cfg['config'] = $p; return $cfg; }
+    }
+    if (PHP_OS_FAMILY !== 'Windows') {
+        $p = rtrim(sys_get_temp_dir(), '/') . '/mh-openssl.cnf';
+        if (!is_readable($p)) @file_put_contents($p, "HOME = .\n[ req ]\ndistinguished_name = req_dn\n[ req_dn ]\n");
+        if (is_readable($p)) $cfg['config'] = $p;
     }
     return $cfg;
 }
@@ -49,9 +60,32 @@ function push_ssl_cfg(): array
 function push_pkey_new(): OpenSSLAsymmetricKey
 {
     $k = openssl_pkey_new(push_ssl_cfg());
-    while (openssl_error_string() !== false) {}   // kosongkan antrean galat openssl
-    if (!$k) throw new RuntimeException('Gagal membuat kunci EC (openssl)');
+    $err = [];
+    while (($m = openssl_error_string()) !== false) $err[] = $m;   // kosongkan antrean galat openssl
+    if (!$k) {
+        // Cadangan tanpa openssl.cnf: kunci dari 32 byte acak (lihat push_pkey_rand)
+        $k = push_pkey_rand()[0];
+        while (($m = openssl_error_string()) !== false) $err[] = $m;
+    }
+    if (!$k) throw new RuntimeException('Gagal membuat kunci EC (openssl): ' . implode(' ; ', array_slice($err, 0, 4)));
     return $k;
+}
+
+/**
+ * Kunci P-256 tanpa openssl_pkey_new (yang butuh openssl.cnf): skalar privat 32 byte acak dibungkus
+ * sebagai DER SEC1 "EC PRIVATE KEY" → dimuat openssl (titik publik dihitung otomatis saat dimuat).
+ * @return array{0: OpenSSLAsymmetricKey|false, 1: string} [kunci, PEM]
+ */
+function push_pkey_rand(): array
+{
+    $der = hex2bin('30310201010420') . random_bytes(32) . hex2bin('a00a06082a8648ce3d030107');
+    $pem = "-----BEGIN EC PRIVATE KEY-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END EC PRIVATE KEY-----\n";
+    $k = openssl_pkey_get_private($pem);
+    if ($k) {
+        $det = openssl_pkey_get_details($k);
+        if (strlen($det['ec']['x'] ?? '') === 0 || strlen($det['ec']['y'] ?? '') === 0) $k = false;
+    }
+    return [$k, $pem];
 }
 
 /** ['public' => base64url titik publik 65 byte, 'pem' => kunci privat PEM] — dibuat sekali */
@@ -62,8 +96,12 @@ function push_vapid(): array
     $raw = setting('vapid_keys');
     $d = $raw !== '' ? json_decode($raw, true) : null;
     if (!is_array($d) || empty($d['public']) || empty($d['pem'])) {
-        $key = push_pkey_new();
-        openssl_pkey_export($key, $pem, null, push_ssl_cfg());
+        // PEM dibuat sendiri (push_pkey_rand) → tidak perlu openssl_pkey_export yang juga butuh openssl.cnf
+        [$key, $pem] = push_pkey_rand();
+        if (!$key) {
+            $key = push_pkey_new();
+            if (!openssl_pkey_export($key, $pem, null, push_ssl_cfg())) throw new RuntimeException('Gagal menyimpan kunci VAPID (openssl)');
+        }
         $d = ['public' => b64u_enc(push_ec_raw(openssl_pkey_get_details($key))), 'pem' => $pem];
         // ON CONFLICT DO NOTHING: dua request bersamaan → yang pertama menang, lalu dibaca ulang
         db()->prepare("INSERT INTO pengaturan (key, value, updated_at) VALUES ('vapid_keys', ?, TIMESTAMP '2000-01-01') ON CONFLICT (key) DO NOTHING")
