@@ -228,37 +228,47 @@
     return invLink(j) + (j.tugas ? '<br><small class="muted">' + esc(j.tugas) + '</small>' : '') +
       (j.status && j.status !== 'Selesai' ? '<br><small class="muted">Status: ' + esc(j.status) + '</small>' : '');
   }
+  /** Rekening tujuan: satu baris ringkas + tombol salin */
+  function rekeningLine(s) {
+    var r = s.rekening;
+    if (!r) return '<div class="sd-rek is-none">' + MH.icon('alert') + '<span>Rekening belum diisi</span><a href="akun-karyawan.php">Lengkapi</a></div>';
+    return '<div class="sd-rek"><span class="sd-rek__lbl">Transfer ke</span>' + bankHtml(r.bank) +
+      '<strong class="num">' + esc(r.no) + '</strong>' + (r.atas_nama ? '<span class="muted">a.n. ' + esc(r.atas_nama) + '</span>' : '') +
+      '<button type="button" class="btn btn--secondary sd-rek__copy" data-copy="' + esc(teksRekening(r)) + '">' + MH.icon('doc') + 'Salin</button></div>';
+  }
+  /** Masalah baris vs jadwal (baris manual dianggap wajar — tidak ditandai) */
+  function flagJob(j) {
+    if (!j) return '';
+    if (j.hilang) return '<b class="sd-flag">job sudah dihapus</b>';
+    if (!j.crew) return '<b class="sd-flag">bukan crew job ini</b>';
+    return '';
+  }
+  function tglPendek(t) { return Number(t.slice(8, 10)) + ' ' + MH.BULAN_PENDEK[Number(t.slice(5, 7)) - 1]; }
+  /** Cek dengan jadwal: dilipat, dibuka bila perlu */
   function jadwalBulan(s) {
     var jobs = s.jadwal_bulan || [];
-    var head = '<h3 class="slip-detail__h">Jadwal job ' + esc(s.karyawan.name) + ' · ' + esc(s.periode_label) + '</h3>' +
-      '<p class="card__sub slip-detail__others">Job di jadwal (Confirmed / Selesai) yang mencantumkan karyawan ini sebagai crew — untuk dicocokkan dengan rincian di atas.</p>';
-    if (!jobs.length) return head + '<p class="empty">Tidak ada job di jadwal bulan ini.</p>';
     var belum = jobs.filter(function (j) { return !j.slip; }).length;
     var rows = jobs.map(function (j) {
-      var di = !j.slip ? '<span class="badge badge--muted">Belum diklaim</span>'
-        : (j.slip.slip_id === s.id ? '<span class="badge badge--solid">Slip ini</span>'
-          : '<span class="badge">Slip #' + j.slip.nomor + (j.slip.periode !== s.periode ? ' ' + esc(j.slip.periode) : '') + '</span>');
-      return '<tr><td class="nw">' + esc(MH.date(j.tanggal)) + '</td><td>' + esc(j.event) + (j.client ? '<br><small class="muted">' + esc(j.client) + '</small>' : '') + '</td>' +
-        '<td class="nw">' + invLink(j) + '</td><td>' + esc(j.tugas || '—') + '</td><td class="nw">' + esc(j.status) + '</td><td class="nw">' + di + '</td></tr>';
+      var di = !j.slip ? '<span class="sg-st sg-st--muted">Belum diklaim</span>'
+        : (j.slip.slip_id === s.id ? '<span class="sg-st sg-st--ok">Slip ini</span>'
+          : '<span class="sg-st sg-st--info">Slip #' + j.slip.nomor + (j.slip.periode !== s.periode ? ' ' + esc(j.slip.periode) : '') + '</span>');
+      return '<div class="sd-it"><span class="sd-it__tgl">' + esc(tglPendek(j.tanggal)) + '</span>' +
+        '<span class="sd-it__txt"><strong>' + esc(j.event) + '</strong><small>' + esc([j.tugas, j.status].filter(Boolean).join(' · ')) + (j.invoice_no ? ' · ' + invLink(j) : '') + '</small></span>' + di + '</div>';
     }).join('');
-    return head +
-      '<div class="slip-detail__items"><table class="table"><thead><tr><th>Tanggal</th><th>Event</th><th>Invoice</th><th>Tugas</th><th>Status</th><th>Di slip</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<p class="card__sub slip-detail__others" style="margin-top:8px">' + jobs.length + ' job' + (belum ? ' · ' + belum + ' belum masuk slip mana pun' : ' · semua sudah masuk slip') + '</p>';
+    return '<details class="sd-cek"><summary>' + MH.icon('cal') + '<span>Cek dengan jadwal · ' + jobs.length + ' job' +
+      (belum ? ' <b>(' + belum + ' belum masuk slip)</b>' : '') + '</span>' + MH.icon('chev') + '</summary>' +
+      (jobs.length ? '<div class="sd-items">' + rows + '</div>' : '<p class="sd-none">Tidak ada job di jadwal bulan ini.</p>') + '</details>';
   }
 
   function renderDetail(s) {
     state.slip = s;
-    $('#pr-modal-title').textContent = s.karyawan.name + ' · ' + s.periode_label + ' · Slip #' + s.nomor;
-    var rows = s.items.map(function (it, i) {
-      return '<tr><td class="c muted">' + (i + 1) + '</td><td class="nw">' + esc(MH.date(it.tanggal)) + '</td><td>' + esc(it.event) + '</td>' +
-        '<td>' + sumberJob(it.jadwal) + '</td>' +
-        '<td class="nw">' + esc(it.output_nama) + '</td><td class="r">' + rp(it.fee_snapshot) + '</td><td class="r nw">' + it.hari + ' ' + esc(it.satuan_snapshot) + '</td><td class="r strong">' + rp(it.total) + '</td></tr>';
-    }).join('') || '<tr><td colspan="8" class="empty">Tidak ada rincian.</td></tr>';
-    var nManual = s.items.filter(function (it) { return !it.jadwal; }).length;
-    var nBukan = s.items.filter(function (it) { return it.jadwal && !it.jadwal.crew; }).length;
-    var cekNote = [];
-    if (nManual) cekNote.push(nManual + ' baris diketik manual (tidak dari jadwal) — cek kebenarannya');
-    if (nBukan) cekNote.push(nBukan + ' baris dari job yang tidak mencantumkan ' + esc(s.karyawan.name) + ' sebagai crew');
+    $('#pr-modal-title').textContent = 'Slip gaji · ' + s.karyawan.name;
+    var rows = s.items.map(function (it) {
+      return '<div class="sd-it"><span class="sd-it__tgl">' + esc(tglPendek(it.tanggal)) + '</span>' +
+        '<span class="sd-it__txt"><strong>' + esc(it.event) + '</strong><small>' + esc(it.output_nama) + ' · ' + it.hari + ' ' + esc(it.satuan_snapshot) +
+          (it.hari > 1 ? ' × ' + rp(it.fee_snapshot) : '') + flagJob(it.jadwal) + '</small></span>' +
+        '<strong class="sd-it__amt num">' + rp(it.total) + '</strong></div>';
+    }).join('') || '<p class="sd-none">Belum ada pekerjaan.</p>';
 
     var acts = '';
     if (s.status === 'diajukan') {
@@ -268,41 +278,33 @@
       acts += '<div class="slip-detail__row"><div class="field"><label class="field__label" for="pr-tgl">Tanggal transfer</label>' +
         '<input class="input" type="date" id="pr-tgl" value="' + esc(D.today) + '"></div>' +
         '<button type="button" class="btn btn--primary" data-act="pay"><span class="spinner btn__spinner" aria-hidden="true"></span>Tandai Dibayar</button></div>' +
-        buktiPicker(s, 'Bukti transfer (opsional — langsung dikirim ke ' + esc(s.karyawan.name) + ')');
+        buktiPicker(s, 'Bukti transfer (opsional)');
     }
     if (s.status === 'diajukan' || s.status === 'disetujui') {
-      acts += '<div class="slip-detail__row"><div class="field"><label class="field__label" for="pr-note">Kembalikan ke karyawan (dengan catatan)</label>' +
-        '<input class="input" id="pr-note" maxlength="1000" placeholder="mis. Hari TRIP BALI seharusnya 2, mohon diperbaiki"></div>' +
-        '<button type="button" class="btn btn--secondary" data-act="return"><span class="spinner btn__spinner" aria-hidden="true"></span>' + MH.icon('retry') + 'Kembalikan</button></div>';
+      acts += '<details class="sd-ret"><summary>' + MH.icon('retry') + 'Kembalikan ke karyawan</summary><div class="slip-detail__row">' +
+        '<div class="field"><label class="sr-only" for="pr-note">Catatan</label><input class="input" id="pr-note" maxlength="1000" placeholder="Catatan, mis. hari TRIP BALI harusnya 2"></div>' +
+        '<button type="button" class="btn btn--secondary" data-act="return"><span class="spinner btn__spinner" aria-hidden="true"></span>Kembalikan</button></div></details>';
     }
     if (s.status === 'dibayar') acts += buktiBox(s);
-    var info = [];
-    if (s.diajukan_at) info.push('Diajukan ' + MH.when(s.diajukan_at));
-    if (s.disetujui_at) info.push('disetujui ' + MH.when(s.disetujui_at));
-    if (s.tanggal_transfer) info.push('ditransfer ' + MH.date(s.tanggal_transfer));
+
+    var sub = [TIPE_LBL[s.tipe] || s.tipe, s.periode_label, 'Slip #' + s.nomor].join(' · ');
+    var calc = s.tipe === 'freelance'
+      ? 'Fee dari ' + s.jumlah_pekerjaan + ' pekerjaan'
+      : 'Fee ' + rp(s.total_fee) + ' + gaji pokok ' + (s.gp_note ? esc(s.gp_note) : rp(s.gaji_pokok));
+    var when = s.tanggal_transfer ? 'Ditransfer ' + MH.date(s.tanggal_transfer) : s.disetujui_at ? 'Disetujui ' + MH.when(s.disetujui_at) : s.diajukan_at ? 'Diajukan ' + MH.when(s.diajukan_at) : '';
 
     detail.innerHTML =
-      '<div class="card__head" style="margin-bottom:12px"><div><p class="card__sub">' + esc(s.karyawan.jabatan || 'Karyawan') + ' · ' + esc(info.join(', ')) + '</p></div>' +
+      '<div class="sd-head"><div class="sd-head__main"><p class="sd-sub">' + esc(sub) + '</p>' +
+        '<p class="sd-amt num">' + rp(s.sub_total) + '</p><p class="sd-calc">' + calc + (when ? ' · ' + esc(when) : '') + '</p></div>' +
         stHtml({ status: s.status, diajukan: !!s.diajukan_at, returned: s.returned }) + '</div>' +
-      (s.status === 'draft' && !s.diajukan_at ? '<div class="notice">' + MH.icon('alert') + '<span>Slip ini masih <strong>draft</strong> — belum diajukan ' +
-        esc(s.karyawan.name) + ', jadi isinya masih bisa berubah dan belum bisa disetujui.</span></div>' : '') +
-      (s.catatan_admin ? '<div class="notice">' + MH.icon('alert') + '<span>Catatan: ' + esc(s.catatan_admin) + '</span></div>' : '') +
-      // Slip lain di bulan yang sama (Slip #1, #2, …) + total bulan
-      (s.slips.length > 1 ? '<p class="card__sub slip-detail__others">Slip bulan ini: ' + s.slips.map(function (c) {
-          return (c.nomor === s.nomor ? '<strong>' : '') + '#' + c.nomor + ' ' + esc(c.status_label) + ' ' + rp(c.sub_total) + (c.nomor === s.nomor ? '</strong>' : '');
-        }).join(' · ') + ' — total ' + rp(s.bulan_total) + '</p>' : '') +
-      (cekNote.length ? '<div class="notice">' + MH.icon('alert') + '<span>' + cekNote.join(' · ') + '.</span></div>' : '') +
-      '<div class="slip-detail__items"><table class="table"><thead><tr><th class="c">No</th><th>Tanggal</th><th>Event</th><th>Jadwal</th><th>Output</th><th class="r">Fee</th><th class="r">Jumlah</th><th class="r">Total</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="slip-detail__sum">' +
-        '<div><span>Total Fee (' + s.jumlah_pekerjaan + ' pekerjaan' + satuanText(s.per_satuan) + ')</span><strong class="num">' + rp(s.total_fee) + '</strong></div>' +
-        (s.tipe === 'freelance' ? '<div><span>Gaji Pokok</span><strong class="num">— (freelance)</strong></div>'
-          : '<div><span>Gaji Pokok</span><strong class="num">' + (s.gp_note ? esc(s.gp_note) : rp(s.gaji_pokok)) + '</strong></div>') +
-        '<div><span>Sub Total</span><strong class="num">' + rp(s.sub_total) + '</strong></div>' +
-      '</div>' +
-      rekeningBox(s) +
+      (s.catatan_admin ? '<p class="sd-note">' + MH.icon('alert') + '<span>' + esc(s.catatan_admin) + '</span></p>' : '') +
+      (s.slips.length > 1 ? '<p class="sd-others">Bulan ini ' + s.slips.length + ' slip · total ' + rp(s.bulan_total) + '</p>' : '') +
+      '<p class="sd-h">Pekerjaan <span class="num">' + s.items.length + '</span></p>' +
+      '<div class="sd-items">' + rows + '</div>' +
+      rekeningLine(s) +
       jadwalBulan(s) +
       '<div class="slip-detail__acts">' + acts + '<div id="pr-act-error" hidden></div>' +
-        '<div class="modal__actions"><button type="button" class="btn btn--danger-ghost" data-del-detail>' + MH.icon('trash') + 'Hapus slip</button>' +
+        '<div class="modal__actions"><button type="button" class="btn btn--danger-ghost" data-del-detail>' + MH.icon('trash') + 'Hapus</button>' +
           '<a class="btn btn--secondary" href="slip-cetak.php?id=' + s.id + '" target="_blank" rel="noopener">' + MH.icon('print') + 'Cetak / PDF</a></div>' +
       '</div>';
   }
