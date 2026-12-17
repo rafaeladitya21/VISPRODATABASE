@@ -36,7 +36,17 @@
       .then(function (reg) {
         swReg = reg;
         if (vapidKey) return reg;
-        return MH.api('api/push.php').then(function (d) { vapidKey = kunci(d.key); return reg; });
+        // fetch langsung (bukan MH.api) supaya isi jawaban yang rusak ikut dilaporkan ke log
+        return fetch('api/push.php', { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } })
+          .then(function (r) {
+            return r.text().then(function (t) {
+              var d = null;
+              try { d = JSON.parse(t.replace(/^﻿/, '').slice(t.indexOf('{'))); } catch (e) {}
+              if (!d || !d.key) throw new Error('kunci ' + r.status + ' [' + t.length + '] ' + t.replace(/\s+/g, ' ').slice(0, 160));
+              vapidKey = kunci(d.key);
+              return reg;
+            });
+          });
       });
   }
   function simpanPush(sub, paksa) {
@@ -47,7 +57,7 @@
     return MH.api('api/push.php', { method: 'POST', body: { endpoint: j.endpoint, keys: j.keys }, timeout: 15000 }).then(function () {
       try { sessionStorage.setItem(PUSH_SYNC, j.endpoint); } catch (e) {}
       return true;
-    });
+    }, function (e) { throw new Error('simpan ' + (e.status || '') + ': ' + e.message); });
   }
   function gagalPush(e) {
     pushGagal = ((e && e.name) || 'Error') + ': ' + ((e && e.message) || e);

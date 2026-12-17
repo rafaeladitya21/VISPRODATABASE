@@ -364,10 +364,18 @@ function setting(string $key): string
 /** Kirim JSON lalu hentikan script. */
 function json_response(array $data, int $status = 200): never
 {
+    // Keluaran nyasar di buffer (warning PHP dll.) akan merusak JSON → dibuang dan dicatat di log
+    $sisa = '';
+    for ($lv = ob_get_level(); $lv > 0; $lv--) {
+        $isi = @ob_get_clean();
+        if ($isi === false || ob_get_level() >= $lv) break;   // buffer yang tidak bisa dibuang (mis. zlib) → berhenti
+        $sisa = $isi . $sisa;
+    }
+    if (trim($sisa) !== '') error_log('[json] keluaran nyasar dibuang: ' . mb_substr(preg_replace('/\s+/', ' ', strip_tags($sisa)), 0, 400));
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
-    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
