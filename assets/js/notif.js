@@ -1,7 +1,7 @@
 /* Notifikasi crew (karyawan in-house / freelance & magang) — lonceng di topbar (includes/layout.php).
    Sumber: api/notif.php (dibuat tx_save() saat akun diplot ke event, includes/notif.php).
    - Dicek tiap 20 detik + saat tab kembali aktif. Notifikasi BARU → bunyi "ting" (dua nada lonceng, disintesis
-     Web Audio — bukan rekaman), pop-up kecil di layar, dan notifikasi sistem (HP / laptop) bila diizinkan & tab di belakang.
+     Web Audio — bukan rekaman) dan notifikasi SISTEM HP / laptop (banner di luar aplikasi; tanpa pop-up di dalam halaman).
    - Browser baru mengizinkan suara setelah pengguna menyentuh halaman sekali; tombol "Aktifkan suara & notifikasi HP"
      di panel sekaligus meminta izin notifikasi sistem.
    - id notifikasi terakhir yang sudah "berbunyi" disimpan per akun di localStorage → tidak berbunyi dua kali.
@@ -178,30 +178,25 @@
     if (tesBtn) tesBtn.hidden = !pushOn;
   }
 
-  /* Pop-up kecil di pojok layar (hilang sendiri 8 detik) */
-  var toastBox = null;
-  function popup(n) {
-    if (!toastBox) {
-      toastBox = document.createElement('div');
-      toastBox.className = 'nt-toasts';
-      toastBox.setAttribute('aria-live', 'polite');
-      document.body.appendChild(toastBox);
-    }
-    var el = document.createElement('a');
-    el.className = 'nt-toast';
-    el.href = n.link || '#';
-    el.setAttribute('data-nt', n.id);
-    el.innerHTML = '<span class="nt-toast__app"><img src="assets/img/logo-mark.png" alt="">VISUAL PRODUCTION<em>sekarang</em></span>' +
-      '<b>' + esc(n.judul) + '</b>' + (n.isi ? '<small>' + esc(n.isi) + '</small>' : '');
-    toastBox.prepend(el);
-    setTimeout(function () { el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 400); }, 8000);
-  }
+  /* Notifikasi SISTEM HP / laptop (banner di luar aplikasi, juga di layar kunci) — tidak ada pop-up buatan di dalam halaman.
+     Web Push aktif → sw.js yang menampilkannya (walau HP terkunci / aplikasi ditutup), di sini dilewati supaya tidak dobel.
+     Tanpa push → ditampilkan lewat service worker (Android Chrome menolak new Notification()), cadangan new Notification(). */
   function notifSistem(n) {
-    if (pushOn || !('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;   // push → sw.js yang menampilkan
-    try {
-      var s = new Notification(n.judul, { body: n.isi || '', icon: 'assets/img/logo-mark.png', tag: 'mh-notif-' + n.id });
-      s.onclick = function () { window.focus(); location.href = n.link || location.href; s.close(); };
-    } catch (e) {}
+    if (pushOn || !('Notification' in window) || Notification.permission !== 'granted') return;
+    var judul = n.judul, opsi = { body: n.isi || '', icon: 'assets/img/icon/android-chrome-192x192.png', badge: 'assets/img/icon/badge-96.png',
+      tag: 'mh-notif-' + n.id, vibrate: [80, 40, 80], data: { url: new URL(n.link || './', location.href).href, id: n.id } };
+    var biasa = function () {
+      try {
+        var s = new Notification(judul, opsi);
+        s.onclick = function () { window.focus(); location.href = opsi.data.url; s.close(); };
+      } catch (e) {}
+    };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (reg) return reg.showNotification(judul, opsi);
+        biasa();
+      }).catch(biasa);
+    } else biasa();
   }
 
   /* ---------- Data ---------- */
@@ -214,8 +209,8 @@
       if (!panel.hidden) renderList();
       var baru = (d.baru || []).slice().reverse();          // terlama dulu
       if (baru.length) {
-        // Saat halaman baru dibuka: cukup satu pop-up (yang terbaru) supaya tidak menumpuk
-        (firstLoad ? baru.slice(-1) : baru).forEach(function (n) { popup(n); notifSistem(n); });
+        // Saat halaman baru dibuka: notifikasi lama sudah ada di lonceng (dan sudah masuk lewat push) → tidak dimunculkan lagi
+        if (!firstLoad) baru.forEach(notifSistem);
         if (!ting()) tertunda = true;   // suara masih terkunci → bunyi di sentuhan pertama
       }
       if (d.last_id > seen) { seen = d.last_id; try { localStorage.setItem(KEY, String(seen)); } catch (e) {} }

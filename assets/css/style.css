@@ -6337,24 +6337,6 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .nt__txt em { font-size: 11.5px; font-style: normal; color: var(--muted); }
 .nt__item.is-new .nt__txt b::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; vertical-align: 2px; background: #2563EB; border-radius: 50%; }
 
-/* Pop-up: banner bulat tembus pandang di atas layar (seperti notifikasi pesan di HP) */
-.nt-toasts { position: fixed; top: 12px; left: 50%; z-index: 2000; display: grid; gap: 8px; width: min(380px, calc(100vw - 20px)); transform: translateX(-50%); pointer-events: none; }
-.nt-toast { display: grid; gap: 3px; padding: 12px 14px; color: #111; text-decoration: none; pointer-events: auto;
-  background: rgba(245, 245, 247, .86); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
-  border: 1px solid rgba(255, 255, 255, .6); border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
-  animation: nt-in .45s cubic-bezier(.2, .9, .25, 1.15) both; }
-.nt-toast.is-out { animation: nt-out .35s ease-in both; }
-.nt-toast__app { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: #6B7280; }
-.nt-toast__app img { width: 18px; height: 18px; border-radius: 5px; background: #000; }
-.nt-toast__app em { margin-left: auto; font-style: normal; font-weight: 400; letter-spacing: 0; }
-.nt-toast b { font-size: 14px; font-weight: 600; }
-.nt-toast small { font-size: 13px; color: #374151; }
-[data-theme="dark"] .nt-toast { color: #F3F4F6; background: rgba(38, 38, 40, .82); border-color: rgba(255, 255, 255, .1); }
-[data-theme="dark"] .nt-toast small { color: #D1D5DB; }
-[data-theme="dark"] .nt-toast__app { color: #9CA3AF; }
-@keyframes nt-in { from { opacity: 0; transform: translateY(-120%) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes nt-out { to { opacity: 0; transform: translateY(-120%); } }
-@media (prefers-reduced-motion: reduce) { .nt-toast, .nt-toast.is-out { animation: none; } }
 /* Topbar memakai overflow: hidden → panel lonceng fixed, posisinya diatur notif.js dari tombol */
 .nt__panel { position: fixed; top: 64px; right: 16px; }
 
