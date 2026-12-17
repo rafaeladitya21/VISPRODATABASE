@@ -84,23 +84,37 @@ function notif_sisa_hari(string $deadline): int
     return (int)round((strtotime($deadline) - strtotime($today)) / 86400);
 }
 
-/** Hitung mundur gaya pengingat: "tinggal 3 hari lagi" · "BESOK" · "HARI INI" · "sudah telat 2 hari" */
+/** Hitung mundur singkat: "3 hari lagi" · "besok" · "hari ini" · "telat 2 hari" */
 function notif_sisa(string $deadline): string
 {
     $s = notif_sisa_hari($deadline);
-    if ($s > 1) return 'tinggal ' . $s . ' hari lagi';
-    if ($s === 1) return 'BESOK';
-    if ($s === 0) return 'HARI INI';
-    return 'sudah telat ' . abs($s) . ' hari';
+    if ($s > 1) return $s . ' hari lagi';
+    if ($s === 1) return 'besok';
+    if ($s === 0) return 'hari ini';
+    return 'telat ' . abs($s) . ' hari';
 }
 
-/** Isi notifikasi tugas: "Event · deadline Senin, 22 Desember 2026 (tinggal 3 hari lagi). <ajakan>" */
-function notif_tugas_isi(array $t, string $ajakan = 'Mulai kerjakan sekarang supaya tidak telat.'): string
+/** Tanggal pendek untuk layar kunci HP: "Jumat, 19 Des" (tahun hanya bila beda tahun) */
+function notif_tgl(string $ymd): string
 {
-    $ev = trim((string)($t['event'] ?? $t['event_name'] ?? ''));
+    $ts = strtotime($ymd);
+    if (!$ts) return '—';
+    return ID_HARI[(int)date('w', $ts)] . ', ' . date('j', $ts) . ' ' . mb_substr(ID_BULAN[(int)date('n', $ts) - 1], 0, 3)
+        . (date('Y', $ts) !== date('Y') ? ' ' . date('Y', $ts) : '');
+}
+
+/** Nama event tugas ('' bila tugas lepas) */
+function notif_event(array $t): string
+{
+    return trim((string)($t['event'] ?? $t['event_name'] ?? ''));
+}
+
+/** Isi notifikasi tugas: "Wedding Rina · deadline Jumat, 19 Des (3 hari lagi). <ajakan>" */
+function notif_tugas_isi(array $t, string $ajakan = 'Yuk dicicil dari sekarang biar nggak mepet.'): string
+{
+    $ev = notif_event($t);
     $dl = (string)$t['deadline'];
-    return implode(' · ', array_filter([$ev !== '' ? $ev : null, 'deadline ' . tgl_id($dl) . ' (' . notif_sisa($dl) . ')']))
-        . ($ajakan !== '' ? '. ' . $ajakan : '');
+    return ($ev !== '' ? $ev . ' · ' : '') . 'deadline ' . notif_tgl($dl) . ' (' . notif_sisa($dl) . ').' . ($ajakan !== '' ? ' ' . $ajakan : '');
 }
 
 /** Baris notifikasi → JSON */

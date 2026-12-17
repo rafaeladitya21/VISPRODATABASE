@@ -252,22 +252,25 @@ function tugas_reminder_run(bool $kirim = true): array
         $t = tugas_row($r, $today);
         $s = $t['sisa_hari'];
         // Makin dekat deadline makin keras nadanya; terlambat → diulang SETIAP HARI sampai hasil dikumpulkan
+        $ev = notif_event($t);
+        $ev = $ev !== '' ? $ev . ' · ' : '';
+        $tgl = notif_tgl((string)$t['deadline']);
         if ($s >= 2) {
-            $judul = '⏰ 2 hari lagi deadline: ' . $t['judul'];
-            $ajak = 'Jangan ditunda — cicil dari sekarang.';
+            $judul = '⏳ 2 hari lagi: ' . $t['judul'];
+            $isi = $ev . 'deadline ' . $tgl . '. Sudah sampai mana? Kejar dari sekarang biar nggak mepet.';
         } elseif ($s === 1) {
-            $judul = '⏰ BESOK deadline: ' . $t['judul'];
-            $ajak = 'Selesaikan hari ini dan kumpulkan link hasilnya di Beranda.';
+            $judul = '⏰ Besok deadline: ' . $t['judul'];
+            $isi = $ev . $tgl . '. Usahakan beres hari ini, lalu kumpulkan link-nya di aplikasi.';
         } elseif ($s === 0) {
-            $judul = '🔴 HARI INI deadline: ' . $t['judul'];
-            $ajak = 'Batas terakhir hari ini! Kumpulkan link hasil di Beranda sebelum hari berganti.';
+            $judul = '🔴 Hari ini terakhir: ' . $t['judul'];
+            $isi = $ev . 'kumpulkan link hasil sebelum jam 23.59 ya.';
         } else {
             $judul = '🚨 TERLAMBAT ' . abs($s) . ' hari: ' . $t['judul'];
-            $ajak = 'Kumpulkan SEKARANG di Beranda. Pengingat ini muncul setiap hari sampai hasilnya dikumpulkan.';
+            $isi = $ev . 'deadline ' . $tgl . ' sudah lewat. Tolong kumpulkan hari ini — pengingat ini muncul tiap hari sampai beres.';
         }
         $hasil['tugas']++;
         $hasil['crew'][$t['pic_id']] = $r['pic_name'];
-        if ($kirim && notif_tugas($pdo, $t['pic_id'], 'tugas_ingat', $judul, notif_tugas_isi($t, $ajak), $t['id'], true)) {
+        if ($kirim && notif_tugas($pdo, $t['pic_id'], 'tugas_ingat', $judul, $isi, $t['id'], true)) {
             $hasil['notif']++;
         }
     }
