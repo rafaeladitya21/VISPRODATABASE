@@ -71,12 +71,14 @@
       </section>
 
       <section class="pp-step" id="pp-s3">
-        <h3 class="pp-step__h"><span class="pp-step__n">3</span>Tugas &amp; deadline <small id="pp-base"></small></h3>
-        <div class="pp-lay" id="pp-lay" role="group" aria-label="Layanan event"></div>
-        <ul class="pp-rows" id="pp-rows"></ul>
-        <div class="pp-addrow">
-          <input class="input" id="pp-add-judul" maxlength="120" placeholder="Tugas lain… mis. Edit Reels">
-          <button type="button" class="btn btn--secondary" id="pp-add-btn">Tambah</button>
+        <h3 class="pp-step__h"><span class="pp-step__n">3</span>Tugas apa saja? <small id="pp-base"></small></h3>
+        <div class="pp-box">
+          <ul class="pp-rows" id="pp-rows"></ul>
+          <div class="pp-addrow">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <input class="input" id="pp-add-judul" maxlength="120" placeholder="Tugas lain… ketik lalu Enter" aria-label="Tugas lain">
+            <button type="button" class="pp-ganti" id="pp-add-btn">Tambah</button>
+          </div>
         </div>
         <label class="pp-note">
           <span>Catatan untuk crew <em>(opsional)</em></span>

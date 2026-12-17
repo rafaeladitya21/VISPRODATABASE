@@ -235,10 +235,9 @@
     wz.rows.forEach(function (r) { lama[r.judul.toLowerCase()] = r; });
     var base = wzBase(), ada = wzAda(), out = [];
     state.template.forEach(function (t) {
-      if (t.layanan !== 'umum' && wz.lay.indexOf(t.layanan) === -1) return;
       var o = lama[t.judul.toLowerCase()];
       out.push({ judul: t.judul, hari: t.hari, label: t.layanan === 'umum' ? '' : t.label,
-                 date: o && o.manual ? o.date : addDays(base, t.hari), on: o ? o.on : true, manual: !!(o && o.manual),
+                 date: o && o.manual ? o.date : addDays(base, t.hari), on: o ? o.on : t.layanan === 'umum', manual: !!(o && o.manual),
                  ada: !!ada[t.judul.toLowerCase()] });
       delete lama[t.judul.toLowerCase()];
     });
@@ -262,21 +261,16 @@
       (TIPE[pp.tipe] || pp.tipe) + '</small></span></div><button type="button" class="pp-ganti" id="pp-crew-ganti">Ganti</button>' : '';
     // 3. Tugas
     var base = wzBase();
-    $('#pp-base').textContent = tx && tx !== 'none' && tx.event_date ? '· H+ dihitung dari tanggal event ' + tglPendek(base) : '· dihitung dari hari ini';
-    $('#pp-lay').innerHTML = state.layanan.length ? '<span class="pp-lay__lbl">Layanan event ini:</span>' + state.layanan.map(function (l) {
-      var on = wz.lay.indexOf(l.key) !== -1;
-      return '<button type="button" class="pp-chip pp-chip--lay' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" data-lay="' + esc(l.key) + '">' +
-        (on ? MH.icon('check') : MH.icon('plus')) + esc(l.label) + '</button>';
-    }).join('') : '';
+    $('#pp-base').textContent = '· centang, deadline terisi otomatis' + (tx && tx !== 'none' && tx.event_date ? ' dari tanggal event' : '');
     $('#pp-rows').innerHTML = wz.rows.map(function (r, i) {
-      var h = diffDays(base, r.date);
-      var lewat = !r.ada && r.date && r.date < state.today;
-      return '<li class="pp-row' + (r.on && !r.ada ? '' : ' is-off') + (r.ada ? ' is-ada' : '') + (lewat ? ' is-past' : '') + '">' +
-        '<label class="pp-row__chk"><input type="checkbox" data-on="' + i + '"' + (r.on && !r.ada ? ' checked' : '') + (r.ada ? ' disabled' : '') + '>' +
-          '<span><strong>' + esc(r.judul) + '</strong>' + (r.ada ? '<small>sudah ada di event ini</small>' : lewat ? '<small class="pp-red">deadline sudah lewat — ganti tanggalnya</small>' : r.label ? '<small>' + esc(r.label) + '</small>' : '') + '</span></label>' +
-        '<span class="pp-row__h">' + (h >= 0 ? 'H+' + h : 'H' + h) + '</span>' +
-        '<input class="input pp-row__date" type="date" data-date="' + i + '" value="' + esc(r.date) + '" aria-label="Deadline ' + esc(r.judul) + '"' + (r.ada ? ' disabled' : '') + '>' +
-        (r.custom ? '<button type="button" class="pp-row__x" data-rm="' + i + '" aria-label="Hapus ' + esc(r.judul) + '">' + MH.icon('x') + '</button>' : '<span class="pp-row__x" aria-hidden="true"></span>') +
+      var on = r.on && !r.ada, sisa = r.date ? diffDays(state.today, r.date) : null;
+      var kapan = sisa === null ? '' : sisa < 0 ? 'sudah lewat ' + (-sisa) + ' hari' : sisa === 0 ? 'hari ini' : sisa === 1 ? 'besok' : sisa + ' hari lagi';
+      return '<li class="pp-row' + (on ? ' is-on' : '') + (r.ada ? ' is-ada' : '') + (on && sisa < 0 ? ' is-past' : '') + '">' +
+        '<label class="pp-row__chk"><input type="checkbox" data-on="' + i + '"' + (on ? ' checked' : '') + (r.ada ? ' disabled' : '') + '>' +
+          '<span><strong>' + esc(r.judul) + '</strong>' +
+          (r.ada ? '<small>sudah ada di event ini</small>' : on ? '<small class="pp-row__kapan">Deadline ' + kapan + '</small>' : '') + '</span></label>' +
+        (on ? '<input class="input pp-row__date" type="date" data-date="' + i + '" value="' + esc(r.date) + '" aria-label="Deadline ' + esc(r.judul) + '">' : '') +
+        (r.custom ? '<button type="button" class="pp-row__x" data-rm="' + i + '" aria-label="Hapus ' + esc(r.judul) + '">' + MH.icon('x') + '</button>' : '') +
       '</li>';
     }).join('');
     wzSum();
@@ -306,7 +300,7 @@
     }).catch(function () {});
   }
   function wizOpen(tx, pic) {
-    wz = { tx: tx || null, pic: pic || null, lay: [], rows: [] };
+    wz = { tx: tx || null, pic: pic || null, rows: [] };
     $('#pp-wiz-error').hidden = true;
     $('#pp-cat').value = ''; $('#pp-add-judul').value = ''; evQ.value = '';
     wzBuildRows();
@@ -379,16 +373,9 @@
     if (!e.target.closest('#pp-crew-ganti')) return;
     wz.pic = null; wzRender(); crewQ.focus();
   });
-  $('#pp-lay').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-lay]');
-    if (!b) return;
-    var i = wz.lay.indexOf(b.dataset.lay);
-    if (i === -1) wz.lay.push(b.dataset.lay); else wz.lay.splice(i, 1);
-    wzBuildRows(); wzRender();
-  });
   $('#pp-rows').addEventListener('change', function (e) {
     var c = e.target.closest('[data-on]');
-    if (c) { wz.rows[+c.dataset.on].on = c.checked; c.closest('.pp-row').classList.toggle('is-off', !c.checked); wzSum(); return; }
+    if (c) { wz.rows[+c.dataset.on].on = c.checked; wzRender(); return; }
     var d = e.target.closest('[data-date]');
     if (d) { var r = wz.rows[+d.dataset.date]; r.date = d.value; r.manual = true; if (d.value) r.on = true; wzRender(); }
   });
@@ -400,7 +387,7 @@
     var inp = $('#pp-add-judul'), j = inp.value.trim().replace(/\s+/g, ' ');
     if (!j) { inp.focus(); return; }
     if (wz.rows.some(function (r) { return r.judul.toLowerCase() === j.toLowerCase(); })) { MH.toast('Tugas itu sudah ada di daftar'); return; }
-    wz.rows.push({ judul: j, hari: null, label: 'Tugas lain', date: addDays(wzBase(), 3), on: true, manual: true, custom: true, ada: false });
+    wz.rows.push({ judul: j, hari: null, label: '', date: addDays(wzBase(), 3), on: true, manual: true, custom: true, ada: false });
     inp.value = '';
     wzRender();
     inp.focus();
