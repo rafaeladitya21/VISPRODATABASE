@@ -6418,3 +6418,16 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .ks-table tfoot td:nth-child(2) { order: 3; flex-basis: 100%; font-size: 12px; color: var(--muted); text-align: left; }
   .ks-table tfoot td:last-child { display: none; }
 }
+
+/* Drawer menu HP: motif batik kawung tipis di latar (assets/img/batik-kawung.svg) — makin samar di atas
+   agar menu tetap terbaca, lebih terlihat di area kosong bawah. Desktop tidak berubah. */
+@media (max-width: 900px) {
+  .sidebar { isolation: isolate; }
+  .sidebar::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: url("../img/batik-kawung.svg") center top / 72px 72px repeat;
+    opacity: .13;
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, .35) 0%, rgba(0, 0, 0, .35) 30%, #000 75%);
+            mask-image: linear-gradient(180deg, rgba(0, 0, 0, .35) 0%, rgba(0, 0, 0, .35) 30%, #000 75%);
+  }
+}
