@@ -5,7 +5,7 @@
  *
  * Status: belum → proses → review → selesai. Terlambat = belum selesai dan deadline < hari ini.
  * Admin mengatur semua tugas (tugas.php); karyawan / intern hanya melihat tugas miliknya dan mengubah
- * status + link hasil (beranda & Jadwal Saya). Pengingat WhatsApp: includes/tugas.php → tugas_reminder_run().
+ * status + link hasil (beranda & Jadwal Saya). Pengingat (notifikasi web): includes/tugas.php → tugas_reminder_run().
  */
 declare(strict_types=1);
 require_once __DIR__ . '/db.php';
@@ -231,80 +231,33 @@ function tugas_hitung(array $rows): array
 }
 
 /* ---------------------------------------------------------------------------------------------------
- * Pengingat WhatsApp (Fonnte) — dijalankan terjadwal tiap pagi (api/cron.php, Vercel Cron).
- *   h1     : deadline besok
- *   hari_h : deadline hari ini
- *   telat  : sudah lewat deadline & belum selesai (dikirim SETIAP HARI sampai dikumpulkan — tanpa batas)
- *   + notifikasi lonceng/ting di akun crew (notif_tugas, jenis tugas_ingat). Status Review tidak diingatkan.
- * Satu pesan per PIC per jalan (semua tugasnya digabung); tiap tugas per jenis per hari hanya sekali
- * (tabel tugas_reminder), jadi cron yang terpanggil dua kali tidak mengirim dobel.
- * Tugas tanpa PIC / PIC tanpa No. WhatsApp dilewati (tetap terlihat di halaman Tugas).
+ * Pengingat tugas lewat NOTIFIKASI WEB (lonceng + ting + pop-up browser di akun crew) — tanpa WhatsApp.
+ * Dijalankan terjadwal tiap pagi (api/cron.php, Vercel Cron) dan bisa dipicu Admin ("Ingatkan crew sekarang").
+ *   deadline besok · deadline hari ini · TERLAMBAT (SETIAP HARI sampai hasilnya dikumpulkan — tanpa batas)
+ * Status Review (sudah dikumpulkan, menunggu Admin) tidak diingatkan. Tiap tugas paling banyak 1 notifikasi
+ * pengingat per hari (notif_tugas $sekaliSehari), jadi aman dipanggil berkali-kali.
  * --------------------------------------------------------------------------------------------------- */
 function tugas_reminder_run(bool $kirim = true): array
 {
-    require_once __DIR__ . '/fonnte.php';
+    require_once __DIR__ . '/notif.php';
     $pdo = db();
     $today = tugas_today();
-    // Dikawal sampai selesai: H-1, hari H, lalu SETIAP HARI selama terlambat (tanpa batas). Status Review = sudah
-    // dikumpulkan, menunggu Admin → tidak diingatkan lagi.
     $st = $pdo->prepare(TUGAS_SELECT . " WHERE g.status NOT IN ('selesai', 'review') AND g.pic_id IS NOT NULL
                           AND g.deadline <= (CAST(? AS date) + 1)
                           AND (t.id IS NULL OR t.status <> 'Batal')
                         ORDER BY g.pic_id, g.deadline, g.id");
     $st->execute([$today]);
-    $sudah = $pdo->prepare('SELECT 1 FROM tugas_reminder WHERE tugas_id = ? AND jenis = ? AND tanggal = ?');
-    $perPic = [];
+    $hasil = ['tanggal' => $today, 'tugas' => 0, 'notif' => 0, 'crew' => []];
     foreach ($st as $r) {
         $t = tugas_row($r, $today);
-        $jenis = $t['sisa_hari'] === 1 ? 'h1' : ($t['sisa_hari'] === 0 ? 'hari_h' : ($t['sisa_hari'] < 0 ? 'telat' : null));
-        if ($jenis === null) continue;
-        // Notifikasi lonceng + ting di akun crew (sekali per tugas per hari), walau No. WhatsApp kosong
-        if ($kirim) {
-            require_once __DIR__ . '/notif.php';
-            $judulN = match ($jenis) { 'h1' => 'Deadline besok: ', 'hari_h' => 'Deadline HARI INI: ', default => 'TERLAMBAT ' . abs($t['sisa_hari']) . ' hari: ' } . $t['judul'];
-            notif_tugas($pdo, $t['pic_id'], 'tugas_ingat', $judulN, notif_tugas_isi($t) . ' · kumpulkan link hasil di Beranda', $t['id'], true);
+        $s = $t['sisa_hari'];
+        $judul = ($s === 1 ? 'Deadline besok: ' : ($s === 0 ? 'Deadline HARI INI: ' : 'TERLAMBAT ' . abs($s) . ' hari: ')) . $t['judul'];
+        $hasil['tugas']++;
+        $hasil['crew'][$t['pic_id']] = $r['pic_name'];
+        if ($kirim && notif_tugas($pdo, $t['pic_id'], 'tugas_ingat', $judul, notif_tugas_isi($t) . ' · kumpulkan link hasil di Beranda', $t['id'], true)) {
+            $hasil['notif']++;
         }
-        $sudah->execute([$t['id'], $jenis, $today]);
-        if ($sudah->fetchColumn()) continue;
-        $perPic[$t['pic_id']]['nama'] = $r['pic_name'];
-        $perPic[$t['pic_id']]['wa'] = (string)$r['pic_wa'];
-        $perPic[$t['pic_id']]['tugas'][] = $t + ['jenis' => $jenis];
     }
-
-    $hasil = ['tanggal' => $today, 'pesan' => 0, 'tugas' => 0, 'gagal' => [], 'dilewati' => []];
-    $catat = $pdo->prepare('INSERT INTO tugas_reminder (tugas_id, jenis, tanggal, berhasil, info) VALUES (?, ?, ?, ?, ?)
-                            ON CONFLICT DO NOTHING');
-    // Isi pesan beda tiap PIC (daftar tugasnya sendiri) → tidak bisa digabung jadi satu request massal.
-    // Supaya tidak beruntun: tiap pesan dijadwalkan di Fonnte (schedule) dengan jarak acak 20–45 detik antar PIC,
-    // plus jeda acak FONNTE_DELAY dari fonnte_send(). Tidak memakai sleep() → cron tetap cepat selesai.
-    $jadwal = time() + 5;
-    foreach ($perPic as $pid => $p) {
-        if (trim($p['wa']) === '') { $hasil['dilewati'][] = $p['nama'] . ' (No. WhatsApp kosong)'; continue; }
-        $pesan = tugas_reminder_pesan($p['nama'], $p['tugas']);
-        if (!$kirim) { $hasil['pratinjau'][] = ['nama' => $p['nama'], 'pesan' => $pesan]; continue; }
-        $res = fonnte_send($p['wa'], $pesan, ['schedule' => $jadwal]);
-        $jadwal += random_int(20, 45);
-        foreach ($p['tugas'] as $t) $catat->execute([$t['id'], $t['jenis'], $today, $res['ok'] ? 1 : 0, mb_substr($res['reason'], 0, 300)]);
-        if ($res['ok']) { $hasil['pesan']++; $hasil['tugas'] += count($p['tugas']); }
-        else $hasil['gagal'][] = $p['nama'] . ': ' . $res['reason'];
-    }
+    $hasil['crew'] = array_values($hasil['crew']);
     return $hasil;
-}
-
-/** Isi pesan WA untuk satu PIC */
-function tugas_reminder_pesan(string $nama, array $tugas): string
-{
-    $baris = [];
-    foreach ($tugas as $t) {
-        $kapan = match ($t['jenis']) {
-            'h1' => 'deadline *besok*',
-            'hari_h' => 'deadline *hari ini*',
-            default => '*terlambat ' . abs($t['sisa_hari']) . ' hari*',
-        };
-        $ev = trim(($t['event'] ?? '') . ($t['invoice_no'] ? ' (' . $t['invoice_no'] . ')' : ''));
-        $baris[] = '• ' . $t['judul'] . ($ev !== '' ? ' — ' . $ev : '') . "\n  " . $kapan . ', ' . tgl_id($t['deadline'])
-                 . ' · status: ' . TUGAS_STATUS[$t['status']];
-    }
-    return 'Halo ' . first_name($nama) . ", pengingat tugas dari Visual Production:\n\n" . implode("\n", $baris)
-         . "\n\nUbah status tugas di Management Hub (Beranda) setelah dikerjakan. Terima kasih!";
 }

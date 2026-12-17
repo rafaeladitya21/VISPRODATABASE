@@ -90,7 +90,7 @@ $FASE = [
             ['langkah', 'Buat tugas pasca-event', 'Admin', ['Jadwal & Timeline Crew › Tugas', 'jadwal.php?tab=tugas'], [
                 'Tambah <b>tugas standar</b> untuk event ini, deadline dihitung dari tanggal event:',
                 'Edit Teaser <b>H+2</b> · Edit Highlight <b>H+3</b> · Edit Full Documentation <b>H+7</b> · Kirim File ke Klien <b>H+7</b>.',
-                'Pilih <b>siapa yang mengerjakan</b> (karyawan editor) untuk tiap tugas. Dia dapat pengingat WhatsApp.',
+                'Pilih <b>siapa yang mengerjakan</b> (karyawan editor) untuk tiap tugas. Dia dapat notifikasi di web & diingatkan tiap hari sampai hasilnya dikumpulkan.',
             ], 'Setiap tugas sudah ada yang mengerjakan & deadline-nya.'],
             ['langkah', 'Editing & review', 'Editor → Admin', ['Tugas', 'jadwal.php?tab=tugas'], [
                 'Editor mengubah status: <b>Belum mulai → Dikerjakan → Review</b>, lalu isi link hasil.',

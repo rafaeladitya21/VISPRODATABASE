@@ -169,22 +169,3 @@
     </footer>
   </form>
 </dialog>
-
-<dialog class="modal mform" id="tg-rm" aria-labelledby="tg-rm-title">
-  <div class="mform__form">
-    <header class="mform__head">
-      <div class="mform__heading">
-        <h2 class="mform__title" id="tg-rm-title">Pengingat WhatsApp</h2>
-        <p class="mform__sub">Otomatis tiap pagi 07.00 WIB: H-1, hari H, lalu tiap hari selama terlambat sampai hasilnya dikumpulkan. Sekali per hari per tugas.</p>
-      </div>
-      <button class="mform__close" type="button" data-close aria-label="Tutup">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </header>
-    <div class="mform__body" id="tg-rm-body"><p class="field__hint">Memuat…</p></div>
-    <footer class="mform__foot">
-      <button class="btn btn--secondary" type="button" data-close>Tutup</button>
-      <button class="btn btn--primary" type="button" id="tg-rm-send" disabled>Kirim sekarang</button>
-    </footer>
-  </div>
-</dialog>

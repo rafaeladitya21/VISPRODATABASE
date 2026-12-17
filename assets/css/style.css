@@ -4420,10 +4420,6 @@ button.pp-row__x:hover { color: var(--red); background: var(--red-soft); }
   .kt-act .kt-st { grid-column: 1 / -1; }
   .kt-act .input { font-size: 16px; }
 }
-.tg-rm-msg { padding: 10px 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; }
-.tg-rm-msg strong { font-size: 13px; }
-.tg-rm-msg pre { margin: 6px 0 0; font: 13px/1.5 var(--font-body); white-space: pre-wrap; color: var(--text-2); }
-.tg-rm-warn { padding: 10px 12px; font-size: 13px; color: var(--red); background: var(--red-soft); border: 1px solid var(--red-line); border-radius: 10px; }
 
 /* ===== Timeline Crew ===== */
 .ct-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }

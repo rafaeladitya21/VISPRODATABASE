@@ -14,7 +14,7 @@ require __DIR__ . '/includes/layout.php';
 
 const JADWAL_TABS = [
     'jadwal'   => ['Jadwal', 'Diambil otomatis dari transaksi · status Batal tidak ditampilkan'],
-    'tugas'    => ['Tugas & Deadline', 'Pekerjaan sesudah event · karyawan yang mengerjakan diingatkan lewat WhatsApp H-1, hari H, dan saat terlambat'],
+    'tugas'    => ['Tugas & Deadline', 'Post-pro sesudah event · crew dapat notifikasi web H-1, hari H, dan tiap hari selama terlambat'],
     'timeline' => ['Timeline Crew', 'Siapa sibuk kapan · job dari Production Plan (crew yang punya akun) + deadline Tugas'],
 ];
 $tab = (string)($_GET['tab'] ?? 'jadwal');
@@ -37,7 +37,7 @@ layout_start('Jadwal & Timeline Crew', 'jadwal');
   <div class="page-head__actions" data-tab-actions="tugas"<?= $hide('tugas') ?>>
     <button class="btn btn--secondary" type="button" id="tg-remind">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-      Pengingat WA
+      Ingatkan crew sekarang
     </button>
   </div>
 </header>

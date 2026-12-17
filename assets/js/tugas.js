@@ -479,36 +479,20 @@
       .then(function () { btn.disabled = false; });
   });
 
-  /* ---------- Pengingat WA: pratinjau + kirim manual ---------- */
-  var rm = $('#tg-rm'), rmBody = $('#tg-rm-body'), rmSend = $('#tg-rm-send');
-  function rmRender(d) {
-    var pr = d.pratinjau || [];
-    var html = d.fonnte === false ? '<div class="tg-rm-warn">WhatsApp (Fonnte) belum disambungkan — pesan tidak bisa dikirim. Atur di Pengaturan → WhatsApp.</div>' : '';
-    html += pr.length ? '<p class="field__hint">' + pr.length + ' pesan akan dikirim hari ini:</p>' + pr.map(function (x) {
-      return '<div class="tg-rm-msg"><strong>' + esc(x.nama) + '</strong><pre>' + esc(x.pesan) + '</pre></div>';
-    }).join('') : '<p class="ak-empty">Tidak ada pengingat yang perlu dikirim hari ini (atau semuanya sudah terkirim).</p>';
-    if ((d.dilewati || []).length) html += '<p class="field__hint">Dilewati: ' + d.dilewati.map(esc).join(', ') + '. Isi No. WhatsApp di Akun Karyawan.</p>';
-    rmBody.innerHTML = html;
-    rmSend.disabled = !pr.length || d.fonnte === false;
-  }
-  $('#tg-remind').addEventListener('click', function () {
-    rmBody.innerHTML = '<p class="field__hint">Memuat…</p>'; rmSend.disabled = true;
-    MH.openModal(rm);
-    MH.api('api/tugas.php?reminder=1').then(rmRender).catch(function (e) { rmBody.innerHTML = MH.errorHtml(e.message); });
+  /* ---------- Ingatkan crew sekarang: notifikasi web (sama dengan pengingat otomatis tiap pagi 07.00) ---------- */
+  var remBtn = $('#tg-remind');
+  remBtn.addEventListener('click', function () {
+    remBtn.disabled = true;
+    MH.api('api/tugas.php', { method: 'POST', body: { reminder: true } }).then(function (d) {
+      if (!d.tugas) MH.toast('Tidak ada tugas yang deadline-nya dekat atau terlambat');
+      else if (!d.notif) MH.toast('Semua crew sudah diingatkan hari ini (' + d.tugas + ' tugas)');
+      else MH.toast(d.notif + ' pengingat terkirim ke ' + d.crew.join(', '));
+    }).catch(function (e) { MH.toast(e.message); })
+      .then(function () { remBtn.disabled = false; });
   });
-  rmSend.addEventListener('click', function () {
-    rmSend.disabled = true; rmSend.textContent = 'Mengirim…';
-    MH.api('api/tugas.php', { method: 'POST', body: { reminder: true }, timeout: 60000 }).then(function (d) {
-      rmBody.innerHTML = '<p><strong>' + d.pesan + ' pesan terkirim</strong> (' + d.tugas + ' tugas).</p>' +
-        ((d.gagal || []).length ? '<div class="tg-rm-warn">Gagal: ' + d.gagal.map(esc).join('<br>') + '</div>' : '');
-      MH.toast(d.pesan + ' pengingat terkirim');
-    }).catch(function (e) { rmBody.innerHTML = MH.errorHtml(e.message); })
-      .then(function () { rmSend.textContent = 'Kirim sekarang'; });
-  });
-
   // Data bisa berubah dari akun crew → muat ulang saat tab browser dibuka lagi
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && !wiz.open && !modal.open && !rev.open && !rm.open) load();
+    if (!document.hidden && !wiz.open && !modal.open && !rev.open) load();
   });
   load();
 })();

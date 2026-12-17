@@ -11,8 +11,8 @@
  *   DELETE ?id=                                                  → hapus
  *   GET  ?layanan=1                                             → layanan & tugas standar (Pengaturan)
  *   PUT  {layanan_set: [{key, label, tugas: [{judul, hari}]}]}   → simpan layanan & tugas standar
- *   GET  ?reminder=1                                            → pratinjau pengingat WA hari ini (tidak mengirim)
- *   POST {reminder: true}                                       → kirim pengingat sekarang (sama dengan cron pagi)
+ *   GET  ?reminder=1                                            → pratinjau pengingat hari ini (tidak mengirim)
+ *   POST {reminder: true}                                       → kirim notifikasi pengingat sekarang (sama dengan cron pagi)
  * KARYAWAN / INTERN (hanya tugas dengan pic_id = dirinya)
  *   GET                                                         → {items, hitung}
  *   PUT  {id, status, link_hasil?}                               → ubah status / link hasil
@@ -22,7 +22,6 @@ define('API_REQUEST', true);
 define('MH_AREA', 'admin,karyawan,magang');
 require_once __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/tugas.php';
-require_once __DIR__ . '/../includes/fonnte.php';
 require_once __DIR__ . '/../includes/notif.php';
 
 $admin = user_area($user) === 'admin';
@@ -72,7 +71,7 @@ function tugas_response(bool $admin, int $uid, int $code = 200): never
 
 try {
     if ($method === 'GET') {
-        if ($admin && isset($_GET['reminder'])) json_response(['ok' => true, 'fonnte' => fonnte_token() !== ''] + tugas_reminder_run(false));
+        if ($admin && isset($_GET['reminder'])) json_response(['ok' => true] + tugas_reminder_run(false));
         if ($admin && isset($_GET['layanan'])) json_response(['ok' => true, 'layanan' => tugas_layanan_list()]);
         if ($admin && isset($_GET['tx'])) {
             $q = trim((string)$_GET['tx']);
@@ -138,7 +137,7 @@ try {
 
     if ($method === 'POST' && !empty($in['reminder'])) {
         $h = tugas_reminder_run(true);
-        log_activity($uid, 'tugas_pengingat', 'tugas', null, ['pesan' => $h['pesan'], 'tugas' => $h['tugas'], 'gagal' => count($h['gagal'])]);
+        log_activity($uid, 'tugas_pengingat', 'tugas', null, ['notif' => $h['notif'], 'tugas' => $h['tugas']]);
         json_response(['ok' => true] + $h);
     }
 
