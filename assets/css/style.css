@@ -6419,13 +6419,13 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .ks-table tfoot td:last-child { display: none; }
 }
 
-/* Drawer menu HP: gambar batik (assets/img/batik-drawer.png, apa adanya — tidak diwarnai ulang) tipis di latar;
+/* Drawer menu HP: gambar batik (assets/img/batik-drawer.jpg: gambar asli disusun cermin 2×2 agar sambungan tak terlihat, tidak diwarnai ulang) tipis di latar;
    makin samar di atas agar menu tetap terbaca, lebih terlihat di area kosong bawah. Desktop tidak berubah. */
 @media (max-width: 900px) {
   .sidebar { isolation: isolate; }
   .sidebar::before {
     content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: url("../img/batik-drawer.png") center / cover no-repeat;
+    background: url("../img/batik-drawer.jpg") 0 0 / 263px 402px repeat;   /* ubin cermin 526×804 → tampil setengah ukuran = tajam di layar HP (2×) */
     opacity: .16;
     -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, .35) 0%, rgba(0, 0, 0, .35) 30%, #000 75%);
             mask-image: linear-gradient(180deg, rgba(0, 0, 0, .35) 0%, rgba(0, 0, 0, .35) 30%, #000 75%);
