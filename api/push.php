@@ -20,6 +20,12 @@ try {
     if ($method === 'GET') json_response(['ok' => true, 'key' => push_vapid()['public']]);
 
     $in = read_json();
+    // Laporan dari notif.js: HP gagal didaftarkan (mis. iPhone menolak subscribe) → dicatat di log Vercel untuk diagnosis
+    if ($method === 'POST' && isset($in['gagal'])) {
+        error_log('[push] subscribe gagal user ' . $uid . ': ' . mb_substr(preg_replace('/[\r\n]+/', ' ', (string)$in['gagal']), 0, 300)
+            . ' | ' . mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 160));
+        json_response(['ok' => true]);
+    }
     if ($method === 'POST' && !empty($in['tes'])) {
         $h = push_kirim_user($uid, ['title' => 'Tes notifikasi ✓', 'body' => 'Notifikasi HP sudah aktif. Kamu tetap dapat kabar walau HP terkunci.',
             'url' => user_area($user) === 'magang' ? 'magang/beranda.php' : 'karyawan/beranda.php', 'tag' => 'mh-tes']);

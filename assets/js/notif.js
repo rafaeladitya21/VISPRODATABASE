@@ -27,28 +27,89 @@
     for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
     return out;
   }
-  function pasangPush(paksa) {
-    if (!pushBisa() || Notification.permission !== 'granted') return Promise.resolve(false);
+  /* iPhone (Safari) hanya mau subscribe() LANGSUNG di dalam ketukan pengguna → service worker & kunci VAPID
+     disiapkan lebih dulu (swReg, vapidKey), lalu tombol "Aktifkan notifikasi HP" memanggil subscribe() tanpa menunggu jaringan.
+     Android / desktop: subscribe otomatis saat halaman dibuka sudah cukup. Kegagalan dilaporkan ke log server. */
+  var swReg = null, vapidKey = null, pushGagal = '', pushMintaKlik = false;
+  function siapkanPush() {
     return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; })
       .then(function (reg) {
+        swReg = reg;
+        if (vapidKey) return reg;
+        return MH.api('api/push.php').then(function (d) { vapidKey = kunci(d.key); return reg; });
+      });
+  }
+  function simpanPush(sub, paksa) {
+    var j = sub.toJSON();
+    pushOn = true; pushGagal = ''; pushMintaKlik = false;
+    renderEnable();
+    try { if (!paksa && sessionStorage.getItem(PUSH_SYNC) === j.endpoint) return Promise.resolve(true); } catch (e) {}
+    return MH.api('api/push.php', { method: 'POST', body: { endpoint: j.endpoint, keys: j.keys }, timeout: 15000 }).then(function () {
+      try { sessionStorage.setItem(PUSH_SYNC, j.endpoint); } catch (e) {}
+      return true;
+    });
+  }
+  function gagalPush(e) {
+    pushGagal = ((e && e.name) || 'Error') + ': ' + ((e && e.message) || e);
+    if (window.console) console.warn('[push]', e);
+    try {
+      if (sessionStorage.getItem('mh-push-lapor') !== pushGagal) {
+        sessionStorage.setItem('mh-push-lapor', pushGagal);
+        MH.api('api/push.php', { method: 'POST', body: { gagal: pushGagal.slice(0, 300) }, timeout: 15000 }).then(null, function () {});
+      }
+    } catch (x) {}
+    renderEnable();
+    return false;
+  }
+  function pasangPush(paksa) {
+    if (!pushBisa() || Notification.permission !== 'granted') return Promise.resolve(false);
+    return siapkanPush()
+      .then(function (reg) {
         return reg.pushManager.getSubscription().then(function (sub) {
-          if (sub) return sub;
-          return MH.api('api/push.php').then(function (d) {
-            return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kunci(d.key) });
-          });
+          if (sub) return simpanPush(sub, paksa);
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey }).then(function (s) { return simpanPush(s, paksa); });
         });
       })
-      .then(function (sub) {
-        var j = sub.toJSON();
-        pushOn = true;
-        renderEnable();
-        try { if (!paksa && sessionStorage.getItem(PUSH_SYNC) === j.endpoint) return true; } catch (e) {}
-        return MH.api('api/push.php', { method: 'POST', body: { endpoint: j.endpoint, keys: j.keys }, timeout: 15000 }).then(function () {
-          try { sessionStorage.setItem(PUSH_SYNC, j.endpoint); } catch (e) {}
-          return true;
-        });
-      })
-      .catch(function (e) { if (window.console) console.warn('[push]', e); return false; });
+      .catch(function (e) {
+        // Belum terdaftar & ditolak tanpa ketukan (iPhone) → minta pengguna mengetuk tombol Aktifkan
+        if (swReg && vapidKey) { pushMintaKlik = true; mintaKlik(); }
+        return gagalPush(e);
+      });
+  }
+  /* Dipanggil langsung dari klik (tanpa jeda jaringan) supaya iPhone mengizinkan */
+  function pushDariKlik() {
+    if (!pushBisa()) {   // browser tanpa Web Push → cukup izin notifikasi biasa
+      return 'Notification' in window && Notification.permission === 'default' ? Promise.resolve(Notification.requestPermission()) : Promise.resolve(false);
+    }
+    var mulai = function () {
+      if (!swReg || !vapidKey) return pasangPush(true);
+      return swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey })
+        .then(function (s) { return simpanPush(s, true); })
+        .then(function () { MH.toast('Notifikasi HP aktif — tetap masuk walau HP terkunci'); return true; }, gagalPush);
+    };
+    if (Notification.permission === 'granted') return mulai();
+    return Promise.resolve(Notification.requestPermission()).then(function (p) {
+      if (p !== 'granted') { MH.toast('Notifikasi diblokir. Izinkan di Pengaturan HP › Notifikasi › Visual Prod.'); return false; }
+      return pasangPush(true);
+    });
+  }
+  /* Jendela "Satu langkah lagi" — muncul sekali per sesi bila HP belum terdaftar push */
+  function mintaKlik() {
+    try { if (sessionStorage.getItem('mh-push-minta')) return; sessionStorage.setItem('mh-push-minta', '1'); } catch (e) {}
+    if (document.querySelector('dialog[open]')) return;
+    var dlg = document.createElement('dialog');
+    dlg.className = 'modal nt-ask';
+    dlg.setAttribute('aria-labelledby', 'nt-push-title');
+    dlg.innerHTML = '<div class="nt-ask__body"><h2 id="nt-push-title">Aktifkan Notifikasi HP</h2>' +
+      '<p>Satu ketukan lagi supaya notifikasi tugas &amp; jadwal tetap masuk saat HP terkunci atau aplikasi ditutup.</p></div>' +
+      '<div class="nt-ask__btns"><button type="button" id="nt-push-later">Nanti</button>' +
+      '<button type="button" class="is-main" id="nt-push-go" autofocus>Aktifkan</button></div>';
+    document.body.appendChild(dlg);
+    var tutup = function () { MH.closeModal(dlg); setTimeout(function () { dlg.remove(); }, 300); };
+    dlg.addEventListener('cancel', function (e) { e.preventDefault(); tutup(); });
+    dlg.querySelector('#nt-push-later').addEventListener('click', tutup);
+    dlg.querySelector('#nt-push-go').addEventListener('click', function () { pushDariKlik(); tutup(); });
+    MH.openModal(dlg);
   }
   /* iPhone di Safari biasa: Web Push hanya jalan setelah aplikasi dipasang ke Layar Utama → tampilkan panduan */
   function panduanIos(paksa) {
@@ -114,11 +175,17 @@
     dlg.querySelector('#nt-ask-later').addEventListener('click', tutup);
     dlg.querySelector('#nt-ask-go').addEventListener('click', function () {
       audio();
+      var sekali = false;
       var selesai = function () {
+        if (sekali) return;   // Safari lama memanggil callback DAN promise
+        sekali = true;
         tutup();
         renderEnable();
         setTimeout(ting, 120);
-        if (Notification.permission === 'granted') { pasangPush(true); MH.toast('Notifikasi aktif — tetap masuk walau HP terkunci'); }
+        if (Notification.permission === 'granted') {
+          // iPhone: subscribe di sini sering ditolak (ketukan sudah habis) → pasangPush memunculkan jendela "Aktifkan"
+          pasangPush(true).then(function (ok) { if (ok) MH.toast('Notifikasi aktif — tetap masuk walau HP terkunci'); });
+        }
         else if (Notification.permission === 'denied') MH.toast('Notifikasi diblokir browser. Buka pengaturan situs untuk mengizinkan.');
       };
       try { var p = Notification.requestPermission(selesai); if (p && p.then) p.then(selesai, selesai); } catch (e) { selesai(); }
@@ -173,7 +240,10 @@
   }
   function renderEnable() {
     var perluIzin = 'Notification' in window && Notification.permission === 'default';
-    enableBtn.hidden = !(perluIzin || (AC && (!ctx || ctx.state !== 'running')));
+    var perluPush = pushBisa() && Notification.permission === 'granted' && !pushOn;   // izin ada, HP belum terdaftar push
+    enableBtn.hidden = !(perluIzin || perluPush || (AC && (!ctx || ctx.state !== 'running')));
+    enableBtn.lastChild.textContent = perluPush ? 'Aktifkan notifikasi saat HP terkunci' : 'Aktifkan suara & notifikasi HP';
+    enableBtn.title = perluPush && pushGagal ? pushGagal : '';
     if (iosBtn) iosBtn.hidden = !(IOS && !STANDALONE);
     if (tesBtn) tesBtn.hidden = !pushOn;
   }
@@ -247,9 +317,9 @@
   allBtn.addEventListener('click', function () { baca(null); });
   enableBtn.addEventListener('click', function () {
     audio();
-    var selesai = function () { pasangPush(true); setTimeout(function () { ting(); renderEnable(); }, 60); };
-    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(selesai, selesai);
-    else selesai();
+    // pushDariKlik langsung di dalam ketukan → iPhone mengizinkan pendaftaran push
+    var p = 'Notification' in window ? pushDariKlik() : Promise.resolve(false);
+    p.then(null, function () {}).then(function () { setTimeout(function () { ting(); renderEnable(); }, 60); });
   });
   // Klik notifikasi (panel atau pop-up) → tandai dibaca lalu buka tautannya
   document.addEventListener('click', function (e) {
