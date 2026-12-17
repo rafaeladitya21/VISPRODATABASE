@@ -58,7 +58,16 @@
 
       <section class="pp-step" id="pp-s2">
         <h3 class="pp-step__h"><span class="pp-step__n">2</span>Siapa yang mengerjakan?</h3>
-        <div class="pp-crew" id="pp-crew" role="radiogroup" aria-label="Yang mengerjakan"></div>
+        <div class="pp-picked" id="pp-crew-picked" hidden></div>
+        <div class="pp-crewpick" id="pp-crew-pick">
+          <label class="pp-search pp-search--lg">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span class="sr-only">Cari crew</span>
+            <input class="input" type="search" id="pp-crew-q" placeholder="Ketik nama crew…" autocomplete="off"
+                   role="combobox" aria-expanded="false" aria-controls="pp-crew" aria-autocomplete="list">
+          </label>
+          <ul class="pp-evlist pp-crewlist" id="pp-crew" role="listbox" aria-label="Crew" hidden></ul>
+        </div>
       </section>
 
       <section class="pp-step" id="pp-s3">

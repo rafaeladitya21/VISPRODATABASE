@@ -256,11 +256,10 @@
         '</small></div><button type="button" class="pp-ganti" id="pp-ev-ganti">Ganti</button>';
     }
     // 2. Crew
-    $('#pp-crew').innerHTML = state.pics.map(function (p) {
-      var on = wz.pic === p.id;
-      return '<button type="button" class="pp-crew__b' + (on ? ' is-on' : '') + '" role="radio" aria-checked="' + on + '" data-pic="' + p.id + '" title="' + (TIPE[p.tipe] || p.tipe) + '">' +
-        '<span class="pp-av">' + inisial(p.name) + '</span>' + esc(p.name) + '</button>';
-    }).join('') || '<p class="field__hint">Belum ada akun crew aktif.</p>';
+    var pp = wz.pic ? state.pics.find(function (x) { return x.id === wz.pic; }) : null;
+    $('#pp-crew-picked').hidden = !pp; $('#pp-crew-pick').hidden = !!pp;
+    $('#pp-crew-picked').innerHTML = pp ? '<div class="pp-picked__who"><span class="pp-av">' + inisial(pp.name) + '</span><span><strong>' + esc(pp.name) + '</strong><small>' +
+      (TIPE[pp.tipe] || pp.tipe) + '</small></span></div><button type="button" class="pp-ganti" id="pp-crew-ganti">Ganti</button>' : '';
     // 3. Tugas
     var base = wzBase();
     $('#pp-base').textContent = tx && tx !== 'none' && tx.event_date ? '· H+ dihitung dari tanggal event ' + tglPendek(base) : '· dihitung dari hari ini';
@@ -314,7 +313,8 @@
     wzRender();
     if (!tx) evSearch();
     MH.openModal(wiz);
-    setTimeout(function () { (tx ? $('#pp-crew button') || $('#pp-add-judul') : evQ).focus(); }, 60);
+    crewQ.value = ''; crewHide();
+    setTimeout(function () { (tx ? (wz.pic ? $('#pp-add-judul') : crewQ) : evQ).focus(); }, 60);
   }
   $('#pp-new').addEventListener('click', function () { wizOpen(null, state.pic && state.pic !== 'none' ? Number(state.pic) : null); });
   evQ.addEventListener('input', MH.debounce(evSearch, 200));
@@ -326,18 +326,58 @@
     if (!li) return;
     wz.tx = li.hasAttribute('data-none') ? 'none' : evList._items[Number(li.dataset.i)];
     wzBuildRows(); wzRender();
-    var c = $('#pp-crew .is-on') || $('#pp-crew button');
-    if (c) c.focus();
+    if (!wz.pic) crewQ.focus();
   });
   evPicked.addEventListener('click', function (e) {
     if (!e.target.closest('#pp-ev-ganti')) return;
     wz.tx = null; wzBuildRows(); wzRender(); evSearch(); evQ.focus();
   });
-  $('#pp-crew').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-pic]');
-    if (!b) return;
-    wz.pic = Number(b.dataset.pic); wzRender();
-    var nb = $('#pp-crew [data-pic="' + wz.pic + '"]'); if (nb) nb.focus();
+  /* Langkah 2: cari crew — ketik nama, klik / Enter (↑ ↓ untuk pindah) */
+  var crewQ = $('#pp-crew-q'), crewList = $('#pp-crew'), crewIdx = 0;
+  function crewHide() { crewList.hidden = true; crewQ.setAttribute('aria-expanded', 'false'); }
+  function crewShow() {
+    var q = crewQ.value.trim().toLowerCase();
+    var hit = state.pics.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) !== -1; });
+    crewList._items = hit;
+    crewIdx = 0;
+    crewList.innerHTML = hit.length ? hit.map(function (p, i) {
+      return '<li role="option" data-pic="' + p.id + '"' + (i === 0 ? ' class="is-active"' : '') + '><div class="pp-crewlist__row"><span class="pp-av">' + inisial(p.name) + '</span>' +
+        '<span><strong>' + esc(p.name) + '</strong><small>' + (TIPE[p.tipe] || p.tipe) + '</small></span></div></li>';
+    }).join('') : '<li class="pp-evlist__none">Tidak ada crew bernama “' + esc(crewQ.value.trim()) + '”.</li>';
+    crewList.hidden = false;
+    crewQ.setAttribute('aria-expanded', 'true');
+  }
+  function crewMark(n) {
+    var li = crewList.querySelectorAll('[data-pic]');
+    if (!li.length) return;
+    crewIdx = (n + li.length) % li.length;
+    Array.prototype.forEach.call(li, function (x, i) { x.classList.toggle('is-active', i === crewIdx); });
+    li[crewIdx].scrollIntoView({ block: 'nearest' });
+  }
+  function crewPick(id) {
+    wz.pic = Number(id); crewQ.value = ''; crewHide(); wzRender();
+    $('#pp-add-judul').focus();
+  }
+  crewQ.addEventListener('input', crewShow);
+  crewQ.addEventListener('focus', crewShow);
+  crewQ.addEventListener('blur', function () { setTimeout(crewHide, 150); });
+  crewQ.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (crewList.hidden) crewShow(); else crewMark(crewIdx + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); crewMark(crewIdx - 1); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      var li = crewList.querySelectorAll('[data-pic]')[crewIdx];
+      if (!crewList.hidden && li) crewPick(li.dataset.pic);
+    } else if (e.key === 'Escape' && !crewList.hidden) { e.preventDefault(); e.stopPropagation(); crewHide(); }
+  });
+  crewList.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  crewList.addEventListener('click', function (e) {
+    var li = e.target.closest('[data-pic]');
+    if (li) crewPick(li.dataset.pic);
+  });
+  $('#pp-crew-picked').addEventListener('click', function (e) {
+    if (!e.target.closest('#pp-crew-ganti')) return;
+    wz.pic = null; wzRender(); crewQ.focus();
   });
   $('#pp-lay').addEventListener('click', function (e) {
     var b = e.target.closest('[data-lay]');

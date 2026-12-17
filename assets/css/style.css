@@ -4317,12 +4317,20 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 .pp-evlist__none { padding: 10px 12px; font-size: 13px; color: var(--muted); }
 .pp-evlist__free { margin-top: 4px; border-top: 1px dashed var(--line); border-radius: 0 0 8px 8px !important; }
 .pp-tag { flex: none; padding: 2px 8px; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--line-2); border-radius: 999px; }
-.pp-crew { display: flex; flex-wrap: wrap; gap: 6px; }
-.pp-crew__b { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px 0 4px; cursor: pointer; font: 600 13px/1 var(--font-body); color: var(--ink); background: var(--white); border: 1px solid var(--line); border-radius: 999px; }
-.pp-crew__b:hover { border-color: var(--ink); }
-.pp-crew__b .pp-av { width: 26px; height: 26px; font-size: 11.5px; color: var(--ink); background: var(--line-2); }
-.pp-crew__b.is-on { color: var(--white); background: var(--ink); border-color: var(--ink); }
-.pp-crew__b.is-on .pp-av { color: var(--ink); background: var(--white); }
+.pp-crewpick { position: relative; }
+.pp-search--lg .icon { left: 14px; width: 18px; height: 18px; }
+.pp-search--lg .input { width: 100%; padding-left: 42px; }
+.pp-crewlist { position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 6px); max-height: 264px; margin: 0; background: var(--white); box-shadow: var(--shadow-window); }
+.pp-crewlist[hidden] { display: none; }
+.pp-crewlist li[data-pic] { padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.pp-crewlist li[data-pic]:hover, .pp-crewlist li.is-active { background: var(--soft); }
+.pp-crewlist__row, .pp-picked__who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pp-crewlist__row > span:last-child, .pp-picked__who > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.pp-crewlist .pp-av, .pp-picked__who .pp-av { width: 30px; height: 30px; font-size: 12.5px; }
+.pp-crewlist .pp-av { color: var(--ink); background: var(--line-2); }
+.pp-picked .pp-picked__who { flex-direction: row; }
+.pp-evlist.pp-crewlist .pp-crewlist__row { flex-direction: row; align-items: center; text-align: left; }
+.pp-crewlist__row strong { font-size: 14px; font-weight: 600; }
 .pp-lay { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pp-lay__lbl { margin-right: 4px; font-size: 12.5px; color: var(--muted); }
 .pp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
