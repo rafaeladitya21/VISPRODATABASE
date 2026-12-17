@@ -4406,32 +4406,53 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 }
 
 /* Beranda karyawan / intern — Tugas saya */
-.kt-card { margin-bottom: 20px; }
-.kt-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.kt-item { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
-.kt-item.is-late { border-color: var(--red-line); box-shadow: inset 3px 0 0 var(--red); }
-.kt-item.is-done { background: var(--soft); }
-.kt-item.is-done .kt-txt strong { color: var(--muted); text-decoration: line-through; }
-.kt-top { display: flex; justify-content: space-between; gap: 12px; }
-.kt-txt { display: flex; flex-direction: column; min-width: 0; }
-.kt-txt strong { font-size: 14px; }
-.kt-txt small, .kt-when small { font-size: 12px; color: var(--muted); }
-.kt-when { display: flex; flex-direction: column; align-items: flex-end; flex: none; text-align: right; }
-.kt-due { font-size: 13px; font-weight: 700; }
-.kt-due.is-late { color: var(--red); }
-.kt-due.is-soon { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.kt-due.is-done { color: var(--muted); font-weight: 600; }
-.kt-note { margin: 6px 0 0; font-size: 12px; color: var(--text-2); }
-.kt-act { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 8px; margin-top: 10px; }
-.kt-act .input { height: 38px; font-size: 14px; }
-.kt-hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
-.kt-hint.is-sent { color: var(--ink); font-weight: 600; }
+.kt-card { margin-bottom: 20px; padding: 0; overflow: hidden; }
+.kt-card .card__head { margin: 0; padding: 16px 18px 12px; }
+.kt-sub { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--line-2); border-radius: 999px; }
+.kt-sub.is-late { color: #B42318; background: #FDECEA; }
+.kt-sub.is-ok { color: #116B3A; background: #E6F6EC; }
+.kt-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.kt-item { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
+.kt-item + .kt-item { border-top: 1px solid var(--line-2); }
+.kt-item.is-late::before, .kt-item.is-today::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--red); }
+.kt-item.is-today::before { background: #D97706; }
+.kt-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.kt-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kt-txt strong { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.kt-txt small { font-size: 12.5px; color: var(--muted); }
+.kt-txt .kt-ev { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kt-item.is-done .kt-txt strong { color: var(--muted); }
+.kt-pill { flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--text-2); background: var(--line-2); border-radius: 999px; }
+.kt-pill.is-late { color: #B42318; background: #FDECEA; }
+.kt-pill.is-today { color: #8A4B00; background: #FFF4E0; }
+.kt-pill.is-soon, .kt-pill.is-wait { color: #0B4FA8; background: #E8F1FF; }
+.kt-pill.is-done { color: #116B3A; background: #E6F6EC; }
+.kt-note { margin: 0; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); background: var(--soft); border-radius: 8px; }
+.kt-note.is-rev { color: #8A4B00; background: #FFF4E0; }
+.kt-note b { font-weight: 700; }
+.kt-acts { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kt-btn { height: 40px; padding: 0 16px; font-size: 13.5px; }
+.kt-acts .kt-btn:only-child { flex: 1; }
+.kt-state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.kt-state.is-ok { color: #116B3A; font-weight: 600; }
+.kt-state .icon { width: 16px; height: 16px; }
+.kt-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; font: 600 13px/1 var(--font-body); color: var(--ink); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.kt-link .icon { width: 14px; height: 14px; }
+.kt-paste { display: flex; gap: 8px; }
+.kt-paste .input { flex: 1; min-width: 0; }
+.kt-paste .btn { height: 44px; flex: none; }
+:root[data-theme="dark"] .kt-pill.is-late, :root[data-theme="dark"] .kt-sub.is-late { color: #FF9C94; background: rgba(255, 90, 80, .14); }
+:root[data-theme="dark"] .kt-pill.is-today, :root[data-theme="dark"] .kt-note.is-rev { color: #FFC56B; background: rgba(255, 170, 40, .14); }
+:root[data-theme="dark"] .kt-pill.is-soon, :root[data-theme="dark"] .kt-pill.is-wait { color: #8CBCFF; background: rgba(80, 150, 255, .15); }
+:root[data-theme="dark"] .kt-pill.is-done, :root[data-theme="dark"] .kt-sub.is-ok { color: #7EE0A6; background: rgba(60, 200, 120, .14); }
+:root[data-theme="dark"] .kt-state.is-ok { color: #7EE0A6; }
 @media (max-width: 520px) {
-  .kt-act { grid-template-columns: 1fr auto; }
-  .kt-act .kt-st { grid-column: 1 / -1; }
-  .kt-act .input { font-size: 16px; }
+  .kt-card .card__head { padding: 14px 14px 10px; }
+  .kt-item { padding: 14px; }
+  .kt-acts .kt-btn { flex: 1; }
+  .kt-acts .kt-state { display: none; }
+  .kt-paste .input { font-size: 16px; }
 }
-
 /* ===== Timeline Crew ===== */
 .ct-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .ct-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -6610,11 +6631,4 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 /* Tugas post-pro dikawal: ikon notifikasi tugas, kartu "Tugas saya" mendesak (deadline hari ini / terlambat) */
 .nt__ic.is-due { background: #D97706; }
 .nt__ic.is-late { background: var(--red); }
-.kt-card.is-urgent { border-color: var(--red-line); box-shadow: inset 0 3px 0 var(--red), var(--shadow-card); }
-.kt-card.is-urgent #kt-sub { font-weight: 700; color: var(--red); }
-.kt-due.is-wait { font-weight: 600; color: #0B4FA8; }
-:root[data-theme="dark"] .kt-due.is-wait { color: #8CBCFF; }
-.kt-item.is-review { border-color: #BCD5FA; }
-:root[data-theme="dark"] .kt-item.is-review { border-color: rgba(80, 150, 255, .35); }
-.kt-note b { color: var(--red); }
-.kt-hint a { color: inherit; }
+.kt-card.is-urgent { border-color: var(--red-line); }

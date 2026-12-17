@@ -1,65 +1,124 @@
-/* Kartu "Tugas saya" — beranda karyawan & intern (api/tugas.php: hanya tugas dengan PIC = akun ini) */
+/* Kartu "Tugas saya" — beranda karyawan & intern (api/tugas.php: hanya tugas dengan PIC = akun ini)
+   Satu baris per tugas + satu tombol sesuai tahap:
+     Belum mulai → "Mulai kerjakan" · Dikerjakan → "Kumpulkan hasil" (lembar bawah: tempel link) ·
+     Sudah dikumpulkan → menunggu dicek Admin (boleh ganti link) · Disetujui → terkunci, lihat hasil.
+   Selesai hanya oleh Admin. Urutan: terlambat & terdekat dulu, lalu menunggu dicek, lalu disetujui. */
 (function () {
   'use strict';
   var card = document.getElementById('kt-card');
   if (!card || !window.MH) return;
   var $ = MH.$, esc = MH.esc, list = $('#kt-list'), items = [];
-  // Selesai = disetujui Admin (tidak bisa dipilih sendiri); Review = hasil sudah dikumpulkan, menunggu dicek
-  var STATUS = { belum: 'Belum mulai', proses: 'Sedang dikerjakan', review: 'Sudah dikumpulkan' };
+  var HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
-  function sisa(t) {
-    if (t.status === 'selesai') return '<span class="kt-due is-done">✓ Disetujui</span>';
-    if (t.status === 'review') return '<span class="kt-due is-wait">Menunggu dicek Admin</span>';
-    var s = t.sisa_hari, txt = s < 0 ? 'Terlambat ' + (-s) + ' hari' : s === 0 ? 'Deadline hari ini' : s === 1 ? 'Deadline besok' : s + ' hari lagi';
-    return '<span class="kt-due' + (s < 0 ? ' is-late' : s <= 1 ? ' is-soon' : '') + '">' + txt + '</span>';
+  function tgl(ymd) {
+    var m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return '';
+    return HARI[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()] + ', ' + (+m[3]) + ' ' + MH.BULAN_PENDEK[+m[2] - 1];
+  }
+  function aktif(t) { return t.status === 'belum' || t.status === 'proses'; }
+  function pill(t) {
+    if (t.status === 'selesai') return '<span class="kt-pill is-done">✓ Disetujui</span>';
+    if (t.status === 'review') return '<span class="kt-pill is-wait">Dicek Admin</span>';
+    var s = t.sisa_hari;
+    if (s < 0) return '<span class="kt-pill is-late">Telat ' + (-s) + ' hari</span>';
+    if (s === 0) return '<span class="kt-pill is-today">Hari ini</span>';
+    if (s === 1) return '<span class="kt-pill is-soon">Besok</span>';
+    return '<span class="kt-pill">' + s + ' hari lagi</span>';
+  }
+  function urut(a, b) {
+    var r = function (t) { return aktif(t) ? 0 : t.status === 'review' ? 1 : 2; };
+    return r(a) - r(b) || (a.deadline < b.deadline ? -1 : a.deadline > b.deadline ? 1 : a.id - b.id);
+  }
+  function aksi(t) {
+    if (t.status === 'selesai') {
+      return t.link_hasil ? '<div class="kt-acts"><a class="kt-link" href="' + esc(t.link_hasil) + '" target="_blank" rel="noopener">Lihat hasil ' + MH.icon('ext') + '</a></div>' : '';
+    }
+    if (t.status === 'review') {
+      return '<div class="kt-acts"><span class="kt-state is-ok">' + MH.icon('check') + 'Sudah dikumpulkan</span>' +
+        '<button type="button" class="kt-link" data-kumpul="' + t.id + '">Ganti link</button></div>';
+    }
+    return '<div class="kt-acts">' +
+      (t.status === 'belum'
+        ? '<button type="button" class="btn btn--secondary kt-btn" data-mulai="' + t.id + '">Mulai kerjakan</button>'
+        : '<span class="kt-state">Sedang dikerjakan</span>') +
+      '<button type="button" class="btn btn--primary kt-btn" data-kumpul="' + t.id + '">Kumpulkan hasil</button></div>';
   }
   function render(d) {
-    items = d.items || [];
-    var aktif = items.filter(function (t) { return t.status !== 'selesai'; }).length,
-        telat = items.filter(function (t) { return t.status !== 'selesai' && t.status !== 'review' && t.sisa_hari < 0; }).length;
-    card.classList.toggle('is-urgent', items.some(function (t) { return t.status !== 'selesai' && t.status !== 'review' && t.sisa_hari <= 0; }));
+    items = (d.items || []).slice().sort(urut);
+    var jalan = items.filter(aktif), telat = jalan.filter(function (t) { return t.sisa_hari < 0; }).length;
+    card.classList.toggle('is-urgent', jalan.some(function (t) { return t.sisa_hari <= 0; }));
     card.hidden = !items.length;
-    $('#kt-sub').textContent = aktif ? aktif + ' belum selesai' + (telat ? ' · ' + telat + ' terlambat' : '') : 'Semua selesai 🎉';
+    $('#kt-sub').innerHTML = telat ? '<span class="kt-sub is-late">' + telat + ' terlambat</span>'
+      : jalan.length ? '<span class="kt-sub">' + jalan.length + ' belum dikumpulkan</span>'
+      : '<span class="kt-sub is-ok">Semua beres 🎉</span>';
     list.innerHTML = items.map(function (t) {
-      var ev = [t.event || t.invoice_no, t.client].filter(Boolean).join(' · ');
-      var late = t.status !== 'selesai' && t.status !== 'review' && t.sisa_hari < 0, kunci = t.status === 'selesai';
-      return '<li class="kt-item' + (kunci ? ' is-done' : '') + (late ? ' is-late' : '') + (t.status === 'review' ? ' is-review' : '') + '" data-id="' + t.id + '">' +
-        '<div class="kt-top"><div class="kt-txt"><strong>' + esc(t.judul) + '</strong>' + (ev ? '<small>' + esc(ev) + '</small>' : '') + '</div>' +
-          '<div class="kt-when">' + sisa(t) + '<small>' + MH.date(t.deadline) + '</small></div></div>' +
-        (t.catatan ? '<p class="kt-note">' + (t.revisi ? '<b>Revisi ke-' + t.revisi + ':</b> ' : '') + esc(t.catatan) + '</p>' : '') +
-        (kunci ? (t.link_hasil ? '<p class="kt-hint is-sent"><a href="' + esc(t.link_hasil) + '" target="_blank" rel="noopener">Lihat hasil</a></p>' : '') : '<div class="kt-act">' +
-          '<select class="input kt-st" data-st aria-label="Status ' + esc(t.judul) + '">' + Object.keys(STATUS).map(function (k) {
-            return '<option value="' + k + '"' + (k === t.status ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select>' +
-          '<input class="input kt-link" data-link type="url" maxlength="500" placeholder="Link hasil (Google Drive…)" value="' + esc(t.link_hasil || '') + '" aria-label="Link hasil ' + esc(t.judul) + '">' +
-          '<button type="button" class="btn ' + (t.link_hasil ? 'btn--secondary' : 'btn--primary') + ' kt-save" data-save>' + (t.link_hasil ? 'Ganti link' : 'Kumpulkan') + '</button>' +
-        '</div>' +
-        (t.status === 'review'
-          ? '<p class="kt-hint is-sent">✓ Hasil sudah dikumpulkan — Admin akan mengecek &amp; menyetujui</p>'
-          : '<p class="kt-hint">Tempel link hasil (Google Drive) lalu tekan Kumpulkan sebelum deadline.</p>')) +
+      var ev = t.event || t.invoice_no || '';
+      var cls = t.status === 'selesai' ? ' is-done' : t.status === 'review' ? ' is-review' : t.sisa_hari < 0 ? ' is-late' : t.sisa_hari === 0 ? ' is-today' : '';
+      var note = t.catatan ? '<p class="kt-note' + (t.revisi ? ' is-rev' : '') + '">' + (t.revisi ? '<b>Revisi ke-' + t.revisi + '</b> · ' : '') + esc(t.catatan) + '</p>' : '';
+      return '<li class="kt-item' + cls + '">' +
+        '<div class="kt-row"><div class="kt-txt"><strong>' + esc(t.judul) + '</strong>' +
+          (ev ? '<small class="kt-ev">' + esc(ev) + '</small>' : '') + '<small>Deadline ' + tgl(t.deadline) + '</small></div>' + pill(t) + '</div>' +
+        (t.status === 'selesai' ? '' : note) + aksi(t) +
       '</li>';
     }).join('');
   }
   function load() { MH.api('api/tugas.php').then(render).catch(function () { card.hidden = true; }); }
-
-  function save(li, submit) {
-    var st = $('[data-st]', li).value, link = $('[data-link]', li).value.trim(), btn = $('[data-save]', li);
-    if (link && !MH.linkOk(link)) { MH.toast('Link harus diawali http:// atau https://'); $('[data-link]', li).focus(); return; }
-    var t = items.find(function (x) { return x.id === Number(li.dataset.id); }) || {}, kumpul = !!(submit && link && link !== (t.link_hasil || ''));
-    if (kumpul && (st === 'belum' || st === 'proses')) st = 'review';   // link baru dikumpulkan → minta review
-    btn.disabled = true;
-    MH.api('api/tugas.php', { method: 'PUT', body: { id: Number(li.dataset.id), status: st, link_hasil: link } })
-      .then(function (d) { render(d); MH.toast(kumpul || st === 'review' ? 'Hasil dikumpulkan — menunggu dicek Admin' : 'Tugas diperbarui'); })
-      .catch(function (e) { MH.toast(e.message); btn.disabled = false; });
+  function byId(id) { return items.find(function (x) { return x.id === Number(id); }); }
+  function put(t, status, link, btn) {
+    if (btn) btn.disabled = true;
+    return MH.api('api/tugas.php', { method: 'PUT', body: { id: t.id, status: status, link_hasil: link } })
+      .then(function (d) { render(d); return true; })
+      .catch(function (e) { MH.toast(e.message); if (btn) btn.disabled = false; return false; });
   }
-  list.addEventListener('change', function (e) { if (e.target.matches('[data-st]')) save(e.target.closest('[data-id]')); });
-  list.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-save]');
-    if (!b) return;
-    var li = b.closest('[data-id]');
-    if (!$('[data-link]', li).value.trim()) { MH.toast('Tempel link hasil dulu'); $('[data-link]', li).focus(); return; }
-    save(li, true);
+
+  /* ---------- Lembar "Kumpulkan hasil" (di HP muncul dari bawah) ---------- */
+  var sheet = document.createElement('dialog');
+  sheet.className = 'modal mform kt-sheet';
+  sheet.setAttribute('aria-labelledby', 'kt-sh-title');
+  sheet.innerHTML = '<form class="mform__form" novalidate autocomplete="off">' +
+    '<header class="mform__head"><div class="mform__heading"><h2 class="mform__title" id="kt-sh-title">Kumpulkan hasil</h2>' +
+      '<p class="mform__sub" id="kt-sh-sub"></p></div>' +
+      '<button class="mform__close" type="button" data-close aria-label="Tutup">' + MH.icon('x') + '</button></header>' +
+    '<div class="mform__body"><div class="field"><label class="field__label" for="kt-sh-link">Link hasil</label>' +
+      '<div class="kt-paste"><input class="input" id="kt-sh-link" type="url" inputmode="url" maxlength="500" placeholder="https://drive.google.com/…" required>' +
+      '<button type="button" class="btn btn--secondary" id="kt-sh-paste" hidden>Tempel</button></div>' +
+      '<p class="field__hint">Link Google Drive / folder hasil. Pastikan aksesnya bisa dibuka Admin.</p></div></div>' +
+    '<footer class="mform__foot"><button class="btn btn--secondary" type="button" data-close>Batal</button>' +
+      '<button class="btn btn--primary" type="submit" id="kt-sh-save">Kumpulkan</button></footer></form>';
+  document.body.appendChild(sheet);
+  var shLink = $('#kt-sh-link'), shPaste = $('#kt-sh-paste'), shTask = null;
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    shPaste.hidden = false;
+    shPaste.addEventListener('click', function () {
+      navigator.clipboard.readText().then(function (s) { shLink.value = String(s || '').trim(); shLink.focus(); }, function () { shLink.focus(); });
+    });
+  }
+  function kumpulOpen(t) {
+    if (!t) return;
+    shTask = t;
+    shLink.value = t.link_hasil || '';
+    $('#kt-sh-title').textContent = t.link_hasil ? 'Ganti link hasil' : 'Kumpulkan hasil';
+    $('#kt-sh-sub').textContent = t.judul + (t.event ? ' · ' + t.event : '');
+    $('#kt-sh-save').disabled = false;
+    MH.openModal(sheet);
+    setTimeout(function () { shLink.focus(); }, 80);
+  }
+  sheet.querySelector('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var link = shLink.value.trim();
+    if (!link) { MH.toast('Tempel link hasil dulu'); shLink.focus(); return; }
+    if (!MH.linkOk(link)) { MH.toast('Link harus diawali http:// atau https://'); shLink.focus(); return; }
+    put(shTask, 'review', link, $('#kt-sh-save')).then(function (ok) {
+      if (ok) { MH.closeModal(sheet); MH.toast('Hasil dikumpulkan — menunggu dicek Admin'); }
+    });
   });
-  list.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-link]')) { e.preventDefault(); save(e.target.closest('[data-id]'), true); } });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+
+  list.addEventListener('click', function (e) {
+    var m = e.target.closest('[data-mulai]');
+    if (m) { var t = byId(m.dataset.mulai); if (t) put(t, 'proses', t.link_hasil || '', m).then(function (ok) { if (ok) MH.toast('Semangat! Status: sedang dikerjakan'); }); return; }
+    var k = e.target.closest('[data-kumpul]');
+    if (k) kumpulOpen(byId(k.dataset.kumpul));
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !sheet.open) load(); });
   load();
 })();
