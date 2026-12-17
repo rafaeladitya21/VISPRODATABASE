@@ -11,70 +11,51 @@ layout_start('Slip Gaji', 'slip-gaji');
 <header class="page-head fbu">
   <div>
     <h1 class="page-head__title">Slip Gaji</h1>
-    <p class="page-head__sub">Slip yang diajukan karyawan · Diajukan → Disetujui → Dibayar</p>
+    <p class="page-head__sub">Klik slip untuk cek isinya · Setujui → Transfer</p>
   </div>
   <div class="page-head__actions">
-    <label class="year-select">
-      <span class="sr-only">Periode</span>
-      <input class="input" type="month" id="pr-periode" aria-label="Filter periode">
-    </label>
+    <div class="sc-nav">
+      <button class="btn-icon sc-nav__btn" type="button" id="sg-prev" aria-label="Bulan sebelumnya">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+      </button>
+      <h2 class="sc-nav__title num" id="sg-bulan" aria-live="polite">&nbsp;</h2>
+      <button class="btn-icon sc-nav__btn" type="button" id="sg-next" aria-label="Bulan berikutnya">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
-<div class="seg seg-filter fbu" id="pr-chips" role="group" aria-label="Filter status">
-  <button type="button" class="seg__btn" data-st="diajukan">Diajukan <small data-c="diajukan">0</small></button>
-  <button type="button" class="seg__btn" data-st="disetujui">Disetujui <small data-c="disetujui">0</small></button>
-  <button type="button" class="seg__btn" data-st="dibayar">Dibayar <small data-c="dibayar">0</small></button>
-  <button type="button" class="seg__btn" data-st="dikembalikan">Dikembalikan <small data-c="dikembalikan">0</small></button>
-  <button type="button" class="seg__btn" data-st="semua">Semua <small data-c="semua">0</small></button>
-</div>
-
 <div id="pr-error" hidden></div>
-<div class="seg seg--count fbu" role="tablist" aria-label="Filter tipe karyawan" id="pr-tipe" data-tabs-content="#pr-body">
-  <button type="button" class="seg__btn" role="tab" data-tipe="semua">Semua <small class="num" data-tc="semua">0</small></button>
-  <button type="button" class="seg__btn" role="tab" data-tipe="inhouse">In-house <small class="num" data-tc="inhouse">0</small></button>
-  <button type="button" class="seg__btn" role="tab" data-tipe="freelance">Freelance <small class="num" data-tc="freelance">0</small></button>
-</div>
+<!-- Perlu tindakan (semua bulan) — diisi slip-gaji.js -->
+<div class="sg-todo fbu" id="sg-todo" hidden></div>
 
-
-<section class="card card--flush fbu">
-  <div class="table-wrap">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>Karyawan</th><th>Tipe</th><th>Periode</th><th class="r">Pekerjaan</th><th class="r">Total Fee</th><th class="r">Gaji Pokok</th>
-          <th class="r">Sub Total</th><th>Status</th><th style="width:96px"><span class="sr-only">Aksi</span></th>
-        </tr>
-      </thead>
-      <tbody id="pr-body"><tr><td colspan="9" class="empty">Memuat…</td></tr></tbody>
-    </table>
-  </div>
-</section>
-
-<!-- Laporan bulanan: SEMUA slip per karyawan (dibayar + masih berjalan) -->
-<section class="card card--flush fbu pr-report" aria-labelledby="rk-title">
-  <div class="card__head card__head--pad">
-    <div>
-      <h2 class="card__title" id="rk-title">Laporan bulan</h2>
-      <p class="card__sub">Total semua slip per karyawan — slip yang sudah dibayar + slip yang masih berjalan (termasuk draft). Klik slip untuk melihat isinya.</p>
+<section class="card card--flush sg-card fbu" aria-label="Daftar slip">
+  <div id="sg-month">
+    <div class="sg-sum" id="sg-sum"></div>
+    <div class="seg sg-tabs" id="sg-tabs" role="group" aria-label="Filter status">
+      <button type="button" class="seg__btn" data-f="semua">Semua <small class="num">0</small></button>
+      <button type="button" class="seg__btn" data-f="setuju">Perlu disetujui <small class="num">0</small></button>
+      <button type="button" class="seg__btn" data-f="transfer">Siap ditransfer <small class="num">0</small></button>
+      <button type="button" class="seg__btn" data-f="dibayar">Dibayar <small class="num">0</small></button>
     </div>
   </div>
-  <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>Karyawan</th><th>Tipe</th><th>Slip</th><th class="r">Sudah dibayar</th><th class="r">Masih berjalan</th><th class="r">Total bulan</th></tr></thead>
-      <tbody id="rk-body"><tr><td colspan="6" class="empty">Memuat…</td></tr></tbody>
-      <tfoot id="rk-foot"></tfoot>
-    </table>
+  <div class="sg-mode" id="sg-mode" hidden>
+    <button type="button" class="sg-mode__back" id="sg-back">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Kembali ke bulan
+    </button>
+    <h2 class="card__title" id="sg-mode-title"></h2>
   </div>
+  <ul class="sg-list" id="sg-list"><li class="sg-empty">Memuat…</li></ul>
 </section>
 
-<!-- Rekap tahunan: karyawan × bulan + ekspor Excel (api/payroll.php?rekap=) -->
-<section class="card card--flush fbu pr-report" aria-labelledby="ry-title">
+<!-- Rekap tahunan + ekspor Excel (api/payroll.php?rekap=) — dilipat agar halaman ringkas -->
+<details class="card card--flush sg-rekap fbu">
+  <summary class="sg-rekap__sum">
+    <span><strong>Rekap tahunan &amp; ekspor Excel</strong><small>Total per karyawan per bulan · daftar transfer</small></span>
+    <svg class="icon sg-rekap__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
   <div class="card__head card__head--pad ry-head">
-    <div>
-      <h2 class="card__title" id="ry-title">Rekap tahunan</h2>
-      <p class="card__sub">Total semua slip per karyawan per bulan (termasuk yang belum dibayar). Ekspor ke Excel untuk arsip atau transfer.</p>
-    </div>
     <div class="ry-tools">
       <label class="year-select"><span class="sr-only">Tahun rekap</span>
         <select class="input" id="ry-year" aria-label="Tahun rekap"></select>
@@ -92,7 +73,7 @@ layout_start('Slip Gaji', 'slip-gaji');
       <tfoot id="ry-foot"></tfoot>
     </table>
   </div>
-</section>
+</details>
 
 <dialog class="modal modal--wide" id="pr-modal" aria-labelledby="pr-modal-title">
   <div class="window__bar">

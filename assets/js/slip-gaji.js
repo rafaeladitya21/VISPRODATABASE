@@ -4,12 +4,13 @@
   var $ = MH.$, $$ = MH.$$, esc = MH.esc, rp = MH.rupiah;
   var D = window.MH_DATA || {};
   var params = new URLSearchParams(location.search);
-  var TIPES = ['semua', 'inhouse', 'freelance'];
-  var state = { status: params.get('status') || 'diajukan', periode: params.get('periode') || '',
-                tipe: TIPES.indexOf(params.get('tipe')) !== -1 ? params.get('tipe') : 'semua', items: [], slip: null };
+  var bulanIni = String(D.today || '').slice(0, 7);
+  var state = { periode: /^\d{4}-\d{2}$/.test(params.get('periode') || '') ? params.get('periode') : bulanIni,
+                filter: ['semua', 'setuju', 'transfer', 'dibayar'].indexOf(params.get('f')) !== -1 ? params.get('f') : 'semua',
+                mode: ['diajukan', 'disetujui'].indexOf(params.get('lihat')) !== -1 ? params.get('lihat') : null,
+                items: [], ring: null, slip: null };
 
-  var body = $('#pr-body'), modal = $('#pr-modal'), detail = $('#pr-detail'), err = $('#pr-error'), per = $('#pr-periode');
-  per.value = state.periode;
+  var list = $('#sg-list'), modal = $('#pr-modal'), detail = $('#pr-detail'), err = $('#pr-error');
 
   /* ---------- Rekening tujuan transfer (dari data akun karyawan) ---------- */
   var BANK_LOGO = {};
@@ -67,14 +68,29 @@
     salin(c);
   }, true);
 
-  function badge(s) {
-    if (s.returned || (s.status === 'draft')) return '<span class="badge badge--danger">Dikembalikan</span>';
-    return '<span class="badge' + (s.status === 'dibayar' ? ' badge--solid' : s.status === 'diajukan' ? '' : ' badge--muted') + '">' + esc(s.status_label) + '</span>';
+  /* ---------- Status ringkas: satu label berwarna per slip ---------- */
+  var KAT = {
+    setuju:   ['Perlu disetujui', 'warn'],
+    transfer: ['Siap ditransfer', 'info'],
+    dibayar:  ['Dibayar', 'ok'],
+    kembali:  ['Dikembalikan', 'danger'],
+    draft:    ['Belum diajukan', 'muted']
+  };
+  function kat(x) {
+    if (x.status === 'diajukan') return 'setuju';
+    if (x.status === 'disetujui') return 'transfer';
+    if (x.status === 'dibayar') return 'dibayar';
+    return x.diajukan || x.returned ? 'kembali' : 'draft';
   }
+  function stHtml(x) { var k = KAT[kat(x)]; return '<span class="sg-st sg-st--' + k[1] + '">' + k[0] + '</span>'; }
+  function badge(s) { return stHtml(s); }   // dipakai detail slip
   function satuanText(per) {
     return ['hari', 'jam', 'project'].filter(function (k) { return per && per[k]; }).map(function (k) { return ' · ' + per[k] + ' ' + k; }).join('');
   }
-  /* ---------- Hapus slip (dialog bersama MH.confirmDelete: Ya / Tidak) ---------- */
+  function inisial(n) { return String(n || '').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join(''); }
+  var TIPE_LBL = { inhouse: 'In-house', freelance: 'Freelance', intern: 'Intern' };
+
+  /* ---------- Hapus slip (dialog bersama MH.confirmDelete: kode sandi) ---------- */
   function askDelete(s) {
     if (!s) return;
     var name = s.name || (s.karyawan && s.karyawan.name) || '';
@@ -95,101 +111,100 @@
     });
   }
 
-  /** Laporan bulan: total SEMUA slip per karyawan (dibayar + berjalan) */
-  var rkBody = $('#rk-body'), rkFoot = $('#rk-foot');
-  function renderReport(r) {
-    if (!r) return;
-    $('#rk-title').textContent = 'Laporan ' + r.periode_label;
-    if (!r.items.length) {
-      rkBody.innerHTML = '<tr><td colspan="6" class="empty">Belum ada slip di ' + esc(r.periode_label) + '.</td></tr>';
-      rkFoot.innerHTML = '';
-      return;
-    }
-    rkBody.innerHTML = r.items.map(function (k) {
-      var list = k.slip_list || [];
-      var btns = list.map(function (x) {
-        return '<button type="button" class="rk-slip" data-open="' + x.id + '" title="Lihat isi Slip #' + x.nomor + '">' +
-          '<strong>#' + x.nomor + '</strong> ' + esc(x.status_label) + ' · ' + rp(x.sub_total) + MH.icon('chev') + '</button>';
-      }).join('');
-      return '<tr' + (list.length ? ' class="is-link" data-open="' + list[list.length - 1].id + '" tabindex="0"' : '') + '>' +
-        '<td><strong>' + esc(k.name) + '</strong>' + (k.jabatan ? '<br><small class="muted">' + esc(k.jabatan) + '</small>' : '') + '</td>' +
-        '<td>' + MH.tipeBadge(k.tipe) + '</td>' +
-        '<td><div class="rk-slips">' + (btns || '<span class="num">' + k.slips + ' slip</span>') + '</div></td>' +
-        '<td class="r">' + rp(k.dibayar) + '</td><td class="r">' + (k.berjalan ? rp(k.berjalan) : '<span class="muted">—</span>') + '</td>' +
-        '<td class="r strong">' + rp(k.total) + '</td></tr>';
-    }).join('');
-    rkFoot.innerHTML = '<tr><td colspan="3">Total ' + esc(r.periode_label) + '</td><td class="r">' + rp(r.dibayar) + '</td><td class="r">' + rp(r.berjalan) + '</td><td class="r">' + rp(r.total) + '</td></tr>';
-  }
-
   function showErr(box, e) { box.innerHTML = MH.errorHtml(e.message); box.hidden = false; }
 
+  function bulanGeser(p, n) {
+    var y = Number(p.slice(0, 4)), m = Number(p.slice(5)) - 1 + n;
+    y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+    return y + '-' + String(m + 1).padStart(2, '0');
+  }
+  function syncUrl() {
+    history.replaceState(null, '', 'slip-gaji.php?periode=' + state.periode + (state.mode ? '&lihat=' + state.mode : (state.filter !== 'semua' ? '&f=' + state.filter : '')));
+  }
+
+  /** Muat bulan terpilih (semua slip, termasuk draft) — atau mode "perlu tindakan" lintas bulan */
   function load() {
     err.hidden = true;
-    var q = '?status=' + state.status + (state.periode ? '&periode=' + state.periode : '');
-    history.replaceState(null, '', 'slip-gaji.php' + q + (state.tipe !== 'semua' ? '&tipe=' + state.tipe : ''));
-    return MH.api('api/payroll.php' + q).then(function (d) {
-      state.items = d.items;
-      renderReport(d.ringkasan);
+    syncUrl();
+    var q = state.mode ? '?status=' + state.mode : '?status=semua&periode=' + state.periode;
+    if (!state.mode) q += '';
+    list.innerHTML = '<li class="sg-empty">Memuat…</li>';
+    return MH.api('api/payroll.php' + q + (state.mode ? '' : '')).then(function (d) {
       counts(d.counts);
+      if (state.mode) {
+        state.items = d.items.map(function (s) { return { id: s.id, nomor: s.nomor, status: s.status, returned: s.returned, sub_total: s.sub_total,
+          name: s.name, tipe: s.tipe, periode_label: s.periode_label }; });
+      } else {
+        var r = d.ringkasan;
+        $('#sg-bulan').textContent = r.periode_label;
+        state.ring = r;
+        state.items = [];
+        r.items.forEach(function (k) {
+          (k.slip_list || []).forEach(function (x) {
+            state.items.push({ id: x.id, nomor: x.nomor, status: x.status, diajukan: x.diajukan, sub_total: x.sub_total,
+              name: k.name, tipe: k.tipe, multi: k.slip_list.length > 1 });
+          });
+        });
+      }
       render();
-    }).catch(function (e) { err.innerHTML = '<div class="card">' + MH.errorHtml(e.message) + '</div>'; err.hidden = false; });
+    }).catch(function (e) { err.innerHTML = '<div class="card">' + MH.errorHtml(e.message) + '</div>'; err.hidden = false; list.innerHTML = ''; });
   }
+
+  /** Bar "Perlu tindakan" (semua bulan): menunggu disetujui · siap ditransfer */
   function counts(c) {
-    Object.keys(c).forEach(function (k) { var el = $('[data-c="' + k + '"]'); if (el) el.textContent = c[k]; });
-    $$('[data-st]').forEach(function (b) { b.classList.toggle('is-active', b.dataset.st === state.status); });
-  }
-  /** Filter tipe (snapshot slip) di sisi halaman; jumlah mengikuti filter status & periode */
-  function renderTipe() {
-    var n = { semua: state.items.length, inhouse: 0, freelance: 0 };
-    state.items.forEach(function (s) { n[s.tipe]++; });
-    $$('[data-tipe]').forEach(function (b) {
-      var on = b.dataset.tipe === state.tipe;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-      $('[data-tc]', b).textContent = n[b.dataset.tipe];
-    });
+    var box = $('#sg-todo'), a = [];
+    if (c.diajukan) a.push('<button type="button" class="sg-todo__btn' + (state.mode === 'diajukan' ? ' is-on' : '') + '" data-mode="diajukan"><b class="num">' + c.diajukan + '</b> slip menunggu disetujui' + MH.icon('chev') + '</button>');
+    if (c.disetujui) a.push('<button type="button" class="sg-todo__btn' + (state.mode === 'disetujui' ? ' is-on' : '') + '" data-mode="disetujui"><b class="num">' + c.disetujui + '</b> slip siap ditransfer' + MH.icon('chev') + '</button>');
+    box.innerHTML = a.length ? '<span class="sg-todo__label">Perlu tindakan</span>' + a.join('') : '';
+    box.hidden = !a.length;
   }
 
   function render() {
-    renderTipe();
-    var list = state.items.filter(function (s) { return state.tipe === 'semua' || s.tipe === state.tipe; });
-    if (!list.length) {
-      body.innerHTML = '<tr><td colspan="9" class="empty">Tidak ada slip' + (state.tipe !== 'semua' ? (state.tipe === 'inhouse' ? ' in-house' : ' freelance') : '') + (state.status === 'diajukan' ? ' yang menunggu persetujuan' : '') + '.</td></tr>';
+    var lintas = !!state.mode;
+    $('#sg-month').hidden = lintas;
+    $('#sg-mode').hidden = !lintas;
+    if (lintas) {
+      $('#sg-mode-title').textContent = state.mode === 'diajukan' ? 'Semua slip menunggu disetujui' : 'Semua slip siap ditransfer';
+    } else {
+      var r = state.ring || { total: 0, dibayar: 0, berjalan: 0 };
+      $('#sg-sum').innerHTML =
+        '<div><span>Total bulan ini</span><strong class="num">' + rp(r.total) + '</strong></div>' +
+        '<div><span>Sudah dibayar</span><strong class="num">' + rp(r.dibayar) + '</strong></div>' +
+        '<div><span>Belum dibayar</span><strong class="num">' + rp(r.berjalan) + '</strong></div>';
+      var n = { semua: state.items.length, setuju: 0, transfer: 0, dibayar: 0 };
+      state.items.forEach(function (x) { var k = kat(x); if (n[k] !== undefined) n[k]++; });
+      $$('[data-f]').forEach(function (b) {
+        b.classList.toggle('is-active', b.dataset.f === state.filter);
+        $('small', b).textContent = n[b.dataset.f];
+      });
+    }
+    var rows = lintas ? state.items : state.items.filter(function (x) { return state.filter === 'semua' || kat(x) === state.filter; });
+    if (!rows.length) {
+      list.innerHTML = '<li class="sg-empty">' + (lintas ? 'Sudah beres — tidak ada slip.' : state.items.length ? 'Tidak ada slip dengan status ini.' : 'Belum ada slip di bulan ini.') + '</li>';
       return;
     }
-    body.innerHTML = list.map(function (s) {
-      return '<tr class="is-link" data-id="' + s.id + '" tabindex="0">' +
-        '<td><strong>' + esc(s.name) + '</strong>' + (s.jabatan ? '<br><small class="muted">' + esc(s.jabatan) + '</small>' : '') +
-          // Diajukan / disetujui / freelance: rekening tujuan transfer langsung di bawah nama
-          (s.tipe === 'freelance' || s.status === 'diajukan' || s.status === 'disetujui' ? rekeningMini(s) : '') + '</td>' +
-        '<td>' + MH.tipeBadge(s.tipe) + '</td>' +
-        '<td class="nw">' + esc(MH.BULAN_PENDEK[Number(s.periode.slice(5)) - 1] + ' ' + s.periode.slice(0, 4)) + ' · <strong>#' + s.nomor + '</strong><br><small class="muted num">' + esc(s.kode) + '</small></td>' +
-        '<td class="r">' + s.jumlah_pekerjaan + (s.jumlah_hari ? ' · ' + s.jumlah_hari + ' hari' : '') + '</td>' +
-        '<td class="r">' + rp(s.total_fee) + '</td>' +
-        '<td class="r">' + (s.tipe === 'freelance' ? '<span class="muted">—</span>' : rp(s.gaji_pokok)) + '</td>' +
-        '<td class="r strong">' + rp(s.sub_total) + '</td>' +
-        '<td>' + badge(s) + '</td>' +
-        // Hapus hanya tersedia di filter "Semua"
-        '<td><div class="adm-actions">' + (state.status === 'semua' ? '<button type="button" class="btn-icon" data-del="' + s.id + '" aria-label="Hapus ' + esc(s.kode) + '" title="Hapus slip">' + MH.icon('trash') + '</button>' : '') +
-          '<span class="chev-icon" aria-hidden="true">' + MH.icon('chev') + '</span></div></td></tr>';
+    list.innerHTML = rows.map(function (x) {
+      var sub = [TIPE_LBL[x.tipe] || x.tipe, lintas ? x.periode_label : null, (x.multi || lintas) ? 'Slip #' + x.nomor : null].filter(Boolean).join(' · ');
+      return '<li><button type="button" class="sg-row" data-id="' + x.id + '">' +
+        '<span class="sg-av" aria-hidden="true">' + esc(inisial(x.name)) + '</span>' +
+        '<span class="sg-row__txt"><strong>' + esc(x.name) + '</strong><small>' + esc(sub) + '</small></span>' +
+        stHtml(x) +
+        '<strong class="sg-row__amt num">' + rp(x.sub_total) + '</strong>' +
+        '<span class="sg-row__chev" aria-hidden="true">' + MH.icon('chev') + '</span></button></li>';
     }).join('');
   }
 
-  $('#pr-chips').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-st]');
-    if (!b) return;
-    state.status = b.dataset.st;
-    load();
+  $('#sg-prev').addEventListener('click', function () { state.mode = null; state.periode = bulanGeser(state.periode, -1); load(); });
+  $('#sg-next').addEventListener('click', function () { state.mode = null; state.periode = bulanGeser(state.periode, 1); load(); });
+  $('#sg-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-f]'); if (!b) return;
+    state.filter = b.dataset.f; render(); syncUrl();
   });
-  per.addEventListener('change', function () { state.periode = per.value; load(); });
-  $('#pr-tipe').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-tipe]');
-    if (!b) return;
-    state.tipe = b.dataset.tipe;
-    render();
-    history.replaceState(null, '', 'slip-gaji.php?status=' + state.status + (state.periode ? '&periode=' + state.periode : '') +
-      (state.tipe !== 'semua' ? '&tipe=' + state.tipe : ''));
+  $('#sg-todo').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mode]'); if (!b) return;
+    state.mode = state.mode === b.dataset.mode ? null : b.dataset.mode; load();
   });
+  $('#sg-back').addEventListener('click', function () { state.mode = null; load(); });
 
   function openRow(id) {
     detail.innerHTML = '<p class="empty">Memuat…</p>';
@@ -197,23 +212,10 @@
     MH.api('api/payroll.php?id=' + id).then(function (d) { renderDetail(d.slip); })
       .catch(function (e) { detail.innerHTML = MH.errorHtml(e.message); });
   }
-  body.addEventListener('click', function (e) {
-    var del = e.target.closest('[data-del]');
-    if (del) { e.stopPropagation(); askDelete(state.items.find(function (x) { return x.id === Number(del.dataset.del); })); return; }
-    var tr = e.target.closest('[data-id]'); if (tr) openRow(tr.dataset.id);
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-id]'); if (b) openRow(b.dataset.id);
   });
-  // Laporan bulan: klik tombol slip (atau barisnya → slip terakhir) untuk melihat isinya
-  rkBody.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-open]'); if (b) openRow(b.dataset.open);
-  });
-  rkBody.addEventListener('keydown', function (e) {
-    var tr = e.target.closest('tr[data-open]');
-    if (tr && e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openRow(tr.dataset.open); }
-  });
-  body.addEventListener('keydown', function (e) {
-    var tr = e.target.closest('[data-id]');
-    if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openRow(tr.dataset.id); }
-  });
+
 
   /* ---------- Cek rincian terhadap jadwal (api/payroll.php → payroll_cek_jadwal) ---------- */
   function invLink(j) {
@@ -281,7 +283,7 @@
 
     detail.innerHTML =
       '<div class="card__head" style="margin-bottom:12px"><div><p class="card__sub">' + esc(s.karyawan.jabatan || 'Karyawan') + ' · ' + esc(info.join(', ')) + '</p></div>' +
-        (s.returned ? '<span class="badge badge--danger">Dikembalikan</span>' : '<span class="badge' + (s.status === 'dibayar' ? ' badge--solid' : '') + '">' + esc(s.status_label) + '</span>') + '</div>' +
+        stHtml({ status: s.status, diajukan: !!s.diajukan_at, returned: s.returned }) + '</div>' +
       (s.status === 'draft' && !s.diajukan_at ? '<div class="notice">' + MH.icon('alert') + '<span>Slip ini masih <strong>draft</strong> — belum diajukan ' +
         esc(s.karyawan.name) + ', jadi isinya masih bisa berubah dan belum bisa disetujui.</span></div>' : '') +
       (s.catatan_admin ? '<div class="notice">' + MH.icon('alert') + '<span>Catatan: ' + esc(s.catatan_admin) + '</span></div>' : '') +
@@ -300,7 +302,7 @@
       rekeningBox(s) +
       jadwalBulan(s) +
       '<div class="slip-detail__acts">' + acts + '<div id="pr-act-error" hidden></div>' +
-        '<div class="modal__actions">' + (state.status === 'semua' ? '<button type="button" class="btn btn--danger-ghost" data-del-detail>' + MH.icon('trash') + 'Hapus slip</button>' : '') +
+        '<div class="modal__actions"><button type="button" class="btn btn--danger-ghost" data-del-detail>' + MH.icon('trash') + 'Hapus slip</button>' +
           '<a class="btn btn--secondary" href="slip-cetak.php?id=' + s.id + '" target="_blank" rel="noopener">' + MH.icon('print') + 'Cetak / PDF</a></div>' +
       '</div>';
   }
@@ -320,7 +322,7 @@
     b.disabled = true; b.classList.add('is-loading'); errBox.hidden = true;
     MH.api('api/payroll.php', { method: 'POST', body: body })
       .then(function (d) {
-        counts(d.counts); load();
+        load();
         // Tandai Dibayar + file bukti dipilih → langsung unggah & kabari karyawan
         if (file && file[0]) return kirimBukti(d.slip, file[0], waOn).then(function () {}, function (e3) { renderDetail(d.slip); showErr($('#pr-act-error'), e3); });
         renderDetail(d.slip);
