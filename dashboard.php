@@ -22,7 +22,7 @@ layout_start('Dashboard', 'ringkasan');
   <div class="page-head__actions">
     <a class="btn btn--primary" href="transaksi.php?new=1">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      Transaksi Baru
+      Event Baru
     </a>
   </div>
 </header>
@@ -276,7 +276,7 @@ layout_start('Dashboard', 'ringkasan');
 <!-- 5. Transaksi terbaru -->
 <section class="card card--flush fbu">
   <div class="card__head card__head--pad">
-    <h2 class="card__title">Transaksi Terbaru</h2>
+    <h2 class="card__title">Event Terbaru</h2>
   </div>
   <div class="table-wrap">
     <table class="table">

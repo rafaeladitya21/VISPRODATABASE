@@ -140,7 +140,7 @@
       meta: [c.code, c.vendor, c.whatsapp],
       desc: 'Data customer ini akan dihapus permanen.',
       // Masih punya transaksi → tidak bisa dihapus (transaksi akan kehilangan customer)
-      blocked: c.tx_count > 0 ? 'Customer ini masih punya ' + c.tx_count + ' transaksi. Hapus transaksinya dulu di halaman Transaksi.' : '',
+      blocked: c.tx_count > 0 ? 'Customer ini masih punya ' + c.tx_count + ' transaksi. Hapus event-nya dulu di halaman Production Plan.' : '',
       toast: 'Customer dihapus',
       action: function (pin) {
         return MH.api('api/customers.php?code=' + encodeURIComponent(c.code), { method: 'DELETE', body: { pin: pin } });
@@ -249,7 +249,7 @@
       '<div class="tabpanel" role="tabpanel">' + (inv ? MH.invoiceHtml(tx, state.detail.customer) : MH.calcHtml(tx)) + '</div>' +
       (inv ? '<div class="drawer__actions">' +
         '<button type="button" class="btn btn--primary" id="dr-pdf">' + MH.icon('down') + 'Unduh PDF</button>' +
-        '<a class="btn btn--secondary" href="transaksi.php?inv=' + encodeURIComponent(tx.invoice_no) + '">' + MH.icon('ext') + 'Buka di Transaksi</a>' +
+        '<a class="btn btn--secondary" href="transaksi.php?inv=' + encodeURIComponent(tx.invoice_no) + '">' + MH.icon('ext') + 'Buka di Production Plan</a>' +
       '</div>' : '');
   }
 

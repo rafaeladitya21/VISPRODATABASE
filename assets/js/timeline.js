@@ -72,8 +72,8 @@
 
     scroll.innerHTML = '<div class="ct-grid ct-grid--' + d.days + '">' + head + body + '</div>';
     $('#ct-note').textContent = d.tanpa_akun
-      ? d.tanpa_akun + ' crew di rentang ini diketik tanpa akun sehingga tidak tampil. Pilih nama dari daftar akun di Transaksi (bagian 5) supaya masuk timeline.'
-      : 'Job diambil dari crew Transaksi yang ditautkan ke akun; status Batal tidak ditampilkan.';
+      ? d.tanpa_akun + ' crew di rentang ini diketik tanpa akun sehingga tidak tampil. Pilih nama dari daftar akun di Production Plan (bagian 5) supaya masuk timeline.'
+      : 'Job diambil dari crew Production Plan yang ditautkan ke akun; status Batal tidak ditampilkan.';
     // Gulir ke hari ini — hanya bila kolomnya berada di luar layar
     var t = scroll.querySelector('.ct-day.is-today');
     scroll.scrollLeft = 0;

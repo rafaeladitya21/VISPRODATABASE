@@ -116,7 +116,7 @@ try {
         if (!$row) json_error('Customer tidak ditemukan.', 404);
         // Jangan sampai transaksi kehilangan customer-nya
         if ((int)$row['n'] > 0) {
-            json_error('Customer ini masih punya ' . $row['n'] . ' transaksi. Hapus transaksinya dulu di halaman Transaksi.', 409);
+            json_error('Customer ini masih punya ' . $row['n'] . ' transaksi. Hapus event-nya dulu di halaman Production Plan.', 409);
         }
         db()->prepare('DELETE FROM customers WHERE id = ?')->execute([$row['id']]);
         json_response(['ok' => true]);

@@ -109,11 +109,11 @@
   function askDelete(inv, desc) {
     var isCurrent = function () { return state.tx && state.tx.invoice_no === inv; };
     MH.confirmDelete({
-      window: 'Hapus Transaksi',
+      window: 'Hapus Event',
       name: inv,
       meta: [desc],
       desc: 'Semua rincian (transport, crew, sewa alat) ikut terhapus dan tidak bisa dikembalikan.',
-      toast: 'Transaksi ' + inv + ' dihapus',
+      toast: 'Event ' + inv + ' dihapus',
       action: function (pin) {
         // Transaksi yang sedang diedit: hentikan autosave dulu
         var before = Promise.resolve(), wasPending = false;
@@ -294,7 +294,7 @@
     flush().then(function () {
       stepStop();
       tabGo('7');                          // langsung ke tab Dokumen: cetak invoice / SPK, kirim WA
-      MH.toast('Transaksi ' + inv + ' tersimpan');
+      MH.toast('Event ' + inv + ' tersimpan');
     }).catch(function (err) { MH.toast(err.message); })
       .finally(function () { stNext.disabled = false; stNext.classList.remove('is-loading'); });
   });

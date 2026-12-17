@@ -15,7 +15,7 @@ require __DIR__ . '/includes/layout.php';
 const JADWAL_TABS = [
     'jadwal'   => ['Jadwal', 'Diambil otomatis dari transaksi · status Batal tidak ditampilkan'],
     'tugas'    => ['Tugas & Deadline', 'Pekerjaan sesudah event · karyawan yang mengerjakan diingatkan lewat WhatsApp H-1, hari H, dan saat terlambat'],
-    'timeline' => ['Timeline Crew', 'Siapa sibuk kapan · job dari Transaksi (crew yang punya akun) + deadline Tugas'],
+    'timeline' => ['Timeline Crew', 'Siapa sibuk kapan · job dari Production Plan (crew yang punya akun) + deadline Tugas'],
 ];
 $tab = (string)($_GET['tab'] ?? 'jadwal');
 if (!isset(JADWAL_TABS[$tab])) $tab = 'jadwal';

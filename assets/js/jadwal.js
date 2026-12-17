@@ -274,7 +274,7 @@
           }).join('') + '</ul>'
         : '<p class="ag-card__none">Belum ditentukan</p>') +
       '<div class="ag-card__actions">' +
-        '<a class="btn btn--primary" href="transaksi.php?inv=' + inv + '">' + MH.icon('doc') + 'Buka Transaksi</a>' +
+        '<a class="btn btn--primary" href="transaksi.php?inv=' + inv + '">' + MH.icon('doc') + 'Buka Production Plan</a>' +
         '<a class="btn btn--secondary" href="spk.php?inv=' + inv + '" target="_blank" rel="noopener" aria-label="Cetak SPK ' + esc(e.invoice_no) + ' (tab baru)">' + MH.icon('print') + 'Cetak SPK</a>' +
         (loc
           ? '<a class="btn btn--secondary" href="' + esc(loc) + '" target="_blank" rel="noopener noreferrer" aria-label="Buka lokasi di peta (tab baru)">' + MH.icon('pin') + 'Lokasi</a>'

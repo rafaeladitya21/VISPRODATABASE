@@ -47,7 +47,7 @@ layout_start('Akun Karyawan', 'akun-karyawan');
 
 <script type="application/json" id="bank-logo"><?= json_encode(bank_logo_map(), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 <section class="ak-grid fbu" id="st-body" aria-label="Daftar akun"><p class="ak-empty">Memuat…</p></section>
-<p class="footnote fbu">Jadwal karyawan diambil dari crew di form Transaksi (bagian 5): nama crew yang sama dengan nama akun otomatis ditautkan.</p>
+<p class="footnote fbu">Jadwal karyawan diambil dari crew di form Production Plan (bagian 5): nama crew yang sama dengan nama akun otomatis ditautkan.</p>
 
 <dialog class="modal mform" id="st-modal" aria-labelledby="st-modal-title" aria-describedby="st-modal-sub">
   <form class="mform__form" id="st-form" novalidate autocomplete="off" data-form-type="other">
@@ -109,7 +109,7 @@ layout_start('Akun Karyawan', 'akun-karyawan');
       <div class="field">
         <label class="field__label" for="st-wa">No. WhatsApp</label>
         <input class="input" id="st-wa" name="whatsapp" type="tel" maxlength="20" placeholder="0812xxxxxxx">
-        <p class="field__hint">Untuk pesan otomatis, mis. info jadwal job ke crew dari halaman Transaksi.</p>
+        <p class="field__hint">Untuk pesan otomatis, mis. info jadwal job ke crew dari halaman Production Plan.</p>
       </div>
       <div class="mform__grid2">
         <div class="field">

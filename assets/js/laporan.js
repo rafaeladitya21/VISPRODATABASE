@@ -308,7 +308,7 @@
      Tiap baris: nama · kategori · folder · sumber/dicatat oleh, jumlah ± dan saldo SETELAH catatan itu. */
   var SL = { filter: 'semua', q: '' }, slDlg = $('#lsk-dlg');
   function slSumber(r) {
-    if (r.sumber === 'transaksi') return 'Otomatis dari Transaksi';
+    if (r.sumber === 'transaksi') return 'Otomatis dari Production Plan';
     if (r.sumber === 'tetap') return 'Biaya tetap bulanan';
     return r.dicatat_nama ? 'oleh ' + r.dicatat_nama + (r.dicatat_at ? ' · ' + stamp(r.dicatat_at) : '') : '';
   }
@@ -622,11 +622,11 @@
 
   /** Baris otomatis (Transaksi / Biaya tetap): hanya-baca, diubah di sumbernya */
   function barisAuto(r) {
-    var tx = r.sumber === 'transaksi', where = tx ? 'halaman Transaksi' : 'kartu Biaya Tetap Bulanan';
+    var tx = r.sumber === 'transaksi', where = tx ? 'halaman Production Plan' : 'kartu Biaya Tetap Bulanan';
     var link = tx
       ? '<a class="lk-nota-link" href="transaksi.php?inv=' + encodeURIComponent(r.no_invoice) + '">' + MH.icon('doc') + 'Buka transaksi</a>'
       : '<button class="lk-nota-link lk-linkbtn" type="button" data-bt-go>' + MH.icon('cal') + 'Biaya tetap</button>';
-    var meta = tx ? 'Otomatis dari Transaksi · ' + (r.jenis === 'masuk' ? 'revenue' : 'operasional') : 'Biaya tetap bulanan · otomatis';
+    var meta = tx ? 'Otomatis dari Production Plan · ' + (r.jenis === 'masuk' ? 'revenue' : 'operasional') : 'Biaya tetap bulanan · otomatis';
     return '<tr class="lk-auto">' +
       '<td class="nw num">' + esc(MH.date(r.tanggal)) + '</td>' +
       '<td class="lk-ket"><strong>' + esc(r.keterangan) + '</strong>' +

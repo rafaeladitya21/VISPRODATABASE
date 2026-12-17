@@ -50,7 +50,7 @@ function sidebar_menu(string $area): array
             'laporan'    => ['Laporan',    'laporan.php',    'chart'],
             'leads'    => ['Leads',      'leads.php',      'funnel'],
             'database-web' => ['Database Web', 'database-web.php', 'globe'],
-            'transaksi'  => ['Transaksi',  'transaksi.php',  'doc'],
+            'transaksi'  => ['Production Plan',  'transaksi.php',  'doc'],
             'jadwal'     => ['Jadwal & Timeline Crew', 'jadwal.php',     'calendar'],
             'customer'   => ['Customer',   'customer.php',   'users'],
             'inventaris' => ['Inventaris', 'inventaris.php', 'box'],

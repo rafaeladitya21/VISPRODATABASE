@@ -34,11 +34,11 @@ $FASE = [
     [
         'id' => 'deal', 'judul' => 'Deal & transaksi', 'ringkas' => 'Invoice dibuat, DP ditagih',
         'node' => [
-            ['langkah', 'Buat transaksi dari lead', 'Admin', ['Leads › Buat Transaksi', 'leads.php'], [
-                'Buka lead berstatus DEAL, klik <b>Buat Transaksi</b>.',
-                'Sistem otomatis mencari / membuat <b>Customer</b> dan membuat <b>Transaksi</b> baru berstatus <b>Draft</b> dengan nomor invoice. Revenue = nilai dealing.',
+            ['langkah', 'Buat transaksi dari lead', 'Admin', ['Leads › Buat Event', 'leads.php'], [
+                'Buka lead berstatus DEAL, klik <b>Buat Event</b>.',
+                'Sistem otomatis mencari / membuat <b>Customer</b> dan membuat <b>Event</b> baru di <b>Production Plan</b> berstatus <b>Draft</b> dengan nomor invoice. Revenue = nilai dealing.',
             ], 'Lead sudah tersambung ke nomor invoice.'],
-            ['langkah', 'Lengkapi transaksi (bagian 1–6)', 'Admin', ['Transaksi', 'transaksi.php'], [
+            ['langkah', 'Lengkapi transaksi (bagian 1–6)', 'Admin', ['Production Plan', 'transaksi.php'], [
                 '<b>1 · Info Client & Proyek</b>: nama event, PIC event, WhatsApp.',
                 '<b>2 · Jadwal & Teknis</b>: tanggal, lokasi + shareloc, jam standby & load-in, dress code, catatan teknis.',
                 '<b>3 · Finance & Termin</b>: revenue, DP, metode bayar.',
@@ -59,7 +59,7 @@ $FASE = [
                 'Pastikan tidak ada crew yang <b>bentrok</b> (kotak merah = 2+ job di hari yang sama).',
                 'Crew tanpa akun tetap tampil di catatan: buatkan akunnya di Akun Karyawan supaya jadwalnya muncul di HP mereka.',
             ], 'Tidak ada bentrok; semua crew punya akun.'],
-            ['langkah', 'Kabari crew & cetak SPK', 'Admin', ['Transaksi › Cetak Dokumen', 'transaksi.php'], [
+            ['langkah', 'Kabari crew & cetak SPK', 'Admin', ['Production Plan › Cetak Dokumen', 'transaksi.php'], [
                 'Klik <b>Kirim WA ke Crew</b>: detail event (tanggal, lokasi, jam, role) terkirim lewat WhatsApp.',
                 'Klik <b>Cetak SPK Tim</b>, atau SPK perorangan (bisa dengan honor).',
                 'Crew bisa melihat job-nya di menu <b>Jadwal Saya</b>.',
@@ -106,7 +106,7 @@ $FASE = [
     [
         'id' => 'bayar', 'judul' => 'Pembayaran', 'ringkas' => 'Pelunasan & honor',
         'node' => [
-            ['langkah', 'Tagih pelunasan', 'Admin', ['Transaksi › Finance & Termin', 'transaksi.php'], [
+            ['langkah', 'Tagih pelunasan', 'Admin', ['Production Plan › Finance & Termin', 'transaksi.php'], [
                 'Tagih sisa = revenue − DP.',
                 'Setelah dibayar: isi DP = revenue (lunas penuh), Status Termin <b>Lunas</b>.',
                 'Event yang sudah lewat tapi belum lunas muncul sebagai <b>Piutang</b> di Dashboard.',
@@ -126,7 +126,7 @@ $FASE = [
     [
         'id' => 'selesai', 'judul' => 'Selesai', 'ringkas' => 'Project ditutup',
         'node' => [
-            ['langkah', 'Tutup transaksi', 'Admin', ['Transaksi', 'transaksi.php'], [
+            ['langkah', 'Tutup transaksi', 'Admin', ['Production Plan', 'transaksi.php'], [
                 'Ubah status transaksi ke <b>Selesai</b>.',
                 'Minta testimoni / review dari klien; simpan kontaknya untuk project berikutnya (Customer).',
             ], null],

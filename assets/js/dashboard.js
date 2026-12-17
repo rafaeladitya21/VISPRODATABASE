@@ -704,7 +704,7 @@
       return '<p class="pk-label">Total order</p><p class="pk-val num">' + MH.num(state.data.counts.transactions) + '</p>' +
         '<p class="pk-sec">Status ' + state.year + ' (selain Batal)</p>' +
         '<ul class="pk-list">' + Object.keys(st).map(function (k) { return '<li><span>' + esc(k) + '</span><b>' + st[k] + '</b></li>'; }).join('') + '</ul>' +
-        pkFoot('transaksi.php', 'Buka Transaksi');
+        pkFoot('transaksi.php', 'Buka Production Plan');
     },
     upc: function (card) {
       var e = (state.data.upcoming || [])[Number(card.dataset.i)];

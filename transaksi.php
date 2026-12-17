@@ -46,25 +46,25 @@ if (!$bisaClient || in_array($_GET['tab'] ?? '', ['kas', 'runway'], true)) {
         exit;
     }
     if (!$bisaClient) {
-        layout_start('Transaksi', 'transaksi');
-        echo '<header class="page-head fbu"><h1 class="page-head__title">Transaksi</h1></header>'
-           . '<p class="tx-kosong">Akun ini tidak punya akses Input Transaksi Customer. Hubungi Super Admin bila perlu.</p>';
+        layout_start('Production Plan', 'transaksi');
+        echo '<header class="page-head fbu"><h1 class="page-head__title">Production Plan</h1></header>'
+           . '<p class="tx-kosong">Akun ini tidak punya akses Production Plan. Hubungi Super Admin bila perlu.</p>';
         layout_end([]);
         return;
     }
 }
 
-layout_start('Transaksi', 'transaksi');
+layout_start('Production Plan', 'transaksi');
 ?>
 <header class="page-head fbu">
   <div>
-    <h1 class="page-head__title">Transaksi</h1>
+    <h1 class="page-head__title">Production Plan</h1>
   </div>
   <div class="page-head__actions">
     <button class="btn btn--primary" type="button" id="tx-new">
       <span class="spinner btn__spinner" aria-hidden="true"></span>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      Transaksi Baru
+      Event Baru
     </button>
   </div>
 </header>
@@ -174,7 +174,7 @@ layout_start('Transaksi', 'transaksi');
   <nav class="wiz" id="tx-stepper" aria-label="Langkah membuat transaksi" hidden>
     <div class="wiz__head">
       <div>
-        <p class="wiz__eyebrow">Transaksi baru · <span id="st-count">Langkah 1 dari 6</span></p>
+        <p class="wiz__eyebrow">Event baru · <span id="st-count">Langkah 1 dari 6</span></p>
         <h2 class="wiz__title" id="st-title">Client &amp; Proyek</h2>
       </div>    </div>
     <div class="wiz__progress" role="progressbar" aria-label="Kemajuan pengisian" aria-valuemin="0" aria-valuemax="100" id="st-progress"><i></i></div>
@@ -540,7 +540,7 @@ layout_start('Transaksi', 'transaksi');
               <select class="input" id="f-termin" data-f="termin_status"><?= options(TX_TERMIN) ?></select>
             </div>
             <div class="field">
-              <label class="field__label" for="f-status">Status Transaksi</label>
+              <label class="field__label" for="f-status">Status Event</label>
               <select class="input" id="f-status" data-f="status"><?= options(TX_STATUS) ?></select>
             </div>
           </div>

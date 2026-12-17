@@ -346,7 +346,7 @@
     $('#dl-company').textContent = l.company || 'Perusahaan belum diisi';
   }
 
-  var LOG_LABEL = { create: 'Ditambahkan', import: 'Import', stage: 'Tahapan', category: 'Kategori', value: 'Nilai', update: 'Data diubah', convert: 'Transaksi' };
+  var LOG_LABEL = { create: 'Ditambahkan', import: 'Import', stage: 'Tahapan', category: 'Kategori', value: 'Nilai', update: 'Data diubah', convert: 'Production Plan' };
 
   function pills(name, list, cur, label, extra) {
     return '<div class="seg ld-pills" role="group" aria-label="' + label + '">' + list.map(function (v) {
@@ -364,9 +364,9 @@
     renderHead(l);
     var wa = l.whatsapp ? 'https://wa.me/' + encodeURIComponent(l.whatsapp) : '';
     var tx = l.invoice_no
-      ? '<a class="btn btn--primary" href="transaksi.php?inv=' + encodeURIComponent(l.invoice_no) + '" data-k="tx">' + MH.icon('doc') + 'Buka Transaksi</a>'
+      ? '<a class="btn btn--primary" href="transaksi.php?inv=' + encodeURIComponent(l.invoice_no) + '" data-k="tx">' + MH.icon('doc') + 'Buka Production Plan</a>'
       : '<button class="btn btn--primary" type="button" data-act="convert" data-k="tx"' + (l.stage === 'DEAL' ? '' : ' disabled aria-describedby="dl-tx-hint"') + '>' +
-          '<span class="spinner btn__spinner" aria-hidden="true"></span>' + MH.icon('doc') + 'Buat Transaksi</button>';
+          '<span class="spinner btn__spinner" aria-hidden="true"></span>' + MH.icon('doc') + 'Buat Event</button>';
 
     dlBody.innerHTML =
       '<section class="dd-sec">' +

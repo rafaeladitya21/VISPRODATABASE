@@ -15,7 +15,7 @@ const FITUR_ADMIN = [
     'ringkasan'     => ['Dashboard',              ['dashboard'],                                   ['summary', 'optarget']],
     'leads'         => ['Leads',                  ['leads'],                                       []],
     'database-web'  => ['Database Web',           ['database-web'],                                ['leadsweb']],
-    'transaksi'     => ['Transaksi',              ['transaksi'],                                   []],
+    'transaksi'     => ['Production Plan',              ['transaksi'],                                   []],
     'jadwal'        => ['Jadwal & Timeline Crew', ['jadwal', 'timeline', 'tugas'],                 ['timeline']],
     'customer'      => ['Customer',               ['customer'],                                    []],
     'inventaris'    => ['Inventaris',             ['inventaris', 'label-inventaris'],              []],
@@ -26,7 +26,7 @@ const FITUR_ADMIN = [
     'pengaturan'    => ['Pengaturan',             ['pengaturan', 'harga-alat', 'pengumuman'],      ['settings', 'tarif', 'security']],
     'alur'          => ['Alur Kerja',             ['alur'],                                        []],
     // Tanpa halaman sendiri: dimatikan → menu Transaksi disembunyikan (Transaksi = Input Transaksi Customer saja)
-    'transaksi-client' => ['Input Transaksi Client (event)', [],                                     []],
+    'transaksi-client' => ['Input Event Client (Production Plan)', [],                                     []],
 ];
 
 /** Normalisasi isi users.fitur_off (JSON) → daftar kunci fitur yang dikenal */
