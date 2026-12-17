@@ -233,7 +233,7 @@ function tugas_hitung(array $rows): array
 /* ---------------------------------------------------------------------------------------------------
  * Pengingat tugas lewat NOTIFIKASI WEB (lonceng + ting + pop-up browser di akun crew) — tanpa WhatsApp.
  * Dijalankan terjadwal tiap pagi (api/cron.php, Vercel Cron) dan bisa dipicu Admin ("Ingatkan crew sekarang").
- *   deadline besok · deadline hari ini · TERLAMBAT (SETIAP HARI sampai hasilnya dikumpulkan — tanpa batas)
+ *   H-2 · deadline besok · deadline hari ini · TERLAMBAT (SETIAP HARI sampai hasilnya dikumpulkan — tanpa batas)
  * Status Review (sudah dikumpulkan, menunggu Admin) tidak diingatkan. Tiap tugas paling banyak 1 notifikasi
  * pengingat per hari (notif_tugas $sekaliSehari), jadi aman dipanggil berkali-kali.
  * --------------------------------------------------------------------------------------------------- */
@@ -243,7 +243,7 @@ function tugas_reminder_run(bool $kirim = true): array
     $pdo = db();
     $today = tugas_today();
     $st = $pdo->prepare(TUGAS_SELECT . " WHERE g.status NOT IN ('selesai', 'review') AND g.pic_id IS NOT NULL
-                          AND g.deadline <= (CAST(? AS date) + 1)
+                          AND g.deadline <= (CAST(? AS date) + 2)
                           AND (t.id IS NULL OR t.status <> 'Batal')
                         ORDER BY g.pic_id, g.deadline, g.id");
     $st->execute([$today]);
@@ -251,10 +251,23 @@ function tugas_reminder_run(bool $kirim = true): array
     foreach ($st as $r) {
         $t = tugas_row($r, $today);
         $s = $t['sisa_hari'];
-        $judul = ($s === 1 ? 'Deadline besok: ' : ($s === 0 ? 'Deadline HARI INI: ' : 'TERLAMBAT ' . abs($s) . ' hari: ')) . $t['judul'];
+        // Makin dekat deadline makin keras nadanya; terlambat → diulang SETIAP HARI sampai hasil dikumpulkan
+        if ($s >= 2) {
+            $judul = '⏰ 2 hari lagi deadline: ' . $t['judul'];
+            $ajak = 'Jangan ditunda — cicil dari sekarang.';
+        } elseif ($s === 1) {
+            $judul = '⏰ BESOK deadline: ' . $t['judul'];
+            $ajak = 'Selesaikan hari ini dan kumpulkan link hasilnya di Beranda.';
+        } elseif ($s === 0) {
+            $judul = '🔴 HARI INI deadline: ' . $t['judul'];
+            $ajak = 'Batas terakhir hari ini! Kumpulkan link hasil di Beranda sebelum hari berganti.';
+        } else {
+            $judul = '🚨 TERLAMBAT ' . abs($s) . ' hari: ' . $t['judul'];
+            $ajak = 'Kumpulkan SEKARANG di Beranda. Pengingat ini muncul setiap hari sampai hasilnya dikumpulkan.';
+        }
         $hasil['tugas']++;
         $hasil['crew'][$t['pic_id']] = $r['pic_name'];
-        if ($kirim && notif_tugas($pdo, $t['pic_id'], 'tugas_ingat', $judul, notif_tugas_isi($t) . ' · kumpulkan link hasil di Beranda', $t['id'], true)) {
+        if ($kirim && notif_tugas($pdo, $t['pic_id'], 'tugas_ingat', $judul, notif_tugas_isi($t, $ajak), $t['id'], true)) {
             $hasil['notif']++;
         }
     }

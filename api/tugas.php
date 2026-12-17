@@ -180,9 +180,10 @@ try {
                 $st->execute([$rows[0]['transaction_id']]);
                 $ev = $st->fetchColumn() ?: null;
             }
-            $judul = count($baru) === 1 ? 'Tugas baru: ' . $baru[0]['judul'] : count($baru) . ' tugas post-pro baru' . ($ev ? ' · ' . $ev : '');
+            $dl1 = (string)$baru[0]['deadline'];
+            $judul = count($baru) === 1 ? '⏰ Tugas baru, jangan ditunda: ' . $baru[0]['judul'] : '⏰ ' . count($baru) . ' tugas menunggu kamu' . ($ev ? ' · ' . $ev : '');
             notif_tugas(db(), $pic, 'tugas', $judul,
-                implode(', ', array_map(fn($r) => $r['judul'], $baru)) . ' · deadline pertama ' . tgl_id($baru[0]['deadline']), $baru[0]['id']);
+                implode(', ', array_map(fn($r) => $r['judul'], $baru)) . ' · deadline terdekat ' . tgl_id($dl1) . ' (' . notif_sisa($dl1) . '). Mulai kerjakan sekarang supaya tidak telat.', $baru[0]['id']);
         }
         log_activity($uid, 'tugas_jadwal', 'tugas', $baru[0]['id'], ['jumlah' => count($baru), 'pic_id' => $pic]);
         tugas_response(true, $uid, 201);
@@ -213,8 +214,9 @@ try {
             $st = db()->prepare('SELECT id, judul, deadline FROM tugas WHERE transaction_id = ? AND pic_id = ? AND status <> \'selesai\' ORDER BY deadline, id');
             $st->execute([$txId, $pic]);
             $rows = $st->fetchAll();
-            if ($rows) notif_tugas(db(), $pic, 'tugas', $n . ' tugas post-pro baru · ' . ($tx['event_name'] ?: 'event'),
-                implode(', ', array_map(fn($r) => $r['judul'], $rows)) . ' · deadline pertama ' . tgl_id((string)$rows[0]['deadline']), (int)$rows[0]['id']);
+            if ($rows) notif_tugas(db(), $pic, 'tugas', '⏰ ' . $n . ' tugas menunggu kamu · ' . ($tx['event_name'] ?: 'event'),
+                implode(', ', array_map(fn($r) => $r['judul'], $rows)) . ' · deadline terdekat ' . tgl_id((string)$rows[0]['deadline'])
+                . ' (' . notif_sisa((string)$rows[0]['deadline']) . '). Mulai kerjakan sekarang supaya tidak telat.', (int)$rows[0]['id']);
         }
         tugas_response(true, $uid, 201);
     }
@@ -230,7 +232,7 @@ try {
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'selesai' THEN LOCALTIMESTAMP(0) END) RETURNING id");
         $st->execute([$d['transaction_id'], $d['judul'], $d['pic_id'], $d['deadline'], $d['status'], $d['catatan'], $d['link_hasil'], $uid, $d['status']]);
         $baru = tugas_get((int)$st->fetchColumn());
-        if ($baru && $baru['pic_id'] && $baru['status'] !== 'selesai') notif_tugas(db(), $baru['pic_id'], 'tugas', 'Tugas baru: ' . $baru['judul'], notif_tugas_isi($baru), $baru['id']);
+        if ($baru && $baru['pic_id'] && $baru['status'] !== 'selesai') notif_tugas(db(), $baru['pic_id'], 'tugas', '⏰ Tugas baru, jangan ditunda: ' . $baru['judul'], notif_tugas_isi($baru), $baru['id']);
         tugas_response(true, $uid, 201);
     }
 
@@ -248,13 +250,14 @@ try {
         if ($baru && $baru['pic_id']) {
             $isi = notif_tugas_isi($baru);
             if ($baru['pic_id'] !== $lama['pic_id'] && $baru['status'] !== 'selesai') {
-                notif_tugas(db(), $baru['pic_id'], 'tugas', 'Tugas baru: ' . $baru['judul'], $isi, $id);
+                notif_tugas(db(), $baru['pic_id'], 'tugas', '⏰ Tugas baru, jangan ditunda: ' . $baru['judul'], $isi, $id);
             } elseif ($baru['status'] === 'selesai' && $lama['status'] !== 'selesai') {
-                notif_tugas(db(), $baru['pic_id'], 'tugas', 'Disetujui ✓ ' . $baru['judul'], 'Hasil kamu sudah dicek Admin. Terima kasih!', $id);
+                notif_tugas(db(), $baru['pic_id'], 'tugas', '✅ Beres: ' . $baru['judul'], 'Hasil kamu sudah disetujui Admin. Terima kasih, kerja bagus! 🙌', $id);
             } elseif ($lama['status'] === 'review' && in_array($baru['status'], ['belum', 'proses'], true)) {
-                notif_tugas(db(), $baru['pic_id'], 'tugas', 'Revisi diminta: ' . $baru['judul'], ($baru['catatan'] ? $baru['catatan'] . ' · ' : '') . 'deadline ' . tgl_id($baru['deadline']), $id);
+                notif_tugas(db(), $baru['pic_id'], 'tugas', '✏️ Revisi, segera perbaiki: ' . $baru['judul'], ($baru['catatan'] ? 'Catatan Admin: ' . $baru['catatan'] . ' · ' : '')
+                    . 'deadline ' . tgl_id($baru['deadline']) . ' (' . notif_sisa((string)$baru['deadline']) . '). Kumpulkan lagi link hasilnya setelah diperbaiki.', $id);
             } elseif ($baru['deadline'] !== $lama['deadline'] && $baru['status'] !== 'selesai') {
-                notif_tugas(db(), $baru['pic_id'], 'tugas', 'Deadline diubah: ' . $baru['judul'], $isi, $id);
+                notif_tugas(db(), $baru['pic_id'], 'tugas', '⏰ Deadline berubah: ' . $baru['judul'], notif_tugas_isi($baru, 'Catat tanggal barunya dan jangan sampai telat.'), $id);
             }
         }
         tugas_response(true, $uid);

@@ -243,7 +243,7 @@
     list.innerHTML = items.length ? items.map(function (n) {
       return '<li><a class="nt__item' + (n.dibaca ? '' : ' is-new') + '" href="' + esc(n.link || '#') + '" data-nt="' + n.id + '">' +
         // Ikon per jenis: plot = jadwal, tugas = penugasan/perubahan, tugas_ingat = pengingat deadline (merah bila terlambat)
-        '<i class="nt__ic ' + (n.jenis === 'tugas_ingat' ? 'ri-alarm-warning-line' + (/^TERLAMBAT/.test(n.judul) ? ' is-late' : ' is-due') : n.jenis === 'tugas' ? 'ri-task-line' : 'ri-calendar-event-line') + '" aria-hidden="true"></i>' +
+        '<i class="nt__ic ' + (n.jenis === 'tugas_ingat' ? 'ri-alarm-warning-line' + (/TERLAMBAT/.test(n.judul) ? ' is-late' : ' is-due') : n.jenis === 'tugas' ? 'ri-task-line' : 'ri-calendar-event-line') + '" aria-hidden="true"></i>' +
         '<span class="nt__txt"><b>' + esc(n.judul) + '</b>' + (n.isi ? '<small>' + esc(n.isi) + '</small>' : '') +
         '<em class="num">' + esc(waktu(n.at)) + '</em></span></a></li>';
     }).join('') : '<li class="nt__empty">Belum ada notifikasi. Kamu akan diberi tahu saat diplot ke event atau mendapat tugas.</li>';

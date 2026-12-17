@@ -76,11 +76,31 @@ function notif_tugas(PDO $pdo, ?int $uid, string $jenis, string $judul, ?string 
     return true;
 }
 
-/** Keterangan singkat tugas untuk isi notifikasi: "Event · deadline Senin, 22 Desember 2026" */
-function notif_tugas_isi(array $t): string
+/** Sisa hari ke deadline menurut tanggal database (bisa negatif = terlambat) */
+function notif_sisa_hari(string $deadline): int
+{
+    static $today = null;
+    $today ??= (string)db()->query('SELECT CURRENT_DATE')->fetchColumn();
+    return (int)round((strtotime($deadline) - strtotime($today)) / 86400);
+}
+
+/** Hitung mundur gaya pengingat: "tinggal 3 hari lagi" · "BESOK" · "HARI INI" · "sudah telat 2 hari" */
+function notif_sisa(string $deadline): string
+{
+    $s = notif_sisa_hari($deadline);
+    if ($s > 1) return 'tinggal ' . $s . ' hari lagi';
+    if ($s === 1) return 'BESOK';
+    if ($s === 0) return 'HARI INI';
+    return 'sudah telat ' . abs($s) . ' hari';
+}
+
+/** Isi notifikasi tugas: "Event · deadline Senin, 22 Desember 2026 (tinggal 3 hari lagi). <ajakan>" */
+function notif_tugas_isi(array $t, string $ajakan = 'Mulai kerjakan sekarang supaya tidak telat.'): string
 {
     $ev = trim((string)($t['event'] ?? $t['event_name'] ?? ''));
-    return implode(' · ', array_filter([$ev !== '' ? $ev : null, 'deadline ' . tgl_id((string)$t['deadline'])]));
+    $dl = (string)$t['deadline'];
+    return implode(' · ', array_filter([$ev !== '' ? $ev : null, 'deadline ' . tgl_id($dl) . ' (' . notif_sisa($dl) . ')']))
+        . ($ajakan !== '' ? '. ' . $ajakan : '');
 }
 
 /** Baris notifikasi → JSON */

@@ -1,7 +1,7 @@
 <?php
 /**
  * Tugas terjadwal — dipanggil Vercel Cron (vercel.json → "crons") tiap pagi 07.00 WIB (00.00 UTC).
- *   GET /api/cron → pengingat tugas lewat notifikasi web: H-1, hari H, tiap hari selama terlambat (includes/tugas.php → tugas_reminder_run).
+ *   GET /api/cron → pengingat tugas lewat notifikasi web: H-2, H-1, hari H, tiap hari selama terlambat (includes/tugas.php → tugas_reminder_run).
  *
  * Pengaman: bila env CRON_SECRET diisi (disarankan), request wajib membawa "Authorization: Bearer <CRON_SECRET>"
  * — Vercel mengirim header ini otomatis. Tanpa CRON_SECRET hanya user-agent "vercel-cron/…" yang diterima.
