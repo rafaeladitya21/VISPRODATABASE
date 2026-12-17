@@ -49,6 +49,36 @@ function notif_plot(PDO $pdo, int $txId, array $baru): int
     return $n;
 }
 
+/**
+ * Notifikasi tugas post-pro untuk PIC (jenis 'tugas' = penugasan/perubahan, 'tugas_ingat' = pengingat harian).
+ * Tautan: kartu "Tugas saya" di Beranda sesuai area. Akun nonaktif / guru / admin dilewati.
+ * $sekaliSehari = true → tidak dibuat bila hari ini sudah ada notifikasi jenis yang sama untuk tugas ini (anti dobel cron).
+ */
+function notif_tugas(PDO $pdo, ?int $uid, string $jenis, string $judul, ?string $isi, ?int $tugasId, bool $sekaliSehari = false): bool
+{
+    if (!$uid) return false;
+    $st = $pdo->prepare("SELECT tipe FROM users WHERE id = ? AND role = 'karyawan' AND aktif = 1");
+    $st->execute([$uid]);
+    $tipe = $st->fetchColumn();
+    if ($tipe === false || normal_tipe((string)$tipe) === 'guru') return false;
+    if ($sekaliSehari && $tugasId) {
+        $cek = $pdo->prepare('SELECT 1 FROM notifikasi WHERE user_id = ? AND jenis = ? AND ref_id = ? AND created_at >= CURRENT_DATE');
+        $cek->execute([$uid, $jenis, $tugasId]);
+        if ($cek->fetchColumn()) return false;
+    }
+    $link = (normal_tipe((string)$tipe) === 'intern' ? 'magang' : 'karyawan') . '/beranda.php#kt-card';
+    $pdo->prepare('INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([$uid, $jenis, mb_substr($judul, 0, 200), $isi === null ? null : mb_substr($isi, 0, 500), $link, $tugasId]);
+    return true;
+}
+
+/** Keterangan singkat tugas untuk isi notifikasi: "Event · deadline Senin, 22 Desember 2026" */
+function notif_tugas_isi(array $t): string
+{
+    $ev = trim((string)($t['event'] ?? $t['event_name'] ?? ''));
+    return implode(' · ', array_filter([$ev !== '' ? $ev : null, 'deadline ' . tgl_id((string)$t['deadline'])]));
+}
+
 /** Baris notifikasi → JSON */
 function notif_row(array $r): array
 {

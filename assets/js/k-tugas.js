@@ -4,33 +4,38 @@
   var card = document.getElementById('kt-card');
   if (!card || !window.MH) return;
   var $ = MH.$, esc = MH.esc, list = $('#kt-list'), items = [];
-  var STATUS = { belum: 'Belum mulai', proses: 'Dikerjakan', review: 'Review', selesai: 'Selesai' };
+  // Selesai = disetujui Admin (tidak bisa dipilih sendiri); Review = hasil sudah dikumpulkan, menunggu dicek
+  var STATUS = { belum: 'Belum mulai', proses: 'Sedang dikerjakan', review: 'Sudah dikumpulkan' };
 
   function sisa(t) {
-    if (t.status === 'selesai') return '<span class="kt-due is-done">Selesai</span>';
+    if (t.status === 'selesai') return '<span class="kt-due is-done">✓ Disetujui</span>';
+    if (t.status === 'review') return '<span class="kt-due is-wait">Menunggu dicek Admin</span>';
     var s = t.sisa_hari, txt = s < 0 ? 'Terlambat ' + (-s) + ' hari' : s === 0 ? 'Deadline hari ini' : s === 1 ? 'Deadline besok' : s + ' hari lagi';
     return '<span class="kt-due' + (s < 0 ? ' is-late' : s <= 1 ? ' is-soon' : '') + '">' + txt + '</span>';
   }
   function render(d) {
     items = d.items || [];
-    var aktif = items.filter(function (t) { return t.status !== 'selesai'; }).length, telat = (d.hitung && d.hitung.telat) || 0;
+    var aktif = items.filter(function (t) { return t.status !== 'selesai'; }).length,
+        telat = items.filter(function (t) { return t.status !== 'selesai' && t.status !== 'review' && t.sisa_hari < 0; }).length;
+    card.classList.toggle('is-urgent', items.some(function (t) { return t.status !== 'selesai' && t.status !== 'review' && t.sisa_hari <= 0; }));
     card.hidden = !items.length;
     $('#kt-sub').textContent = aktif ? aktif + ' belum selesai' + (telat ? ' · ' + telat + ' terlambat' : '') : 'Semua selesai 🎉';
     list.innerHTML = items.map(function (t) {
       var ev = [t.event || t.invoice_no, t.client].filter(Boolean).join(' · ');
-      return '<li class="kt-item' + (t.status === 'selesai' ? ' is-done' : '') + (t.kategori === 'telat' ? ' is-late' : '') + '" data-id="' + t.id + '">' +
+      var late = t.status !== 'selesai' && t.status !== 'review' && t.sisa_hari < 0, kunci = t.status === 'selesai';
+      return '<li class="kt-item' + (kunci ? ' is-done' : '') + (late ? ' is-late' : '') + (t.status === 'review' ? ' is-review' : '') + '" data-id="' + t.id + '">' +
         '<div class="kt-top"><div class="kt-txt"><strong>' + esc(t.judul) + '</strong>' + (ev ? '<small>' + esc(ev) + '</small>' : '') + '</div>' +
           '<div class="kt-when">' + sisa(t) + '<small>' + MH.date(t.deadline) + '</small></div></div>' +
-        (t.catatan ? '<p class="kt-note">' + esc(t.catatan) + '</p>' : '') +
-        '<div class="kt-act">' +
+        (t.catatan ? '<p class="kt-note">' + (t.revisi ? '<b>Revisi ke-' + t.revisi + ':</b> ' : '') + esc(t.catatan) + '</p>' : '') +
+        (kunci ? (t.link_hasil ? '<p class="kt-hint is-sent"><a href="' + esc(t.link_hasil) + '" target="_blank" rel="noopener">Lihat hasil</a></p>' : '') : '<div class="kt-act">' +
           '<select class="input kt-st" data-st aria-label="Status ' + esc(t.judul) + '">' + Object.keys(STATUS).map(function (k) {
             return '<option value="' + k + '"' + (k === t.status ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select>' +
           '<input class="input kt-link" data-link type="url" maxlength="500" placeholder="Link hasil (Google Drive…)" value="' + esc(t.link_hasil || '') + '" aria-label="Link hasil ' + esc(t.judul) + '">' +
           '<button type="button" class="btn ' + (t.link_hasil ? 'btn--secondary' : 'btn--primary') + ' kt-save" data-save>' + (t.link_hasil ? 'Ganti link' : 'Kumpulkan') + '</button>' +
         '</div>' +
-        (t.link_hasil
-          ? '<p class="kt-hint is-sent">✓ Hasil sudah dikumpulkan' + (t.status === 'review' ? ' — menunggu review' : '') + '</p>'
-          : t.status !== 'selesai' ? '<p class="kt-hint">Tempel link hasil (Google Drive) lalu tekan Kumpulkan — status otomatis jadi Review.</p>' : '') +
+        (t.status === 'review'
+          ? '<p class="kt-hint is-sent">✓ Hasil sudah dikumpulkan — Admin akan mengecek &amp; menyetujui</p>'
+          : '<p class="kt-hint">Tempel link hasil (Google Drive) lalu tekan Kumpulkan sebelum deadline.</p>')) +
       '</li>';
     }).join('');
   }
@@ -43,7 +48,7 @@
     if (kumpul && (st === 'belum' || st === 'proses')) st = 'review';   // link baru dikumpulkan → minta review
     btn.disabled = true;
     MH.api('api/tugas.php', { method: 'PUT', body: { id: Number(li.dataset.id), status: st, link_hasil: link } })
-      .then(function (d) { render(d); MH.toast(st === 'selesai' ? 'Tugas selesai ✓' : kumpul ? 'Hasil dikumpulkan — status Review' : 'Tugas diperbarui'); })
+      .then(function (d) { render(d); MH.toast(kumpul || st === 'review' ? 'Hasil dikumpulkan — menunggu dicek Admin' : 'Tugas diperbarui'); })
       .catch(function (e) { MH.toast(e.message); btn.disabled = false; });
   }
   list.addEventListener('change', function (e) { if (e.target.matches('[data-st]')) save(e.target.closest('[data-id]')); });

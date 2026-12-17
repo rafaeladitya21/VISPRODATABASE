@@ -234,7 +234,8 @@ function tugas_hitung(array $rows): array
  * Pengingat WhatsApp (Fonnte) — dijalankan terjadwal tiap pagi (api/cron.php, Vercel Cron).
  *   h1     : deadline besok
  *   hari_h : deadline hari ini
- *   telat  : sudah lewat deadline & belum selesai (dikirim tiap hari, maks. 7 hari setelah deadline)
+ *   telat  : sudah lewat deadline & belum selesai (dikirim SETIAP HARI sampai dikumpulkan — tanpa batas)
+ *   + notifikasi lonceng/ting di akun crew (notif_tugas, jenis tugas_ingat). Status Review tidak diingatkan.
  * Satu pesan per PIC per jalan (semua tugasnya digabung); tiap tugas per jenis per hari hanya sekali
  * (tabel tugas_reminder), jadi cron yang terpanggil dua kali tidak mengirim dobel.
  * Tugas tanpa PIC / PIC tanpa No. WhatsApp dilewati (tetap terlihat di halaman Tugas).
@@ -244,17 +245,25 @@ function tugas_reminder_run(bool $kirim = true): array
     require_once __DIR__ . '/fonnte.php';
     $pdo = db();
     $today = tugas_today();
-    $st = $pdo->prepare(TUGAS_SELECT . " WHERE g.status <> 'selesai' AND g.pic_id IS NOT NULL
-                          AND g.deadline BETWEEN (CAST(? AS date) - 7) AND (CAST(? AS date) + 1)
+    // Dikawal sampai selesai: H-1, hari H, lalu SETIAP HARI selama terlambat (tanpa batas). Status Review = sudah
+    // dikumpulkan, menunggu Admin → tidak diingatkan lagi.
+    $st = $pdo->prepare(TUGAS_SELECT . " WHERE g.status NOT IN ('selesai', 'review') AND g.pic_id IS NOT NULL
+                          AND g.deadline <= (CAST(? AS date) + 1)
                           AND (t.id IS NULL OR t.status <> 'Batal')
                         ORDER BY g.pic_id, g.deadline, g.id");
-    $st->execute([$today, $today]);
+    $st->execute([$today]);
     $sudah = $pdo->prepare('SELECT 1 FROM tugas_reminder WHERE tugas_id = ? AND jenis = ? AND tanggal = ?');
     $perPic = [];
     foreach ($st as $r) {
         $t = tugas_row($r, $today);
         $jenis = $t['sisa_hari'] === 1 ? 'h1' : ($t['sisa_hari'] === 0 ? 'hari_h' : ($t['sisa_hari'] < 0 ? 'telat' : null));
         if ($jenis === null) continue;
+        // Notifikasi lonceng + ting di akun crew (sekali per tugas per hari), walau No. WhatsApp kosong
+        if ($kirim) {
+            require_once __DIR__ . '/notif.php';
+            $judulN = match ($jenis) { 'h1' => 'Deadline besok: ', 'hari_h' => 'Deadline HARI INI: ', default => 'TERLAMBAT ' . abs($t['sisa_hari']) . ' hari: ' } . $t['judul'];
+            notif_tugas($pdo, $t['pic_id'], 'tugas_ingat', $judulN, notif_tugas_isi($t) . ' · kumpulkan link hasil di Beranda', $t['id'], true);
+        }
         $sudah->execute([$t['id'], $jenis, $today]);
         if ($sudah->fetchColumn()) continue;
         $perPic[$t['pic_id']]['nama'] = $r['pic_name'];

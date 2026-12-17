@@ -6568,3 +6568,15 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .sd-amt { font-size: 26px; }
   .sd-it { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 10px 12px; }
 }
+
+/* Tugas post-pro dikawal: ikon notifikasi tugas, kartu "Tugas saya" mendesak (deadline hari ini / terlambat) */
+.nt__ic.is-due { background: #D97706; }
+.nt__ic.is-late { background: var(--red); }
+.kt-card.is-urgent { border-color: var(--red-line); box-shadow: inset 0 3px 0 var(--red), var(--shadow-card); }
+.kt-card.is-urgent #kt-sub { font-weight: 700; color: var(--red); }
+.kt-due.is-wait { font-weight: 600; color: #0B4FA8; }
+:root[data-theme="dark"] .kt-due.is-wait { color: #8CBCFF; }
+.kt-item.is-review { border-color: #BCD5FA; }
+:root[data-theme="dark"] .kt-item.is-review { border-color: rgba(80, 150, 255, .35); }
+.kt-note b { color: var(--red); }
+.kt-hint a { color: inherit; }

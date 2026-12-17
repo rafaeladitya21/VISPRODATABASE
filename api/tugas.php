@@ -22,6 +22,7 @@ define('MH_AREA', 'admin,karyawan,magang');
 require_once __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/tugas.php';
 require_once __DIR__ . '/../includes/fonnte.php';
+require_once __DIR__ . '/../includes/notif.php';
 
 $admin = user_area($user) === 'admin';
 $uid = (int)$user['id'];
@@ -109,10 +110,14 @@ try {
         $id = (int)($in['id'] ?? 0);
         $t = tugas_get($id);
         if (!$t || $t['pic_id'] !== $uid) json_error('Tugas tidak ditemukan.', 404);
+        if ($t['status'] === 'selesai') json_error('Tugas ini sudah disetujui Admin — tidak bisa diubah lagi.', 409);
         $status = (string)($in['status'] ?? $t['status']);
-        if (!isset(TUGAS_STATUS[$status])) json_error('Status tidak dikenal.', 422);
+        // Selesai hanya lewat persetujuan Admin; karyawan: Belum mulai / Dikerjakan / Review (kumpulkan hasil)
+        if ($status === 'selesai') json_error('Tugas ditandai Selesai oleh Admin setelah hasilnya dicek. Kumpulkan link hasil dulu.', 422);
+        if (!in_array($status, ['belum', 'proses', 'review'], true)) json_error('Status tidak dikenal.', 422);
         $link = array_key_exists('link_hasil', $in) ? tugas_link($in['link_hasil']) : ($t['link_hasil'] ?? '');
         if ($link === false) json_error('Link hasil harus diawali http:// atau https://', 422);
+        if ($status === 'review' && $link === '') json_error('Tempel link hasil dulu sebelum dikumpulkan.', 422);
         db()->prepare("UPDATE tugas SET status = ?, link_hasil = ?, updated_at = LOCALTIMESTAMP(0), " . TUGAS_REVISI_SQL . ",
                          selesai_at = CASE WHEN ? = 'selesai' THEN COALESCE(selesai_at, LOCALTIMESTAMP(0)) ELSE NULL END WHERE id = ?")
             ->execute([$status, $link === '' ? null : $link, $status, $status, $id]);
@@ -138,7 +143,7 @@ try {
 
     if ($method === 'POST' && !empty($in['template'])) {
         $txId = (int)($in['transaction_id'] ?? 0);
-        $st = db()->prepare('SELECT id, event_date FROM transactions WHERE id = ?');
+        $st = db()->prepare('SELECT id, event_date, event_name FROM transactions WHERE id = ?');
         $st->execute([$txId]);
         $tx = $st->fetch();
         if (!$tx) json_error('Pilih transaksi dulu.', 422);
@@ -157,6 +162,13 @@ try {
             $n++;
         }
         if ($n === 0) json_error('Semua tugas standar sudah ada di transaksi ini.', 409);
+        if ($pic) {
+            $st = db()->prepare('SELECT id, judul, deadline FROM tugas WHERE transaction_id = ? AND pic_id = ? AND status <> \'selesai\' ORDER BY deadline, id');
+            $st->execute([$txId, $pic]);
+            $rows = $st->fetchAll();
+            if ($rows) notif_tugas(db(), $pic, 'tugas', $n . ' tugas post-pro baru · ' . ($tx['event_name'] ?: 'event'),
+                implode(', ', array_map(fn($r) => $r['judul'], $rows)) . ' · deadline pertama ' . tgl_id((string)$rows[0]['deadline']), (int)$rows[0]['id']);
+        }
         tugas_response(true, $uid, 201);
     }
 
@@ -167,21 +179,37 @@ try {
             $st->execute([$d['transaction_id'], mb_strtolower($d['judul'])]);
             if ($st->fetchColumn()) json_error('Tugas "' . $d['judul'] . '" untuk event ini sudah ada — kumpulkan hasilnya di tugas yang sudah ada.', 409);
         }
-        db()->prepare("INSERT INTO tugas (transaction_id, judul, pic_id, deadline, status, catatan, link_hasil, dibuat_oleh, selesai_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'selesai' THEN LOCALTIMESTAMP(0) END)")
-            ->execute([$d['transaction_id'], $d['judul'], $d['pic_id'], $d['deadline'], $d['status'], $d['catatan'], $d['link_hasil'], $uid, $d['status']]);
+        $st = db()->prepare("INSERT INTO tugas (transaction_id, judul, pic_id, deadline, status, catatan, link_hasil, dibuat_oleh, selesai_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'selesai' THEN LOCALTIMESTAMP(0) END) RETURNING id");
+        $st->execute([$d['transaction_id'], $d['judul'], $d['pic_id'], $d['deadline'], $d['status'], $d['catatan'], $d['link_hasil'], $uid, $d['status']]);
+        $baru = tugas_get((int)$st->fetchColumn());
+        if ($baru && $baru['pic_id'] && $baru['status'] !== 'selesai') notif_tugas(db(), $baru['pic_id'], 'tugas', 'Tugas baru: ' . $baru['judul'], notif_tugas_isi($baru), $baru['id']);
         tugas_response(true, $uid, 201);
     }
 
     if ($method === 'PUT') {
         $id = (int)($in['id'] ?? 0);
-        if (!tugas_get($id)) json_error('Tugas tidak ditemukan.', 404);
+        $lama = tugas_get($id);
+        if (!$lama) json_error('Tugas tidak ditemukan.', 404);
         $d = tugas_input($in);
         db()->prepare("UPDATE tugas SET transaction_id = ?, judul = ?, pic_id = ?, deadline = ?, status = ?, catatan = ?, link_hasil = ?,
                          updated_at = LOCALTIMESTAMP(0), " . TUGAS_REVISI_SQL . ",
                          selesai_at = CASE WHEN ? = 'selesai' THEN COALESCE(selesai_at, LOCALTIMESTAMP(0)) ELSE NULL END
                        WHERE id = ?")
             ->execute([$d['transaction_id'], $d['judul'], $d['pic_id'], $d['deadline'], $d['status'], $d['catatan'], $d['link_hasil'], $d['status'], $d['status'], $id]);
+        $baru = tugas_get($id);
+        if ($baru && $baru['pic_id']) {
+            $isi = notif_tugas_isi($baru);
+            if ($baru['pic_id'] !== $lama['pic_id'] && $baru['status'] !== 'selesai') {
+                notif_tugas(db(), $baru['pic_id'], 'tugas', 'Tugas baru: ' . $baru['judul'], $isi, $id);
+            } elseif ($baru['status'] === 'selesai' && $lama['status'] !== 'selesai') {
+                notif_tugas(db(), $baru['pic_id'], 'tugas', 'Disetujui ✓ ' . $baru['judul'], 'Hasil kamu sudah dicek Admin. Terima kasih!', $id);
+            } elseif ($lama['status'] === 'review' && in_array($baru['status'], ['belum', 'proses'], true)) {
+                notif_tugas(db(), $baru['pic_id'], 'tugas', 'Revisi diminta: ' . $baru['judul'], ($baru['catatan'] ? $baru['catatan'] . ' · ' : '') . 'deadline ' . tgl_id($baru['deadline']), $id);
+            } elseif ($baru['deadline'] !== $lama['deadline'] && $baru['status'] !== 'selesai') {
+                notif_tugas(db(), $baru['pic_id'], 'tugas', 'Deadline diubah: ' . $baru['judul'], $isi, $id);
+            }
+        }
         tugas_response(true, $uid);
     }
 

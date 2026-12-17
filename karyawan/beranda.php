@@ -68,6 +68,12 @@ layout_start('Beranda', 'k-beranda');
 <!-- Check-in di lokasi event (hanya muncul di hari event) — assets/js/k-checkin.js · api/checkin.php -->
 <section class="kc fbu" id="kc" aria-labelledby="kc-title" hidden></section>
 
+<!-- Tugas post-pro (deadline dari Admin, dikawal sampai disetujui) — paling atas supaya tidak terlewat · assets/js/k-tugas.js -->
+<section class="card fbu kt-card" id="kt-card" aria-labelledby="kt-title" hidden>
+  <div class="card__head"><h2 class="card__title" id="kt-title">Tugas saya</h2><span class="card__sub" id="kt-sub"></span></div>
+  <ul class="kt-list" id="kt-list"></ul>
+</section>
+
 <div class="kb-top">
   <!-- Job berikutnya -->
   <section class="kb-next fbu" aria-labelledby="kb-next-title">
@@ -143,10 +149,6 @@ layout_start('Beranda', 'k-beranda');
 </a>
 <?php endif; ?>
 
-<section class="card fbu kt-card" id="kt-card" aria-labelledby="kt-title" hidden>
-  <div class="card__head"><h2 class="card__title" id="kt-title">Tugas saya</h2><span class="card__sub" id="kt-sub"></span></div>
-  <ul class="kt-list" id="kt-list"></ul>
-</section>
 
 <div class="kb-row">
   <section class="card fbu kb-up<?= $later ? "" : " is-empty" ?>" aria-labelledby="kb-up-title">
