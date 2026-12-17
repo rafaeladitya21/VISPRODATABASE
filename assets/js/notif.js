@@ -22,21 +22,52 @@
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
-  /* Aktif otomatis di sentuhan / klik PERTAMA di mana saja (browser melarang suara & minta izin sebelum itu):
-     buka kunci suara, minta izin notifikasi sistem sekali, dan putar "ting" yang tertunda (notif masuk sebelum disentuh). */
-  var tertunda = false, ASKED = 'mh-notif-asked';
+  /* Suara aktif otomatis di sentuhan / klik PERTAMA di mana saja (browser melarang suara sebelum itu),
+     lalu "ting" yang tertunda (notif masuk sebelum disentuh) diputar. Izin notifikasi sistem → jendela Aktifkan di bawah. */
+  var tertunda = false;
   function aktifkan() {
     ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.removeEventListener(ev, aktifkan, true); });
     var c = audio();
     if (c && c.state !== 'running') c.resume();
-    if ('Notification' in window && Notification.permission === 'default' && !localStorage.getItem(ASKED)) {
-      try { localStorage.setItem(ASKED, '1'); } catch (e) {}
-      try { var p = Notification.requestPermission(); if (p && p.then) p.then(renderEnable, renderEnable); } catch (e) {}
-    }
     if (tertunda) { tertunda = false; setTimeout(ting, 80); }
     setTimeout(renderEnable, 120);
   }
   ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.addEventListener(ev, aktifkan, true); });
+
+  /* Jendela "Aktifkan notifikasi" saat login: muncul selama izin notifikasi browser BELUM diputuskan.
+     Setelah diizinkan, izin tersimpan permanen di browser ini → jendela tidak muncul lagi.
+     "Nanti saja" → muncul lagi di login / sesi berikutnya (sessionStorage). */
+  var SESI = 'mh-notif-tawar';
+  function tawarkan() {
+    if (!('Notification' in window) || Notification.permission !== 'default') return;
+    try { if (sessionStorage.getItem(SESI)) return; } catch (e) {}
+    var dlg = document.createElement('dialog');
+    dlg.className = 'modal nt-ask';
+    dlg.setAttribute('aria-labelledby', 'nt-ask-title');
+    dlg.innerHTML = '<div class="nt-ask__body">' +
+      '<span class="nt-ask__ic" aria-hidden="true"><i class="ri-notification-3-fill"></i></span>' +
+      '<h2 id="nt-ask-title">Aktifkan notifikasi</h2>' +
+      '<p>Dapat kabar langsung — dengan bunyi <b>“ting”</b> — setiap kali kamu diplot ke event. Cukup sekali, berlaku seterusnya di HP / laptop ini.</p>' +
+      '<button type="button" class="btn btn--primary nt-ask__go" id="nt-ask-go" autofocus><i class="ri-notification-badge-line" aria-hidden="true"></i>Aktifkan sekarang</button>' +
+      '<button type="button" class="nt-ask__later" id="nt-ask-later">Nanti saja</button>' +
+      '<p class="nt-ask__hint">Setelah menekan Aktifkan, pilih <b>Izinkan / Allow</b> di jendela browser.</p></div>';
+    document.body.appendChild(dlg);
+    var tutup = function () { try { sessionStorage.setItem(SESI, '1'); } catch (e) {} MH.closeModal(dlg); setTimeout(function () { dlg.remove(); }, 300); };
+    dlg.addEventListener('cancel', function (e) { e.preventDefault(); tutup(); });
+    dlg.querySelector('#nt-ask-later').addEventListener('click', tutup);
+    dlg.querySelector('#nt-ask-go').addEventListener('click', function () {
+      audio();
+      var selesai = function () {
+        tutup();
+        renderEnable();
+        setTimeout(ting, 120);
+        if (Notification.permission === 'granted') MH.toast('Notifikasi aktif — kamu akan dapat kabar saat diplot ke event');
+        else if (Notification.permission === 'denied') MH.toast('Notifikasi diblokir browser. Buka pengaturan situs untuk mengizinkan.');
+      };
+      try { var p = Notification.requestPermission(selesai); if (p && p.then) p.then(selesai, selesai); } catch (e) { selesai(); }
+    });
+    MH.openModal(dlg);
+  }
   function nada(c, freq, mulai, lama, vol) {
     var o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), t = c.currentTime + mulai;
     o.type = 'sine'; o.frequency.value = freq;
@@ -178,6 +209,10 @@
   });
 
   load();
+  setTimeout(tawarkan, 600);   // jendela Aktifkan notifikasi (sekali per login sampai diizinkan)
+  // Keluar → "Nanti saja" dilupakan, jadi jendela muncul lagi di login berikutnya
+  var keluar = document.querySelector('.topbar__form');
+  if (keluar) keluar.addEventListener('submit', function () { try { sessionStorage.removeItem(SESI); } catch (e) {} });
   setInterval(load, POLL_MS);   // tetap jalan saat tab di belakang → notifikasi sistem HP / laptop
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 })();
