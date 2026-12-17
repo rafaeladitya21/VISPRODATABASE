@@ -6314,7 +6314,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .nt__badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center;
   font: 700 10.5px/1 var(--font-body); color: #fff; background: #FF3B30; border: 2px solid var(--white); border-radius: 999px; }
 .nt__badge[hidden] { display: none; }
-.nt__panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: min(360px, calc(100vw - 24px));
+.nt__panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 1050; width: min(360px, calc(100vw - 24px));
   color: var(--ink); background: var(--white); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, .16); overflow: hidden; }
 .nt__panel[hidden] { display: none; }
 .nt__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line-2); }
@@ -6337,8 +6337,30 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .nt__txt em { font-size: 11.5px; font-style: normal; color: var(--muted); }
 .nt__item.is-new .nt__txt b::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; vertical-align: 2px; background: #2563EB; border-radius: 50%; }
 
-/* Topbar memakai overflow: hidden → panel lonceng fixed, posisinya diatur notif.js dari tombol */
+/* Panel lonceng ada di <body> (dipindah notif.js) → fixed, di atas bar menu bawah; laptop: posisi diatur notif.js dari tombol */
 .nt__panel { position: fixed; top: 64px; right: 16px; }
+.nt__close { display: none; }
+@media (max-width: 900px) {
+  /* HP: layar penuh seperti halaman pengaturan */
+  .nt__panel:not([hidden]) {
+    inset: 0; display: flex; flex-direction: column; width: 100%; height: 100%; height: 100dvh;
+    border: 0; border-radius: 0; box-shadow: none; background: var(--bg, var(--white));
+    padding-top: env(safe-area-inset-top); animation: nt-sheet-in .22s cubic-bezier(.2, .8, .3, 1) both;
+  }
+  .nt__panel .nt__head { position: relative; justify-content: center; min-height: 52px; padding: 8px 12px; background: var(--white); }
+  .nt__panel .nt__head strong { font-size: 17px; }
+  .nt__close { display: grid; place-items: center; position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; padding: 0; font-size: 26px; color: var(--ink); background: none; border: 0; border-radius: 10px; cursor: pointer; }
+  .nt__close:active { background: var(--soft); }
+  .nt__panel .nt__all { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+  .nt__panel .nt__enable { width: calc(100% - 24px); margin: 12px 12px 0; height: 44px; font-size: 14px; }
+  .nt__panel .nt__list { flex: 1; max-height: none; padding: 10px 12px calc(16px + env(safe-area-inset-bottom)); }
+  .nt__panel .nt__item { padding: 12px; background: var(--white); border: 1px solid var(--line-2, var(--line)); margin-bottom: 8px; }
+  .nt__panel .nt__item.is-new { background: color-mix(in srgb, #2563EB 7%, var(--white)); }
+  body.nt-open { overflow: hidden; }
+}
+@keyframes nt-sheet-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nt__panel { animation: none !important; } }
 
 /* Jendela "Aktifkan notifikasi" saat login (assets/js/notif.js → tawarkan) */
 /* "Aktifkan notifikasi" bergaya alert iPhone: kaca buram, sudut 14px, judul 17px tebal, tombol biru bergaris tipis */

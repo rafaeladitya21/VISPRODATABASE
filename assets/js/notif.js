@@ -307,22 +307,26 @@
   }
 
   /* ---------- Interaksi ---------- */
+  /* Panel dipindah ke <body>: di dalam topbar (sticky, z-index 40) panel tertutup bar menu bawah & isi halaman.
+     HP (≤ 900px) → layar penuh seperti halaman pengaturan (tombol ‹ kembali); laptop → dropdown di bawah lonceng. */
+  document.body.appendChild(panel);
+  var HP = window.matchMedia ? matchMedia('(max-width: 900px)') : { matches: false };
   function buka(on) {
-    if (on) {
-      var r = btn.getBoundingClientRect();
-      panel.style.top = Math.round(r.bottom + 8) + 'px';
-    }
     panel.hidden = !on;
-    if (on) {   // rata kanan dengan lonceng, tapi selalu muat di layar (HP)
-      var w = panel.offsetWidth, vw = document.documentElement.clientWidth;
+    document.body.classList.toggle('nt-open', on && HP.matches);
+    panel.style.top = panel.style.left = panel.style.right = '';
+    if (on && !HP.matches) {   // rata kanan dengan lonceng, tapi selalu muat di layar
+      var r = btn.getBoundingClientRect(), w = panel.offsetWidth, vw = document.documentElement.clientWidth;
+      panel.style.top = Math.round(r.bottom + 8) + 'px';
       panel.style.right = 'auto';
       panel.style.left = Math.max(8, Math.min(Math.round(r.right - w), vw - w - 8)) + 'px';
     }
     btn.setAttribute('aria-expanded', on);
     if (on) { renderList(); renderEnable(); }
   }
+  document.getElementById('nt-close').addEventListener('click', function () { buka(false); btn.focus(); });
   btn.addEventListener('click', function (e) { e.stopPropagation(); buka(panel.hidden); });
-  document.addEventListener('click', function (e) { if (!panel.hidden && !root.contains(e.target)) buka(false); });
+  document.addEventListener('click', function (e) { if (!panel.hidden && !root.contains(e.target) && !panel.contains(e.target)) buka(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { buka(false); btn.focus(); } });
   allBtn.addEventListener('click', function () { baca(null); });
   enableBtn.addEventListener('click', function () {

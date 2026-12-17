@@ -69,7 +69,7 @@ function layout_start(string $title, string $active): void
             <i class="ri-notification-3-line" aria-hidden="true"></i><b class="nt__badge num" id="nt-badge" hidden>0</b>
           </button>
           <div class="nt__panel" id="nt-panel" role="dialog" aria-label="Notifikasi" hidden>
-            <div class="nt__head"><strong>Notifikasi</strong><button type="button" class="nt__all" id="nt-all">Tandai semua dibaca</button></div>
+            <div class="nt__head"><button type="button" class="nt__close" id="nt-close" aria-label="Tutup notifikasi"><i class="ri-arrow-left-s-line" aria-hidden="true"></i></button><strong>Notifikasi</strong><button type="button" class="nt__all" id="nt-all">Baca semua</button></div>
             <button type="button" class="nt__enable" id="nt-enable" hidden><i class="ri-volume-up-line" aria-hidden="true"></i>Aktifkan suara &amp; notifikasi HP</button>
             <button type="button" class="nt__enable" id="nt-ios" hidden><i class="ri-smartphone-line" aria-hidden="true"></i>iPhone: pasang aplikasi supaya notifikasi masuk saat HP terkunci</button>
             <button type="button" class="nt__enable nt__tes" id="nt-tes" hidden><i class="ri-send-plane-line" aria-hidden="true"></i>Kirim notifikasi tes ke HP ini</button>
