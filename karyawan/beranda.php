@@ -82,8 +82,8 @@ layout_start('Beranda', 'k-beranda');
         <div><dt>Lokasi</dt><dd><?= e($next['location'] ?: '—') ?></dd></div>
         <div><dt>Tugas</dt><dd><?= e($next['tugas'] ?: '—') ?></dd></div>
         <div><dt>Standby</dt><dd class="num"><?= e(time_dot($next['times']['standby'])) ?></dd></div>
-        <div><dt>Acara mulai</dt><dd class="num"><?= e(time_dot($next['times']['running'])) ?></dd></div>
-        <div><dt>Rekan tim</dt><dd><?= e($next['team'] ? implode(', ', array_column($next['team'], 'name')) : '—') ?></dd></div>
+        <div class="kb-fact--x"><dt>Acara mulai</dt><dd class="num"><?= e(time_dot($next['times']['running'])) ?></dd></div>
+        <div class="kb-fact--x"><dt>Rekan tim</dt><dd><?= e($next['team'] ? implode(', ', array_column($next['team'], 'name')) : '—') ?></dd></div>
       </dl>
       <div class="kb-next__actions">
         <a class="btn btn--light" href="karyawan/jadwal?id=<?= $next['id'] ?>">Lihat detail job</a>
@@ -149,7 +149,7 @@ layout_start('Beranda', 'k-beranda');
 </section>
 
 <div class="kb-row">
-  <section class="card fbu" aria-labelledby="kb-up-title">
+  <section class="card fbu kb-up<?= $later ? "" : " is-empty" ?>" aria-labelledby="kb-up-title">
     <div class="card__head" style="margin-bottom:0">
       <h2 class="card__title" id="kb-up-title">Job mendatang</h2>
       <a class="card__link" href="karyawan/jadwal">Lihat jadwal</a>
@@ -174,7 +174,7 @@ layout_start('Beranda', 'k-beranda');
     <?php endif; ?>
   </section>
 
-  <section class="card fbu" aria-labelledby="kb-chart-title">
+  <section class="card fbu kb-chartcard" aria-labelledby="kb-chart-title">
     <div class="card__head">
       <h2 class="card__title" id="kb-chart-title">Pendapatan 6 bulan</h2>
       <span class="card__sub">Sub total slip</span>

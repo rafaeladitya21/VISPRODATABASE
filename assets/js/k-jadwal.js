@@ -26,6 +26,9 @@
     if (pre && !params.get('tab')) tab = pre.state === 'selesai' ? 'selesai' : pre.state === 'tanpa_tanggal' ? 'semua' : 'mendatang';
   }
 
+  // HP (≤ 900px): daftar job saja; ketuk job → detail layar penuh (body.kj-open) dengan tombol Kembali
+  var HP = window.matchMedia('(max-width: 900px)');
+
   var list = $('#kj-list'), detail = $('#kj-detail'), undatedBox = $('#kj-undated'), undatedList = $('#kj-undated-list');
 
   function inTab(j, t) {
@@ -83,7 +86,7 @@
   function renderList() {
     var js = jobsFor(tab);
     var visible = js.concat(UNDATED);
-    if (!visible.some(function (j) { return j.id === selected; })) selected = visible.length ? visible[0].id : null;
+    if (!visible.some(function (j) { return j.id === selected; })) selected = visible.length && !HP.matches ? visible[0].id : null;
 
     list.innerHTML = js.length ? js.map(itemHtml).join('') :
       '<li class="sc-empty kj-empty"><p>' +
@@ -147,6 +150,7 @@
 
     var head = '<span class="kj-item__badges">' + draftBadge(j) + badge(j).replace('badge', 'badge agenda__count') + '</span>';
     detail.innerHTML =
+      '<button type="button" class="kj-back" data-kj-close>' + '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Kembali ke daftar</button>' +
       '<div class="agenda__head"><div><p class="agenda__day">' + esc(p.long) + '</p><h2 class="agenda__date">' + esc(j.event) + '</h2></div>' + head + '</div>' +
       '<div class="agenda__body">' +
         '<div class="kj-facts">' +
@@ -182,9 +186,30 @@
       x.classList.toggle('is-selected', on);
       x.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    renderDetail(); syncUrl();
+    renderDetail();
+    if (HP.matches) { bukaSheet(true); return; }
+    syncUrl();
     if (window.matchMedia('(max-width: 1099px)').matches) detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  function bukaSheet(push) {
+    document.body.classList.add('kj-open');
+    detail.scrollTop = 0;
+    var url = BASE + '?tab=' + tab + '&id=' + selected;
+    if (push) history.pushState({ kj: 1 }, '', url); else history.replaceState(null, '', url);
+  }
+  function tutupSheet() {
+    if (!document.body.classList.contains('kj-open')) return;
+    if (history.state && history.state.kj) { history.back(); return; }   // popstate menutup
+    document.body.classList.remove('kj-open');
+    selected = null; syncUrl();
+  }
+  window.addEventListener('popstate', function () {
+    document.body.classList.remove('kj-open');
+    selected = null;
+  });
+  detail.addEventListener('click', function (e) { if (e.target.closest('[data-kj-close]')) tutupSheet(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && HP.matches) tutupSheet(); });
 
   $('#kj-tabs').addEventListener('click', function (e) {
     var b = e.target.closest('[data-tab]');
@@ -197,4 +222,6 @@
 
   renderTabs();
   renderList();
+  // Dibuka dari tautan (mis. Beranda → "Lihat detail job"): di HP langsung tampil layar detail
+  if (HP.matches && selected) bukaSheet(false);
 })();

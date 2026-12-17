@@ -212,9 +212,17 @@
                     dibayar: 'disetujui — menunggu transfer', selesai: 'slip ini sudah dibayar' };
   var guide = $('#panduan');
   if (guide) {
-    var KEY = 'mh-panduan-bayar';
-    try { guide.open = location.hash === '#panduan' || localStorage.getItem(KEY) !== 'tutup'; } catch (e) { guide.open = true; }
-    guide.addEventListener('toggle', function () { try { localStorage.setItem(KEY, guide.open ? 'buka' : 'tutup'); } catch (e) {} });
+    var KEY = 'mh-panduan-bayar2';
+    // Belum pernah dibuka/tutup: desktop terbuka, HP tertutup (slip langsung terlihat tanpa scroll)
+    var hp = window.matchMedia('(max-width: 900px)').matches;
+    try {
+      var v = localStorage.getItem(KEY);
+      guide.open = location.hash === '#panduan' || (v ? v === 'buka' : !hp);
+    } catch (e) { guide.open = !hp; }
+    // Simpan hanya pilihan user (klik judul), bukan pembukaan otomatis di atas
+    guide.querySelector('summary').addEventListener('click', function () {
+      setTimeout(function () { try { localStorage.setItem(KEY, guide.open ? 'buka' : 'tutup'); } catch (e) {} }, 0);
+    });
   }
   function panduan(s) {
     if (!guide) return;

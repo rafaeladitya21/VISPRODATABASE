@@ -45,9 +45,11 @@ function layout_start(string $title, string $active): void
   <link rel="stylesheet" href="<?= asset('assets/css/datepicker.css') ?>">
   <link rel="stylesheet" href="<?= asset('assets/css/timepicker.css') ?>">
 </head>
-<body class="app-body">
+<?php $area = user_area($user); ?>
+<body class="app-body area-<?= e((string)$area) ?>">
   <div class="app">
     <?php render_sidebar($active, $user); ?>
+    <?php if (in_array($area, ['karyawan', 'magang'], true)) render_tabbar($area, $active); ?>
     <div class="nav-scrim" data-nav-close aria-hidden="true"></div>
     <main class="main" id="main">
       <!-- Header kanan atas: mode gelap/terang (assets/js/app.js → [data-theme-toggle]) · Keluar.
@@ -84,6 +86,27 @@ function layout_start(string $title, string $active): void
           </button>
         </form>
       </div>
+    <?php
+}
+
+/**
+ * Bar menu bawah di HP (≤ 900px) untuk karyawan/freelance & intern: menu utama selalu terlihat,
+ * tanpa harus membuka drawer ☰. Desktop: disembunyikan (CSS .tabbar).
+ */
+function render_tabbar(string $area, string $active): void
+{
+    $pendek = ['k-beranda' => 'Beranda', 'k-jadwal' => 'Jadwal', 'k-slip' => 'Slip Gaji',
+               'm-beranda' => 'Beranda', 'm-jurnal' => 'Jurnal', 'm-jadwal' => 'Jadwal'];
+    $items = sidebar_menu($area)['MENU'] ?? [];
+    ?>
+    <nav class="tabbar" aria-label="Menu utama">
+      <?php foreach ($items as $key => [$label, $href, $icon]): $on = $key === $active; ?>
+      <a class="tabbar__item<?= $on ? ' is-active' : '' ?>" href="<?= e($href) ?>"<?= $on ? ' aria-current="page"' : '' ?>>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><?= SIDEBAR_ICONS[$icon] ?></svg>
+        <span><?= e($pendek[$key] ?? $label) ?></span>
+      </a>
+      <?php endforeach; ?>
+    </nav>
     <?php
 }
 

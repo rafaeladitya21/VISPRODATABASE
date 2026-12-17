@@ -81,7 +81,7 @@ function pengumuman_card(string $tipe, string $extraClass = ''): void
     }
     $more = count($items) - PENGUMUMAN_BERANDA;
     ?>
-  <section class="card kb-info <?= e($extraClass) ?> fbu" aria-labelledby="kb-info-title">
+  <section class="card kb-info <?= e($extraClass) ?><?= $items ? "" : " is-empty" ?> fbu" aria-labelledby="kb-info-title">
     <div class="card__head">
       <h2 class="card__title" id="kb-info-title">Info dari Admin</h2>
       <?= MH_TOA ?>
