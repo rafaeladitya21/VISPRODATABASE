@@ -22,10 +22,21 @@
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
-  // Browser mengunci suara sampai ada sentuhan / klik → buka kunci di interaksi pertama
-  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
-    document.addEventListener(ev, function buka() { audio(); document.removeEventListener(ev, buka, true); }, true);
-  });
+  /* Aktif otomatis di sentuhan / klik PERTAMA di mana saja (browser melarang suara & minta izin sebelum itu):
+     buka kunci suara, minta izin notifikasi sistem sekali, dan putar "ting" yang tertunda (notif masuk sebelum disentuh). */
+  var tertunda = false, ASKED = 'mh-notif-asked';
+  function aktifkan() {
+    ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.removeEventListener(ev, aktifkan, true); });
+    var c = audio();
+    if (c && c.state !== 'running') c.resume();
+    if ('Notification' in window && Notification.permission === 'default' && !localStorage.getItem(ASKED)) {
+      try { localStorage.setItem(ASKED, '1'); } catch (e) {}
+      try { var p = Notification.requestPermission(); if (p && p.then) p.then(renderEnable, renderEnable); } catch (e) {}
+    }
+    if (tertunda) { tertunda = false; setTimeout(ting, 80); }
+    setTimeout(renderEnable, 120);
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.addEventListener(ev, aktifkan, true); });
   function nada(c, freq, mulai, lama, vol) {
     var o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), t = c.currentTime + mulai;
     o.type = 'sine'; o.frequency.value = freq;
@@ -114,7 +125,7 @@
       if (baru.length) {
         // Saat halaman baru dibuka: cukup satu pop-up (yang terbaru) supaya tidak menumpuk
         (firstLoad ? baru.slice(-1) : baru).forEach(function (n) { popup(n); notifSistem(n); });
-        ting();
+        if (!ting()) tertunda = true;   // suara masih terkunci → bunyi di sentuhan pertama
       }
       if (d.last_id > seen) { seen = d.last_id; try { localStorage.setItem(KEY, String(seen)); } catch (e) {} }
       firstLoad = false;
