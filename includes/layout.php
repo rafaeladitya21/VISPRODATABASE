@@ -60,6 +60,19 @@ function layout_start(string $title, string $active): void
           <span class="topbar__mark"><img src="assets/img/logo-mark.png" alt=""></span>
           <span class="topbar__title"><?= e($title) ?></span>
         </a>
+        <?php if (in_array(user_area($user), ['karyawan', 'magang'], true)): ?>
+        <!-- Notifikasi crew (diplot ke event) — assets/js/notif.js ↔ api/notif.php -->
+        <div class="nt" data-uid="<?= (int)$user['id'] ?>">
+          <button type="button" class="topbar__btn nt__btn" id="nt-btn" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false" aria-controls="nt-panel">
+            <i class="ri-notification-3-line" aria-hidden="true"></i><b class="nt__badge num" id="nt-badge" hidden>0</b>
+          </button>
+          <div class="nt__panel" id="nt-panel" role="dialog" aria-label="Notifikasi" hidden>
+            <div class="nt__head"><strong>Notifikasi</strong><button type="button" class="nt__all" id="nt-all">Tandai semua dibaca</button></div>
+            <button type="button" class="nt__enable" id="nt-enable" hidden><i class="ri-volume-up-line" aria-hidden="true"></i>Aktifkan suara &amp; notifikasi HP</button>
+            <ul class="nt__list" id="nt-list"><li class="nt__empty">Memuat…</li></ul>
+          </div>
+        </div>
+        <?php endif; ?>
         <button type="button" class="topbar__btn topbar__theme" role="switch" aria-checked="false" aria-label="Mode gelap" data-theme-toggle>
           <svg class="icon topbar__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
           <svg class="icon topbar__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
@@ -89,6 +102,9 @@ function layout_end(array $scripts = [], array $data = []): void
   <script src="<?= asset('assets/js/timepicker.js') ?>" defer></script>
   <?php if (($GLOBALS['user']['role'] ?? '') === 'admin' && !dev_no_login()): ?>
   <script src="<?= asset('assets/js/aktif.js') ?>"></script><?php /* waktu aktif Admin → api/aktif.php */ ?>
+  <?php endif; ?>
+  <?php if (in_array(user_area($GLOBALS['user'] ?? null), ['karyawan', 'magang'], true)): ?>
+  <script src="<?= asset('assets/js/notif.js') ?>"></script><?php /* lonceng + bunyi "ting" saat diplot ke event */ ?>
   <?php endif; ?>
   <?php foreach ($scripts as $s): ?>
   <script src="<?= asset('assets/js/' . $s) ?>"></script>

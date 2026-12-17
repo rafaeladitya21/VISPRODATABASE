@@ -7,6 +7,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/calc.php';
 require_once __DIR__ . '/karyawan.php';
+require_once __DIR__ . '/notif.php';
 
 const TX_PREP    = ['Belum dimulai', 'Persiapan', 'Siap'];
 const TX_TERMIN  = ['Belum DP', 'Termin Berjalan', 'Lunas'];
@@ -416,6 +417,11 @@ function tx_save(int $id, array $in): array
                 ->execute([$plot === null ? null : json_encode($plot, JSON_UNESCAPED_UNICODE), $id]);
         }
 
+        // Akun crew yang sudah diplot sebelum disimpan → yang baru saja ditambahkan dapat notifikasi (includes/notif.php)
+        $st = $pdo->prepare('SELECT DISTINCT user_id FROM transaction_crew WHERE transaction_id = ? AND user_id IS NOT NULL');
+        $st->execute([$id]);
+        $crewLama = array_flip(array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN)));
+
         // Rincian: hapus lalu tulis ulang
         foreach (['transaction_transport', 'transaction_crew', 'transaction_equipment'] as $tbl) {
             $pdo->prepare("DELETE FROM $tbl WHERE transaction_id = ?")->execute([$id]);
@@ -426,6 +432,10 @@ function tx_save(int $id, array $in): array
 
         $ins = $pdo->prepare('INSERT INTO transaction_crew (transaction_id, name, role, honor, user_id, sort_order) VALUES (?, ?, ?, ?, ?, ?)');
         foreach ($crew as $i => $c) $ins->execute([$id, $c[0], $c[1], $c[2], $c[3], $i]);
+
+        $crewBaru = [];
+        foreach ($crew as $c) if ($c[3] !== null && !isset($crewLama[$c[3]])) $crewBaru[$c[3]] ??= $c[1];
+        notif_plot($pdo, $id, $crewBaru);
 
         $ins = $pdo->prepare('INSERT INTO transaction_equipment
             (transaction_id, equipment_id, equipment_name, tier, unit_price, qty, days, total, rental_alat_id, rekanan, sort_order)

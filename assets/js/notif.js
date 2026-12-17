@@ -1,0 +1,172 @@
+/* Notifikasi crew (karyawan in-house / freelance & magang) — lonceng di topbar (includes/layout.php).
+   Sumber: api/notif.php (dibuat tx_save() saat akun diplot ke event, includes/notif.php).
+   - Dicek tiap 20 detik + saat tab kembali aktif. Notifikasi BARU → bunyi "ting" (dua nada lonceng, disintesis
+     Web Audio — bukan rekaman), pop-up kecil di layar, dan notifikasi sistem (HP / laptop) bila diizinkan & tab di belakang.
+   - Browser baru mengizinkan suara setelah pengguna menyentuh halaman sekali; tombol "Aktifkan suara & notifikasi HP"
+     di panel sekaligus meminta izin notifikasi sistem.
+   - id notifikasi terakhir yang sudah "berbunyi" disimpan per akun di localStorage → tidak berbunyi dua kali. */
+(function () {
+  'use strict';
+  var root = document.querySelector('.nt');
+  if (!root || !window.MH) return;
+  var btn = document.getElementById('nt-btn'), panel = document.getElementById('nt-panel'), list = document.getElementById('nt-list');
+  var badge = document.getElementById('nt-badge'), allBtn = document.getElementById('nt-all'), enableBtn = document.getElementById('nt-enable');
+  var KEY = 'mh-notif-last-' + root.getAttribute('data-uid'), POLL_MS = 20000, esc = MH.esc;
+  var items = [], seen = +(localStorage.getItem(KEY) || 0), busy = false, firstLoad = true;
+
+  /* ---------- Bunyi "ting": dua nada lonceng pendek (E6 → A6) ---------- */
+  var AC = window.AudioContext || window.webkitAudioContext, ctx = null;
+  function audio() {
+    if (!AC) return null;
+    if (!ctx) { try { ctx = new AC(); } catch (e) { return null; } }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  // Browser mengunci suara sampai ada sentuhan / klik → buka kunci di interaksi pertama
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+    document.addEventListener(ev, function buka() { audio(); document.removeEventListener(ev, buka, true); }, true);
+  });
+  function nada(c, freq, mulai, lama, vol) {
+    var o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), t = c.currentTime + mulai;
+    o.type = 'sine'; o.frequency.value = freq;
+    o2.type = 'sine'; o2.frequency.value = freq * 2.01;          // harmonik tipis → kesan lonceng kaca
+    var g2 = c.createGain(); g2.gain.value = 0.18;
+    o2.connect(g2); g2.connect(g);
+    o.connect(g); g.connect(c.destination);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + lama);
+    o.start(t); o2.start(t); o.stop(t + lama + 0.05); o2.stop(t + lama + 0.05);
+  }
+  function ting() {
+    var c = audio();
+    if (!c || c.state !== 'running') return false;
+    nada(c, 1318.5, 0, 0.32, 0.22);
+    nada(c, 1760, 0.13, 0.55, 0.2);
+    if (navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {}
+    return true;
+  }
+
+  /* ---------- Tampilan ---------- */
+  function waktu(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    if (!m) return '';
+    var d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]), menit = Math.round((Date.now() - d) / 60000);
+    if (menit < 1) return 'Baru saja';
+    if (menit < 60) return menit + ' menit lalu';
+    if (menit < 1440) return Math.floor(menit / 60) + ' jam lalu';
+    return (+m[3]) + ' ' + MH.BULAN_PENDEK[+m[2] - 1] + ' ' + m[4] + '.' + m[5];
+  }
+  function renderBadge(unread) {
+    badge.hidden = !unread;
+    badge.textContent = unread > 9 ? '9+' : String(unread);
+    btn.setAttribute('aria-label', unread ? 'Notifikasi, ' + unread + ' belum dibaca' : 'Notifikasi');
+    allBtn.hidden = !unread;
+  }
+  function renderList() {
+    list.innerHTML = items.length ? items.map(function (n) {
+      return '<li><a class="nt__item' + (n.dibaca ? '' : ' is-new') + '" href="' + esc(n.link || '#') + '" data-nt="' + n.id + '">' +
+        '<i class="nt__ic ri-calendar-event-line" aria-hidden="true"></i>' +
+        '<span class="nt__txt"><b>' + esc(n.judul) + '</b>' + (n.isi ? '<small>' + esc(n.isi) + '</small>' : '') +
+        '<em class="num">' + esc(waktu(n.at)) + '</em></span></a></li>';
+    }).join('') : '<li class="nt__empty">Belum ada notifikasi. Kamu akan diberi tahu saat diplot ke event.</li>';
+  }
+  function renderEnable() {
+    var perluIzin = 'Notification' in window && Notification.permission === 'default';
+    enableBtn.hidden = !(perluIzin || (AC && (!ctx || ctx.state !== 'running')));
+  }
+
+  /* Pop-up kecil di pojok layar (hilang sendiri 8 detik) */
+  var toastBox = null;
+  function popup(n) {
+    if (!toastBox) {
+      toastBox = document.createElement('div');
+      toastBox.className = 'nt-toasts';
+      toastBox.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toastBox);
+    }
+    var el = document.createElement('a');
+    el.className = 'nt-toast';
+    el.href = n.link || '#';
+    el.setAttribute('data-nt', n.id);
+    el.innerHTML = '<span class="nt-toast__app"><img src="assets/img/logo-mark.png" alt="">VISUAL PRODUCTION<em>sekarang</em></span>' +
+      '<b>' + esc(n.judul) + '</b>' + (n.isi ? '<small>' + esc(n.isi) + '</small>' : '');
+    toastBox.prepend(el);
+    setTimeout(function () { el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 400); }, 8000);
+  }
+  function notifSistem(n) {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
+    try {
+      var s = new Notification(n.judul, { body: n.isi || '', icon: 'assets/img/logo-mark.png', tag: 'mh-notif-' + n.id });
+      s.onclick = function () { window.focus(); location.href = n.link || location.href; s.close(); };
+    } catch (e) {}
+  }
+
+  /* ---------- Data ---------- */
+  function load() {
+    if (busy) return;
+    busy = true;
+    MH.api('api/notif.php?since=' + seen, { timeout: 15000 }).then(function (d) {
+      items = d.items || [];
+      renderBadge(d.unread || 0);
+      if (!panel.hidden) renderList();
+      var baru = (d.baru || []).slice().reverse();          // terlama dulu
+      if (baru.length) {
+        // Saat halaman baru dibuka: cukup satu pop-up (yang terbaru) supaya tidak menumpuk
+        (firstLoad ? baru.slice(-1) : baru).forEach(function (n) { popup(n); notifSistem(n); });
+        ting();
+      }
+      if (d.last_id > seen) { seen = d.last_id; try { localStorage.setItem(KEY, String(seen)); } catch (e) {} }
+      firstLoad = false;
+    }, function () {}).then(function () { busy = false; });
+  }
+  function baca(ids) {
+    return MH.api('api/notif.php?aksi=baca', { method: 'POST', body: { ids: ids || [] }, timeout: 15000 })
+      .then(function (d) {
+        items.forEach(function (n) { if (!ids || ids.indexOf(n.id) !== -1) n.dibaca = true; });
+        renderBadge(d.unread || 0);
+        renderList();
+      }, function () {});
+  }
+
+  /* ---------- Interaksi ---------- */
+  function buka(on) {
+    if (on) {
+      var r = btn.getBoundingClientRect();
+      panel.style.top = Math.round(r.bottom + 8) + 'px';
+    }
+    panel.hidden = !on;
+    if (on) {   // rata kanan dengan lonceng, tapi selalu muat di layar (HP)
+      var w = panel.offsetWidth, vw = document.documentElement.clientWidth;
+      panel.style.right = 'auto';
+      panel.style.left = Math.max(8, Math.min(Math.round(r.right - w), vw - w - 8)) + 'px';
+    }
+    btn.setAttribute('aria-expanded', on);
+    if (on) { renderList(); renderEnable(); }
+  }
+  btn.addEventListener('click', function (e) { e.stopPropagation(); buka(panel.hidden); });
+  document.addEventListener('click', function (e) { if (!panel.hidden && !root.contains(e.target)) buka(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { buka(false); btn.focus(); } });
+  allBtn.addEventListener('click', function () { baca(null); });
+  enableBtn.addEventListener('click', function () {
+    audio();
+    var selesai = function () { setTimeout(function () { ting(); renderEnable(); }, 60); };
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(selesai, selesai);
+    else selesai();
+  });
+  // Klik notifikasi (panel atau pop-up) → tandai dibaca lalu buka tautannya
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-nt]');
+    if (!a) return;
+    var id = +a.getAttribute('data-nt'), n = items.filter(function (x) { return x.id === id; })[0];
+    if (n && !n.dibaca) {
+      e.preventDefault();
+      var href = a.getAttribute('href');
+      baca([id]).then(function () { if (href && href !== '#') location.href = href; });
+    }
+  });
+
+  load();
+  setInterval(load, POLL_MS);   // tetap jalan saat tab di belakang → notifikasi sistem HP / laptop
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+})();

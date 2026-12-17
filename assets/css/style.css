@@ -6251,3 +6251,54 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 }
 .tk-kat__list { max-width: 560px; }
 .tk-kat__list small { white-space: nowrap; }
+
+/* ===== Notifikasi crew: lonceng topbar + panel + pop-up gaya banner HP (includes/layout.php · assets/js/notif.js) ===== */
+.nt { position: relative; }
+.topbar .nt__btn { width: 38px; padding: 0; justify-content: center; position: relative; }
+.nt__btn i { font-size: 18px; line-height: 1; }
+.nt__badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center;
+  font: 700 10.5px/1 var(--font-body); color: #fff; background: #FF3B30; border: 2px solid var(--white); border-radius: 999px; }
+.nt__badge[hidden] { display: none; }
+.nt__panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: min(360px, calc(100vw - 24px));
+  color: var(--ink); background: var(--white); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, .16); overflow: hidden; }
+.nt__panel[hidden] { display: none; }
+.nt__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line-2); }
+.nt__head strong { font-size: 15px; }
+.nt__all { padding: 0; font: 500 12.5px/1 var(--font-body); color: var(--blue, #2563EB); background: none; border: 0; cursor: pointer; }
+.nt__all[hidden] { display: none; }
+.nt__enable { display: flex; align-items: center; justify-content: center; gap: 6px; width: calc(100% - 20px); margin: 10px 10px 0; height: 36px;
+  font: 600 13px/1 var(--font-body); color: var(--white); background: var(--ink); border: 0; border-radius: 10px; cursor: pointer; }
+.nt__enable[hidden] { display: none; }
+.nt__enable i { font-size: 16px; }
+.nt__list { max-height: min(60vh, 420px); margin: 0; padding: 6px; overflow-y: auto; list-style: none; }
+.nt__empty { padding: 24px 12px; text-align: center; font-size: 13px; color: var(--muted); }
+.nt__item { display: flex; gap: 10px; padding: 10px; color: inherit; text-decoration: none; border-radius: 12px; }
+.nt__item:hover { background: var(--soft); }
+.nt__item.is-new { background: color-mix(in srgb, #2563EB 7%, transparent); }
+.nt__ic { display: grid; place-items: center; flex: none; width: 34px; height: 34px; font-size: 17px; color: #fff; background: var(--ink); border-radius: 10px; }
+.nt__txt { display: grid; gap: 2px; min-width: 0; }
+.nt__txt b { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.nt__txt small { font-size: 12.5px; color: var(--text-2); overflow-wrap: anywhere; }
+.nt__txt em { font-size: 11.5px; font-style: normal; color: var(--muted); }
+.nt__item.is-new .nt__txt b::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; vertical-align: 2px; background: #2563EB; border-radius: 50%; }
+
+/* Pop-up: banner bulat tembus pandang di atas layar (seperti notifikasi pesan di HP) */
+.nt-toasts { position: fixed; top: 12px; left: 50%; z-index: 2000; display: grid; gap: 8px; width: min(380px, calc(100vw - 20px)); transform: translateX(-50%); pointer-events: none; }
+.nt-toast { display: grid; gap: 3px; padding: 12px 14px; color: #111; text-decoration: none; pointer-events: auto;
+  background: rgba(245, 245, 247, .86); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid rgba(255, 255, 255, .6); border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+  animation: nt-in .45s cubic-bezier(.2, .9, .25, 1.15) both; }
+.nt-toast.is-out { animation: nt-out .35s ease-in both; }
+.nt-toast__app { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: #6B7280; }
+.nt-toast__app img { width: 18px; height: 18px; border-radius: 5px; background: #000; }
+.nt-toast__app em { margin-left: auto; font-style: normal; font-weight: 400; letter-spacing: 0; }
+.nt-toast b { font-size: 14px; font-weight: 600; }
+.nt-toast small { font-size: 13px; color: #374151; }
+[data-theme="dark"] .nt-toast { color: #F3F4F6; background: rgba(38, 38, 40, .82); border-color: rgba(255, 255, 255, .1); }
+[data-theme="dark"] .nt-toast small { color: #D1D5DB; }
+[data-theme="dark"] .nt-toast__app { color: #9CA3AF; }
+@keyframes nt-in { from { opacity: 0; transform: translateY(-120%) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes nt-out { to { opacity: 0; transform: translateY(-120%); } }
+@media (prefers-reduced-motion: reduce) { .nt-toast, .nt-toast.is-out { animation: none; } }
+/* Topbar memakai overflow: hidden → panel lonceng fixed, posisinya diatur notif.js dari tombol */
+.nt__panel { position: fixed; top: 64px; right: 16px; }
