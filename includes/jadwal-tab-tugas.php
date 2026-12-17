@@ -72,14 +72,14 @@
 
       <section class="pp-step" id="pp-s3">
         <h3 class="pp-step__h"><span class="pp-step__n">3</span>Tugas apa saja? <small id="pp-base"></small></h3>
-        <div class="pp-box">
-          <ul class="pp-rows" id="pp-rows"></ul>
-          <div class="pp-addrow">
+        <div class="pp-pick" role="group" aria-label="Pilih tugas">
+          <div class="pp-pick__chips" id="pp-chips"></div>
+          <label class="pp-addchip">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <input class="input" id="pp-add-judul" maxlength="120" placeholder="Tugas lain… ketik lalu Enter" aria-label="Tugas lain">
-            <button type="button" class="pp-ganti" id="pp-add-btn">Tambah</button>
-          </div>
+            <input id="pp-add-judul" maxlength="120" placeholder="Tugas lain" aria-label="Tugas lain — ketik lalu Enter" enterkeyhint="done">
+          </label>
         </div>
+        <ul class="pp-sel" id="pp-rows" hidden></ul>
         <label class="pp-note">
           <span>Catatan untuk crew <em>(opsional)</em></span>
           <input class="input" id="pp-cat" maxlength="1000" placeholder="mis. Format 16:9, musik sesuai brief klien">

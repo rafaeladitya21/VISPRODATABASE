@@ -261,16 +261,22 @@
       (TIPE[pp.tipe] || pp.tipe) + '</small></span></div><button type="button" class="pp-ganti" id="pp-crew-ganti">Ganti</button>' : '';
     // 3. Tugas
     var base = wzBase();
-    $('#pp-base').textContent = '· centang, deadline terisi otomatis' + (tx && tx !== 'none' && tx.event_date ? ' dari tanggal event' : '');
-    $('#pp-rows').innerHTML = wz.rows.map(function (r, i) {
-      var on = r.on && !r.ada, sisa = r.date ? diffDays(state.today, r.date) : null;
-      var kapan = sisa === null ? '' : sisa < 0 ? 'sudah lewat ' + (-sisa) + ' hari' : sisa === 0 ? 'hari ini' : sisa === 1 ? 'besok' : sisa + ' hari lagi';
-      return '<li class="pp-row' + (on ? ' is-on' : '') + (r.ada ? ' is-ada' : '') + (on && sisa < 0 ? ' is-past' : '') + '">' +
-        '<label class="pp-row__chk"><input type="checkbox" data-on="' + i + '"' + (on ? ' checked' : '') + (r.ada ? ' disabled' : '') + '>' +
-          '<span><strong>' + esc(r.judul) + '</strong>' +
-          (r.ada ? '<small>sudah ada di event ini</small>' : on ? '<small class="pp-row__kapan">Deadline ' + kapan + '</small>' : '') + '</span></label>' +
-        (on ? '<input class="input pp-row__date" type="date" data-date="' + i + '" value="' + esc(r.date) + '" aria-label="Deadline ' + esc(r.judul) + '">' : '') +
-        (r.custom ? '<button type="button" class="pp-row__x" data-rm="' + i + '" aria-label="Hapus ' + esc(r.judul) + '">' + MH.icon('x') + '</button>' : '') +
+    $('#pp-base').textContent = '· klik untuk memilih, deadline terisi otomatis';
+    $('#pp-chips').innerHTML = wz.rows.map(function (r, i) {
+      var on = r.on && !r.ada;
+      return '<button type="button" class="pp-tchip' + (on ? ' is-on' : '') + (r.ada ? ' is-ada' : '') + '" data-tog="' + i + '" aria-pressed="' + on + '"' +
+        (r.ada ? ' disabled title="Sudah ada di event ini"' : '') + '>' + (on ? MH.icon('check') : '') + esc(r.judul) + (r.ada ? ' <small>sudah ada</small>' : '') + '</button>';
+    }).join('');
+    var sel = wz.rows.map(function (r, i) { return [r, i]; }).filter(function (x) { return x[0].on && !x[0].ada; });
+    var box = $('#pp-rows');
+    box.hidden = !sel.length;
+    box.innerHTML = sel.map(function (x) {
+      var r = x[0], i = x[1], sisa = r.date ? diffDays(state.today, r.date) : null;
+      var kapan = sisa === null ? 'pilih tanggal' : sisa < 0 ? 'sudah lewat ' + (-sisa) + ' hari' : sisa === 0 ? 'hari ini' : sisa === 1 ? 'besok' : sisa + ' hari lagi';
+      return '<li class="pp-row' + (sisa !== null && sisa < 0 ? ' is-past' : '') + '">' +
+        '<span class="pp-row__txt"><strong>' + esc(r.judul) + '</strong><small class="pp-row__kapan">Deadline ' + kapan + '</small></span>' +
+        '<input class="input pp-row__date" type="date" data-date="' + i + '" value="' + esc(r.date) + '" aria-label="Deadline ' + esc(r.judul) + '">' +
+        '<button type="button" class="pp-row__x" data-off="' + i + '" aria-label="Batal pilih ' + esc(r.judul) + '">' + MH.icon('x') + '</button>' +
       '</li>';
     }).join('');
     wzSum();
@@ -373,27 +379,36 @@
     if (!e.target.closest('#pp-crew-ganti')) return;
     wz.pic = null; wzRender(); crewQ.focus();
   });
+  function tog(i, on) {
+    var r = wz.rows[i];
+    if (!r || r.ada) return;
+    if (!on && r.custom) wz.rows.splice(i, 1); else r.on = on;
+    wzRender();
+  }
+  $('#pp-chips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tog]');
+    if (b) { var r = wz.rows[+b.dataset.tog]; tog(+b.dataset.tog, !(r.on && !r.ada)); }
+  });
   $('#pp-rows').addEventListener('change', function (e) {
-    var c = e.target.closest('[data-on]');
-    if (c) { wz.rows[+c.dataset.on].on = c.checked; wzRender(); return; }
     var d = e.target.closest('[data-date]');
-    if (d) { var r = wz.rows[+d.dataset.date]; r.date = d.value; r.manual = true; if (d.value) r.on = true; wzRender(); }
+    if (d) { var r = wz.rows[+d.dataset.date]; r.date = d.value; r.manual = true; wzRender(); }
   });
   $('#pp-rows').addEventListener('click', function (e) {
-    var x = e.target.closest('[data-rm]');
-    if (x) { wz.rows.splice(+x.dataset.rm, 1); wzRender(); }
+    var x = e.target.closest('[data-off]');
+    if (x) tog(+x.dataset.off, false);
   });
   function addCustom() {
     var inp = $('#pp-add-judul'), j = inp.value.trim().replace(/\s+/g, ' ');
     if (!j) { inp.focus(); return; }
-    if (wz.rows.some(function (r) { return r.judul.toLowerCase() === j.toLowerCase(); })) { MH.toast('Tugas itu sudah ada di daftar'); return; }
+    var sama = wz.rows.find(function (r) { return r.judul.toLowerCase() === j.toLowerCase(); });
+    if (sama) { if (!sama.ada) sama.on = true; inp.value = ''; wzRender(); return; }
     wz.rows.push({ judul: j, hari: null, label: '', date: addDays(wzBase(), 3), on: true, manual: true, custom: true, ada: false });
     inp.value = '';
     wzRender();
-    inp.focus();
+    if (document.activeElement !== inp) return;
   }
-  $('#pp-add-btn').addEventListener('click', addCustom);
   $('#pp-add-judul').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } });
+  $('#pp-add-judul').addEventListener('blur', function () { if (this.value.trim()) addCustom(); });
 
   var wzBusy = false;
   $('#pp-wiz-form').addEventListener('submit', function (e) {

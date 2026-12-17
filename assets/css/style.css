@@ -4336,28 +4336,32 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 .pp-chip:hover { border-color: var(--ink); color: var(--ink); }
 .pp-chip .icon { width: 14px; height: 14px; }
 .pp-chip.is-on { color: var(--white); background: var(--ink); border-color: var(--ink); }
-.pp-box { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.pp-rows { margin: 0; padding: 0; list-style: none; }
-.pp-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px 6px 14px; border-bottom: 1px solid var(--line-2); }
-.pp-row.is-on { background: var(--soft); }
-.pp-row__chk { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; }
-.pp-row__chk input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ink); cursor: pointer; }
-.pp-row__chk span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.pp-row__chk strong { font-size: 14px; font-weight: 500; color: var(--text-2); }
-.pp-row.is-on .pp-row__chk strong { font-weight: 600; color: var(--ink); }
-.pp-row__chk small { font-size: 12px; color: var(--muted); }
+.pp-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.pp-pick__chips { display: contents; }
+.pp-tchip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; font: 500 13.5px/1 var(--font-body); color: var(--text-2); background: var(--white); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; transition: background-color .12s ease, border-color .12s ease; }
+.pp-tchip:hover { border-color: var(--ink); color: var(--ink); }
+.pp-tchip .icon { width: 15px; height: 15px; margin-left: -4px; }
+.pp-tchip.is-on { font-weight: 600; color: var(--white); background: var(--ink); border-color: var(--ink); }
+.pp-tchip.is-ada { color: var(--muted); background: var(--soft); border-style: dashed; cursor: default; }
+.pp-tchip small { font-size: 11px; font-weight: 500; }
+.pp-addchip { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border: 1px dashed var(--dash); border-radius: 999px; cursor: text; }
+.pp-addchip:focus-within { border-style: solid; border-color: var(--ink); }
+.pp-addchip .icon { flex: none; width: 15px; height: 15px; color: var(--muted); }
+.pp-addchip input { width: 110px; height: 100%; padding: 0; font: 500 13.5px/1 var(--font-body); color: var(--ink); background: none; border: 0; outline: none; }
+.pp-addchip input:focus { width: 170px; }
+.pp-sel { margin: 4px 0 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.pp-sel[hidden] { display: none; }
+.pp-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; }
+.pp-row + .pp-row { border-top: 1px solid var(--line-2); }
+.pp-row__txt { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.pp-row__txt strong { font-size: 14px; font-weight: 600; }
+.pp-row__txt small { font-size: 12px; color: var(--muted); }
 .pp-row.is-past .pp-row__kapan { color: var(--red); font-weight: 600; }
-.pp-row.is-ada { opacity: .6; }
-.pp-row.is-ada .pp-row__chk { cursor: default; }
-.mform .input.pp-row__date { flex: none; width: 214px; height: 38px; font-size: 13.5px; background-color: var(--white); }
+.mform .input.pp-row__date { flex: none; width: 214px; height: 38px; font-size: 13.5px; }
 .pp-row.is-past .pp-row__date { border-color: #F8C9C4; }
 .pp-row__x { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 8px; cursor: pointer; }
 .pp-row__x:hover { color: var(--red); background: var(--red-soft); }
 .pp-row__x .icon { width: 16px; height: 16px; }
-.pp-addrow { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 14px; }
-.pp-addrow > .icon { flex: none; width: 20px; height: 20px; color: var(--muted); }
-.mform .pp-addrow .input { flex: 1; height: 40px; padding-left: 4px; border-color: transparent; background: transparent; box-shadow: none; }
-.mform .pp-addrow .input:focus { border-color: transparent; box-shadow: none; }
 .pp-note { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .pp-note span { font-size: 13px; font-weight: 600; }
 .pp-note em { font-style: normal; font-weight: 500; color: var(--muted); }
@@ -4392,9 +4396,10 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
   .pp-stat span { font-size: 11.5px; line-height: 1.3; }
   .pp-list { padding: 12px; }
   .pp-t { padding: 11px 12px; }
-  .pp-row { flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
-  .pp-row__chk { flex: 1 1 60%; }
-  .mform .input.pp-row__date { flex: 1 1 100%; margin-left: 32px; font-size: 16px; }
+  .pp-row { flex-wrap: wrap; }
+  .pp-row__txt { flex: 1 1 60%; }
+  .mform .input.pp-row__date { order: 3; flex: 1 1 100%; width: auto; font-size: 16px; }
+  .pp-addchip input, .pp-addchip input:focus { font-size: 16px; }
   .pp-stsel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pp-wiz__sum { flex-basis: 100%; }
   .pp-wiz__foot { flex-wrap: wrap; }
