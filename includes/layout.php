@@ -62,9 +62,9 @@ function layout_start(string $title, string $active): void
           <span class="topbar__mark"><img src="assets/img/logo-mark.png" alt=""></span>
           <span class="topbar__title"><?= e($title) ?></span>
         </a>
-        <?php if (in_array(user_area($user), ['karyawan', 'magang'], true)): ?>
-        <!-- Notifikasi crew (diplot ke event) — assets/js/notif.js ↔ api/notif.php -->
-        <div class="nt" data-uid="<?= (int)$user['id'] ?>">
+        <?php if (in_array(user_area($user), ['admin', 'karyawan', 'magang'], true)): ?>
+        <!-- Notifikasi (crew: diplot / tugas · admin: salinan semuanya) — assets/js/notif.js ↔ api/notif.php -->
+        <div class="nt" data-uid="<?= (int)$user['id'] ?>" data-area="<?= e(user_area($user)) ?>">
           <button type="button" class="topbar__btn nt__btn" id="nt-btn" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false" aria-controls="nt-panel">
             <i class="ri-notification-3-line" aria-hidden="true"></i><b class="nt__badge num" id="nt-badge" hidden>0</b>
           </button>
@@ -128,7 +128,7 @@ function layout_end(array $scripts = [], array $data = []): void
   <?php if (($GLOBALS['user']['role'] ?? '') === 'admin' && !dev_no_login()): ?>
   <script src="<?= asset('assets/js/aktif.js') ?>"></script><?php /* waktu aktif Admin → api/aktif.php */ ?>
   <?php endif; ?>
-  <?php if (in_array(user_area($GLOBALS['user'] ?? null), ['karyawan', 'magang'], true)): ?>
+  <?php if (in_array(user_area($GLOBALS['user'] ?? null), ['admin', 'karyawan', 'magang'], true)): ?>
   <script src="<?= asset('assets/js/notif.js') ?>"></script><?php /* lonceng + bunyi "ting" saat diplot ke event */ ?>
   <?php endif; ?>
   <?php foreach ($scripts as $s): ?>

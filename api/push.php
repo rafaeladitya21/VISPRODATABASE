@@ -13,7 +13,7 @@ define('API_REQUEST', true);
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 ob_start();
-define('MH_AREA', 'karyawan,magang');
+define('MH_AREA', 'admin,karyawan,magang');
 require_once __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/webpush.php';
 
@@ -32,7 +32,7 @@ try {
     }
     if ($method === 'POST' && !empty($in['tes'])) {
         $h = push_kirim_user($uid, ['title' => 'Tes notifikasi ✓', 'body' => 'Notifikasi HP sudah aktif. Kamu tetap dapat kabar walau HP terkunci.',
-            'url' => user_area($user) === 'magang' ? 'magang/beranda.php' : 'karyawan/beranda.php', 'tag' => 'mh-tes-' . time()]);
+            'url' => ['magang' => 'magang/beranda.php', 'admin' => 'dashboard.php'][user_area($user)] ?? 'karyawan/beranda.php', 'tag' => 'mh-tes-' . time()]);
         json_response(['ok' => true] + $h);
     }
 
@@ -59,7 +59,4 @@ try {
 } catch (PDOException $e) {
     error_log('[push] ' . $e->getMessage());
     json_error('Gagal mengakses database.', 500);
-} catch (Throwable $e) {   // mis. openssl gagal membuat kunci → tetap JSON, penyebab ke log
-    error_log('[push] ' . get_class($e) . ': ' . $e->getMessage());
-    json_error('Notifikasi HP sedang bermasalah.', 500);
 }

@@ -5,6 +5,8 @@
  *     mendapat satu notifikasi. Transaksi Batal tidak memicu notifikasi.
  *   - Dibaca di lonceng topbar karyawan / magang (assets/js/notif.js ↔ api/notif.php), dengan bunyi "ting".
  *   - Tiap notifikasi juga dikirim sebagai Web Push (includes/webpush.php) → masuk walau HP terkunci / browser ditutup.
+ *   - Admin & Super Admin ikut mendapat salinannya (notif_admin): crew diplot, tugas diberikan / diubah / disetujui,
+ *     crew mulai & mengumpulkan hasil, dan ringkasan harian tugas terlambat. Admin yang melakukan aksinya sendiri dilewati.
  */
 declare(strict_types=1);
 require_once __DIR__ . '/db.php';
@@ -29,16 +31,19 @@ function notif_plot(PDO $pdo, int $txId, array $baru): int
     if (!$t || $t['status'] === 'Batal') return 0;
 
     $in = implode(',', array_map('intval', array_keys($baru)));
-    $tipe = [];
-    foreach ($pdo->query("SELECT id, tipe FROM users WHERE id IN ($in) AND role = 'karyawan' AND aktif = 1") as $r) {
+    $tipe = $nama = [];
+    foreach ($pdo->query("SELECT id, tipe, name FROM users WHERE id IN ($in) AND role = 'karyawan' AND aktif = 1") as $r) {
         $tipe[(int)$r['id']] = normal_tipe($r['tipe']);
+        $nama[(int)$r['id']] = (string)$r['name'];
     }
 
     $event = trim((string)$t['event_name']) ?: 'event baru';
     $ins = $pdo->prepare('INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id');
     $n = 0;
+    $diplot = [];   // untuk salinan Admin: "Budi (Take video), Sari (Drone)"
     foreach ($baru as $uid => $role) {
         if (!isset($tipe[$uid]) || $tipe[$uid] === 'guru') continue;
+        $diplot[] = $nama[$uid] . ($role ? ' (' . $role . ')' : '');
         $isi = implode(' · ', array_filter([
             $t['event_date'] ? tgl_id((string)$t['event_date']) : 'Tanggal menyusul',
             $t['location'] ? (string)$t['location'] : null,
@@ -48,6 +53,10 @@ function notif_plot(PDO $pdo, int $txId, array $baru): int
                        notif_jadwal_link($tipe[$uid]), $txId]);
         push_antre((int)$ins->fetchColumn());
         $n++;
+    }
+    if ($diplot) {
+        notif_admin($pdo, 'plot', '👥 ' . count($diplot) . ' crew diplot · ' . $event,
+            implode(', ', $diplot) . ' · ' . ($t['event_date'] ? notif_tgl((string)$t['event_date']) : 'tanggal menyusul'), 'jadwal.php', $txId);
     }
     return $n;
 }
@@ -60,10 +69,11 @@ function notif_plot(PDO $pdo, int $txId, array $baru): int
 function notif_tugas(PDO $pdo, ?int $uid, string $jenis, string $judul, ?string $isi, ?int $tugasId, bool $sekaliSehari = false): bool
 {
     if (!$uid) return false;
-    $st = $pdo->prepare("SELECT tipe FROM users WHERE id = ? AND role = 'karyawan' AND aktif = 1");
+    $st = $pdo->prepare("SELECT tipe, name FROM users WHERE id = ? AND role = 'karyawan' AND aktif = 1");
     $st->execute([$uid]);
-    $tipe = $st->fetchColumn();
-    if ($tipe === false || normal_tipe((string)$tipe) === 'guru') return false;
+    $u = $st->fetch();
+    if (!$u || normal_tipe((string)$u['tipe']) === 'guru') return false;
+    $tipe = (string)$u['tipe'];
     if ($sekaliSehari && $tugasId) {
         $cek = $pdo->prepare('SELECT 1 FROM notifikasi WHERE user_id = ? AND jenis = ? AND ref_id = ? AND created_at >= CURRENT_DATE');
         $cek->execute([$uid, $jenis, $tugasId]);
@@ -73,7 +83,36 @@ function notif_tugas(PDO $pdo, ?int $uid, string $jenis, string $judul, ?string 
     $ins = $pdo->prepare('INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id');
     $ins->execute([$uid, $jenis, mb_substr($judul, 0, 200), $isi === null ? null : mb_substr($isi, 0, 500), $link, $tugasId]);
     push_antre((int)$ins->fetchColumn());
+    // Salinan untuk Admin (pengingat harian per tugas tidak disalin — Admin dapat ringkasannya, lihat tugas_reminder_run)
+    if ($jenis !== 'tugas_ingat') {
+        notif_admin($pdo, 'tugas', $judul, 'Untuk ' . $u['name'] . ($isi ? ' · ' . $isi : ''), 'jadwal.php?tab=tugas', $tugasId);
+    }
     return true;
+}
+
+/** id akun Admin yang sedang melakukan aksi (dilewati saat mengirim salinan ke Admin) */
+function notif_aktor(): int
+{
+    $u = $GLOBALS['user'] ?? null;
+    return is_array($u) && ($u['role'] ?? '') === 'admin' ? (int)$u['id'] : 0;
+}
+
+/**
+ * Notifikasi untuk SEMUA Admin & Super Admin yang aktif (lonceng + Web Push), kecuali Admin yang melakukan aksinya.
+ * @return int jumlah notifikasi dibuat
+ */
+function notif_admin(PDO $pdo, string $jenis, string $judul, ?string $isi, string $link, ?int $ref = null): int
+{
+    $st = $pdo->prepare("SELECT id FROM users WHERE role = 'admin' AND aktif = 1 AND id <> ?");
+    $st->execute([notif_aktor()]);
+    $ins = $pdo->prepare('INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id');
+    $n = 0;
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $aid) {
+        $ins->execute([(int)$aid, $jenis, mb_substr($judul, 0, 200), $isi === null ? null : mb_substr($isi, 0, 500), mb_substr($link, 0, 300), $ref]);
+        push_antre((int)$ins->fetchColumn());
+        $n++;
+    }
+    return $n;
 }
 
 /** Sisa hari ke deadline menurut tanggal database (bisa negatif = terlambat) */

@@ -8,7 +8,7 @@
  */
 declare(strict_types=1);
 define('API_REQUEST', true);
-define('MH_AREA', 'karyawan,magang');
+define('MH_AREA', 'admin,karyawan,magang');
 require_once __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/notif.php';
 

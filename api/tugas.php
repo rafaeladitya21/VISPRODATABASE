@@ -122,6 +122,15 @@ try {
                          selesai_at = CASE WHEN ? = 'selesai' THEN COALESCE(selesai_at, LOCALTIMESTAMP(0)) ELSE NULL END WHERE id = ?")
             ->execute([$status, $link === '' ? null : $link, $status, $status, $id]);
         log_activity($uid, 'tugas_status', 'tugas', $id, ['status' => $status]);
+        // Kabari Admin: crew mulai mengerjakan / mengumpulkan hasil
+        if ($status !== $t['status'] && in_array($status, ['proses', 'review'], true)) {
+            $ev = notif_event($t);
+            if ($status === 'review') {
+                notif_admin(db(), 'tugas', '📥 Hasil masuk: ' . $t['judul'], ($t['pic'] ?: 'Crew') . ' mengumpulkan hasil' . ($ev !== '' ? ' · ' . $ev : '') . '. Cek & setujui sekarang.', 'jadwal.php?tab=tugas', $id);
+            } else {
+                notif_admin(db(), 'tugas', '▶️ Mulai dikerjakan: ' . $t['judul'], ($t['pic'] ?: 'Crew') . ($ev !== '' ? ' · ' . $ev : '') . ' · deadline ' . notif_tgl((string)$t['deadline']) . ' (' . notif_sisa((string)$t['deadline']) . ').', 'jadwal.php?tab=tugas', $id);
+            }
+        }
         tugas_response(false, $uid);
     }
 

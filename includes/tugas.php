@@ -248,6 +248,7 @@ function tugas_reminder_run(bool $kirim = true): array
                         ORDER BY g.pic_id, g.deadline, g.id");
     $st->execute([$today]);
     $hasil = ['tanggal' => $today, 'tugas' => 0, 'notif' => 0, 'crew' => []];
+    $telat = $hariIni = [];   // "Edit HL (Budi)" untuk ringkasan Admin
     foreach ($st as $r) {
         $t = tugas_row($r, $today);
         $s = $t['sisa_hari'];
@@ -270,10 +271,20 @@ function tugas_reminder_run(bool $kirim = true): array
         }
         $hasil['tugas']++;
         $hasil['crew'][$t['pic_id']] = $r['pic_name'];
+        if ($s < 0) $telat[] = $t['judul'] . ' (' . $r['pic_name'] . ', telat ' . abs($s) . ' hr)';
+        elseif ($s === 0) $hariIni[] = $t['judul'] . ' (' . $r['pic_name'] . ')';
         if ($kirim && notif_tugas($pdo, $t['pic_id'], 'tugas_ingat', $judul, $isi, $t['id'], true)) {
             $hasil['notif']++;
         }
     }
     $hasil['crew'] = array_values($hasil['crew']);
+    // Ringkasan untuk Admin: tugas terlambat & deadline hari ini — sekali sehari
+    if ($kirim && ($telat || $hariIni)) {
+        $sudah = $pdo->query("SELECT 1 FROM notifikasi n JOIN users u ON u.id = n.user_id WHERE u.role = 'admin' AND n.jenis = 'tugas_ingat' AND n.ref_id IS NULL AND n.created_at >= CURRENT_DATE LIMIT 1")->fetchColumn();
+        if (!$sudah) {
+            $judul = $telat ? '🚨 ' . count($telat) . ' tugas terlambat' . ($hariIni ? ' · ' . count($hariIni) . ' deadline hari ini' : '') : '🔴 ' . count($hariIni) . ' tugas deadline hari ini';
+            notif_admin($pdo, 'tugas_ingat', $judul, implode(', ', array_slice(array_merge($telat, $hariIni), 0, 8)) . '. Crew sudah diingatkan otomatis.', 'jadwal.php?tab=tugas');
+        }
+    }
     return $hasil;
 }
