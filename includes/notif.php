@@ -165,3 +165,72 @@ function notif_row(array $r): array
         'dibaca' => $r['dibaca_at'] !== null,
     ];
 }
+
+/* ---------------------------------------------------------------------------------------------------
+ * Pengingat JOB ±12 jam sebelum mulai (crew yang diplot + ringkasan untuk Admin).
+ * Jam mulai = standby → load in → ready → running; event tanpa jam dianggap mulai 08.00.
+ * Dijalankan berkali-kali: Vercel Cron pagi (api/cron.php) + menumpang polling lonceng (api/notif.php,
+ * paling sering 5 menit sekali lewat notif_job_giliran). Tiap crew hanya sekali per job (jenis 'job_ingat').
+ * --------------------------------------------------------------------------------------------------- */
+const NOTIF_JOB_JAM = 12;
+
+/** true bila sudah waktunya cek lagi (klaim atomik, maks. sekali per $menit) — mencegah dobel antar request */
+function notif_job_giliran(PDO $pdo, int $menit = 5): bool
+{
+    $pdo->exec("INSERT INTO pengaturan (key, value, updated_at) VALUES ('job_ingat_cek', '', TIMESTAMP '2000-01-01') ON CONFLICT (key) DO NOTHING");
+    $st = $pdo->prepare("UPDATE pengaturan SET updated_at = LOCALTIMESTAMP(0) WHERE key = 'job_ingat_cek'
+                         AND updated_at < LOCALTIMESTAMP(0) - make_interval(mins => ?) RETURNING 1");
+    $st->execute([$menit]);
+    return (bool)$st->fetchColumn();
+}
+
+/** @return array{job:int, crew:int} */
+function notif_job_run(PDO $pdo): array
+{
+    $hasil = ['job' => 0, 'crew' => 0];
+    $st = $pdo->prepare("
+        SELECT t.id, t.event_name, t.event_date, t.location, t.dress_code, t.standby_time, t.load_in_time,
+               COALESCE(t.standby_time, t.load_in_time, t.ready_time, t.running_time) AS jam,
+               FLOOR(EXTRACT(EPOCH FROM (t.event_date + COALESCE(t.standby_time, t.load_in_time, t.ready_time, t.running_time, TIME '08:00'))
+                     - LOCALTIMESTAMP(0)) / 3600)::int AS sisa_jam
+          FROM transactions t
+         WHERE t.status <> 'Batal' AND t.event_date IS NOT NULL
+           AND t.event_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 1
+           AND t.event_date + COALESCE(t.standby_time, t.load_in_time, t.ready_time, t.running_time, TIME '08:00')
+               BETWEEN LOCALTIMESTAMP(0) AND LOCALTIMESTAMP(0) + make_interval(hours => ?)");
+    $st->execute([NOTIF_JOB_JAM]);
+    $crewSt = $pdo->prepare("
+        SELECT c.user_id, c.role, u.tipe, u.name FROM transaction_crew c JOIN users u ON u.id = c.user_id
+         WHERE c.transaction_id = ? AND u.role = 'karyawan' AND u.aktif = 1
+           AND NOT EXISTS (SELECT 1 FROM notifikasi n WHERE n.user_id = c.user_id AND n.jenis = 'job_ingat' AND n.ref_id = c.transaction_id)
+         ORDER BY c.sort_order, c.id");
+    $ins = $pdo->prepare("INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, 'job_ingat', ?, ?, ?, ?) RETURNING id");
+    foreach ($st->fetchAll() as $t) {
+        $sisa = max(0, (int)$t['sisa_jam']);   // dihitung di database (zona waktu WIB), bukan jam PHP
+        $kapan = $sisa >= 1 ? $sisa . ' jam lagi' : 'sebentar lagi';
+        $event = trim((string)$t['event_name']) ?: 'event';
+        $jamLabel = $t['standby_time'] ? 'standby ' : ($t['load_in_time'] ? 'load in ' : 'jam ');
+        $jam = $t['jam'] ? $jamLabel . str_replace(':', '.', substr((string)$t['jam'], 0, 5)) : 'jam menyusul';
+        $hari = notif_tgl((string)$t['event_date']);
+        $crewSt->execute([(int)$t['id']]);
+        $nama = [];
+        foreach ($crewSt->fetchAll() as $c) {
+            $tipe = normal_tipe((string)$c['tipe']);
+            if ($tipe === 'guru') continue;
+            $isi = implode(' · ', array_filter([$hari, $jam, $t['location'] ? (string)$t['location'] : null,
+                    $c['role'] ? 'kamu ' . $c['role'] : null, $t['dress_code'] ? 'dress code ' . $t['dress_code'] : null]))
+                 . '. Siapkan alat & istirahat yang cukup ya.';
+            $ins->execute([(int)$c['user_id'], mb_substr('⏰ Job ' . $kapan . ': ' . $event, 0, 200), mb_substr($isi, 0, 500),
+                           notif_jadwal_link($tipe), (int)$t['id']]);
+            push_antre((int)$ins->fetchColumn());
+            $nama[] = (string)$c['name'];
+            $hasil['crew']++;
+        }
+        if ($nama) {
+            $hasil['job']++;
+            notif_admin($pdo, 'job_ingat', '⏰ Job ' . $kapan . ': ' . $event,
+                $hari . ' · ' . $jam . ' · ' . count($nama) . ' crew sudah diingatkan: ' . implode(', ', $nama) . '.', 'jadwal.php', (int)$t['id']);
+        }
+    }
+    return $hasil;
+}

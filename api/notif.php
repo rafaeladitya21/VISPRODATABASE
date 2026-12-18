@@ -23,6 +23,8 @@ try {
     };
 
     if ($method === 'GET') {
+        // Pengingat job 12 jam menumpang polling lonceng (cron Vercel Hobby hanya sekali sehari) — maks. 5 menit sekali
+        try { if (notif_job_giliran(db())) notif_job_run(db()); } catch (Throwable $e) { error_log('[job_ingat] ' . $e->getMessage()); }
         $st = db()->prepare('SELECT * FROM notifikasi WHERE user_id = ? ORDER BY id DESC LIMIT 20');
         $st->execute([$uid]);
         $items = array_map('notif_row', $st->fetchAll());
