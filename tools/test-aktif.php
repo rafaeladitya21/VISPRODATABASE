@@ -27,11 +27,12 @@ check('Jeda sesi lebih besar dari interval ping', AKTIF_JEDA_DETIK > AKTIF_PING_
 if (in_array('--db', $argv, true)) {
     echo "\nHeartbeat (database, di-ROLLBACK)\n";
     $pdo = db();
-    $uid = (int)$pdo->query("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1")->fetchColumn();
+    $uid = AKTIF_KARTU_IDS[0];   // admin yang tampil di kartu Dashboard
     $pdo->beginTransaction();
     try {
         // Dalam satu transaksi LOCALTIMESTAMP tetap → jarak antar-ping disimulasikan dengan memundurkan 'terakhir'
         $pdo->prepare('DELETE FROM admin_aktif WHERE user_id = ? AND tanggal = CURRENT_DATE')->execute([$uid]);
+        $lalu7 = aktif_total(7)[$uid] ?? 0;   // riwayat 6 hari sebelumnya (akun aktif sungguhan punya riwayat)
         $a = aktif_ping($uid);
         check('Ping pertama hari ini → 0 detik, 1 sesi', [$a['detik'], $a['sesi']], [0, 1]);
         $mundur = $pdo->prepare("UPDATE admin_aktif SET terakhir = terakhir - make_interval(secs => ?) WHERE user_id = ? AND tanggal = CURRENT_DATE");
@@ -48,7 +49,7 @@ if (in_array('--db', $argv, true)) {
         $me = array_values(array_filter($h['items'], fn($i) => $i['id'] === $uid))[0] ?? null;
         check('Dashboard: Admin ini online dengan 105 detik', [$me['online'] ?? null, $me['detik'] ?? null], [true, 105]);
         check('Log: baris hari ini tercatat', (int)(aktif_log($uid, 1)[0]['detik'] ?? -1), 105);
-        check('Total 7 hari', aktif_total(7)[$uid] ?? 0, 105);
+        check('Total 7 hari', (aktif_total(7)[$uid] ?? 0) - $lalu7, 105);
     } finally {
         $pdo->rollBack();
         echo "  (ROLLBACK — tidak ada data uji yang tersimpan)\n";

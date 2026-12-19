@@ -6778,3 +6778,5 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 @media (max-width: 640px) {
   .lk-top > #dg-kpis > .kpi { min-width: 0; padding: 12px 14px; border-radius: 14px; }
 }
+/* Dashboard baris 1: Agenda & Admin aktif separuh-separuh; kartu tidak ikut memanjang mengikuti kartu sebelahnya */
+.dash-focus--top { align-items: start; }

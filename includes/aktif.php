@@ -36,6 +36,13 @@ function aktif_ping(int $userId): array
 }
 
 /** Semua Admin aktif (akun) + waktu aktif hari ini (0 bila belum membuka aplikasi). online = heartbeat ≤ jeda */
+/**
+ * Kartu Dashboard "Admin aktif hari ini" hanya menampilkan akun ini (2026-12-19, permintaan Super Admin):
+ * Rafael Aditya Wijaya (25) & Muhammad Irfani Aziz (30). Akun lama (Irfani Aziz @visualproduction.id, Rafael Aditya W)
+ * dan Pak Burhan tidak ditampilkan. Log lengkap di Pengaturan → Log Aktif Admin tidak terpengaruh.
+ */
+const AKTIF_KARTU_IDS = [25, 30];
+
 function aktif_hari_ini(): array
 {
     $rows = db()->query("SELECT u.id, u.name, u.foto, COALESCE(a.detik, 0) AS detik, COALESCE(a.sesi, 0) AS sesi,
@@ -43,7 +50,7 @@ function aktif_hari_ini(): array
                                 COALESCE(EXTRACT(EPOCH FROM LOCALTIMESTAMP(0) - a.terakhir)::int, 999999) AS lalu,
                                 CURRENT_DATE::text AS today
                          FROM users u LEFT JOIN admin_aktif a ON a.user_id = u.id AND a.tanggal = CURRENT_DATE
-                         WHERE u.role = 'admin' AND u.aktif = 1
+                         WHERE u.role = 'admin' AND u.aktif = 1 AND u.id IN (" . implode(', ', AKTIF_KARTU_IDS) . ")
                          ORDER BY COALESCE(a.detik, 0) DESC, u.name")->fetchAll();
     $hm = fn($ts) => $ts === null ? null : substr((string)$ts, 11, 5);
     return [

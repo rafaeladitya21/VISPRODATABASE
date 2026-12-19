@@ -45,8 +45,8 @@ layout_start('Dashboard', 'ringkasan');
 </section>
 <?php endif; ?>
 
-<!-- Baris 1: Agenda hari ini & besok + Admin aktif -->
-<div class="dash-focus">
+<!-- Baris 1: Agenda hari ini & besok + Admin aktif (sama lebar, tinggi mengikuti isi) -->
+<div class="dash-focus dash-focus--even dash-focus--top">
   <section class="card fbu" aria-labelledby="ag-title">
     <div class="card__head" style="margin-bottom:0">
       <h2 class="card__title" id="ag-title">Agenda hari ini &amp; besok</h2>
