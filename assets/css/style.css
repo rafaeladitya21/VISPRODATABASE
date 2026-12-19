@@ -6920,3 +6920,42 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .nt-hasil__grp li + li { border-top: 1px solid var(--line-2, var(--line)); }
 .nt-hasil__grp.is-no li { color: var(--red); }
 .nt-hasil__tip { padding: 10px 12px; font-size: 13px; line-height: 1.5; color: var(--text-2); background: var(--soft); border-radius: 10px; }
+
+/* ---------- Production Plan (HP): tabel invoice → kartu, tanpa geser kiri-kanan (2026-12-19) ----------
+   Kolom: 1 No. Invoice · 2 Customer · 3 Event · 4 Revenue · 5 Status · 6 Diperbarui · 7 Hapus
+   Susunan kartu:  [No. Invoice ........ Status]
+                   [Event (tebal)                ]
+                   [Customer · kode              ]
+                   [Revenue      diperbarui  hapus] */
+@media (max-width: 760px) {
+  #tx-results { max-height: none; overflow: visible; }
+  .main:has(#tx-editor:not([hidden])) #tx-results { max-height: 60vh; overflow: auto; }
+  #tx-results .table, #tx-results .table tbody { display: block; width: 100%; min-width: 0; }
+  #tx-results .table thead { display: none; }
+  #tx-results-body tr[data-inv] {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 3px 10px; align-items: center;
+    grid-template-areas: "inv st st" "ev ev ev" "cus cus cus" "rev upd del";
+    position: relative; padding: 14px 16px 12px 18px; border-bottom: 1px solid var(--line);
+  }
+  #tx-results-body tr[data-inv] > td { display: block; height: auto; padding: 0; border: 0; background: none; text-align: left; white-space: normal; min-width: 0; box-shadow: none; }
+  #tx-results-body tr[data-inv] > td:nth-child(1) { grid-area: inv; font-size: 12.5px; letter-spacing: .01em; color: var(--muted); }
+  #tx-results-body tr[data-inv] > td:nth-child(2) { grid-area: cus; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+  #tx-results-body tr[data-inv] > td:nth-child(3) { grid-area: ev; font-size: 15.5px; font-weight: 600; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+  #tx-results-body tr[data-inv] > td:nth-child(4) { grid-area: rev; margin-top: 6px; font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  #tx-results-body tr[data-inv] > td:nth-child(5) { grid-area: st; justify-self: end; }
+  #tx-results-body tr[data-inv] > td:nth-child(6) { grid-area: upd; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  #tx-results-body tr[data-inv] > td:nth-child(7) { grid-area: del; margin: 4px -8px 0 0; }
+  #tx-results-body tr[data-inv] .badge-row { flex-wrap: nowrap; }
+  #tx-results-body tr[data-inv]:active { background: var(--soft); }
+  #tx-results-body tr.is-current { background: var(--line-2); box-shadow: inset 3px 0 0 var(--ink); }
+  /* Event sudah lewat: tanda merah di kiri + latar merah tipis (bukan blok merah terang) */
+  #tx-results-body tr.tx-lewat { background: color-mix(in srgb, var(--red) 9%, transparent); box-shadow: inset 4px 0 0 #DC2626; }
+  #tx-results-body tr.tx-lewat > td, #tx-results-body tr.tx-lewat > td .muted { color: inherit; background: none; }
+  #tx-results-body tr.tx-lewat > td:nth-child(1)::after { content: " · event lewat"; color: #DC2626; font-weight: 600; }
+  #tx-results-body tr.tx-lewat > td:nth-child(2) { color: var(--text-2); }
+  #tx-results-body tr.tx-lewat > td:nth-child(3), #tx-results-body tr.tx-lewat > td:nth-child(4) { color: var(--ink); }
+  #tx-results-body tr.tx-lewat > td:nth-child(6) { color: var(--muted); }
+  /* Baris kosong / galat tetap satu sel penuh */
+  #tx-results-body tr:not([data-inv]) { display: block; }
+  #tx-results-body tr:not([data-inv]) > td { display: block; }
+}
