@@ -6,7 +6,8 @@
  *   - Dibaca di lonceng topbar karyawan / magang (assets/js/notif.js ↔ api/notif.php), dengan bunyi "ting".
  *   - Tiap notifikasi juga dikirim sebagai Web Push (includes/webpush.php) → masuk walau HP terkunci / browser ditutup.
  *   - Admin & Super Admin ikut mendapat salinannya (notif_admin): crew diplot, tugas diberikan / diubah / disetujui,
- *     crew mulai & mengumpulkan hasil, dan ringkasan harian tugas terlambat. Admin yang melakukan aksinya sendiri dilewati.
+ *     crew mulai & mengumpulkan hasil, slip gaji diajukan (api/myslip.php), dan ringkasan harian tugas terlambat.
+ *     Admin yang melakukan aksinya sendiri dilewati.
  */
 declare(strict_types=1);
 require_once __DIR__ . '/db.php';

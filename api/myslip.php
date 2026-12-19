@@ -17,6 +17,7 @@ define('API_REQUEST', true);
 define('MH_AREA', 'karyawan');
 require_once __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/slip.php';
+require_once __DIR__ . '/../includes/notif.php';   // notif_admin(): slip diajukan → Admin & Super Admin
 
 $me = karyawan_row((int)$user['id']);
 if (!$me) json_error('Akun karyawan tidak ditemukan.', 403);
@@ -148,6 +149,12 @@ try {
                 }
                 $pdo->prepare("UPDATE slip SET status = 'diajukan', diajukan_at = LOCALTIMESTAMP(0), catatan_admin = NULL WHERE id = ?")
                     ->execute([$slip['id']]);
+                // Admin & Super Admin diberi tahu (lonceng + Web Push) supaya slip segera dicek
+                $tot = $pdo->prepare('SELECT sub_total FROM slip WHERE id = ?');
+                $tot->execute([$slip['id']]);
+                notif_admin($pdo, 'slip', '🧾 Slip gaji diajukan · ' . $me['name'],
+                    periode_label($periode) . ($nomor > 1 ? ' (slip ke-' . $nomor . ')' : '') . ' · ' . $n . ' pekerjaan · '
+                    . rupiah((int)$tot->fetchColumn()) . '. Cek & setujui sekarang.', 'slip-gaji.php', (int)$slip['id']);
                 break;
             }
 
