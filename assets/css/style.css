@@ -7035,6 +7035,7 @@ ol.nh-ls li::before { counter-increment: nh; content: counter(nh); flex: none; w
 .chat {
   --wa-bg: #EFEAE2; --wa-dot: rgba(11, 20, 26, .05); --wa-bar: #F0F2F5; --wa-in: #FFFFFF; --wa-out: #D9FDD3;
   --wa-text: #111B21; --wa-meta: #667781; --wa-chip: #FFFFFF; --wa-field: #FFFFFF; --wa-line: rgba(11, 20, 26, .08);
+  --wa-logo-a: rgba(10, 10, 10, .085); --wa-logo-b: rgba(10, 10, 10, .025);   /* wallpaper logo: gradien tipis */
   position: fixed; right: 24px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 280;
   display: flex; flex-direction: column; width: 384px; height: min(620px, calc(100vh - 124px)); height: min(620px, calc(100dvh - 124px));
   color: var(--wa-text); background: var(--wa-bg); border: 1px solid var(--wa-line); border-radius: 18px; overflow: hidden;
@@ -7048,7 +7049,15 @@ ol.nh-ls li::before { counter-increment: nh; content: counter(nh); flex: none; w
 :root[data-theme="dark"] .chat {
   --wa-bg: #0B141A; --wa-dot: rgba(233, 237, 239, .035); --wa-bar: #202C33; --wa-in: #202C33; --wa-out: #005C4B;
   --wa-text: #E9EDEF; --wa-meta: rgba(233, 237, 239, .62); --wa-chip: #182229; --wa-field: #2A3942; --wa-line: rgba(233, 237, 239, .08);
+  --wa-logo-a: rgba(255, 255, 255, .07); --wa-logo-b: rgba(255, 255, 255, .018);
 }
+/* Wallpaper: pola logo Visual Production (assets/img/chat-wall.png sebagai mask) diwarnai gradien tipis — diam saat pesan digulir */
+.chat::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(170deg, var(--wa-logo-a), var(--wa-logo-b) 75%);
+  -webkit-mask: url(../img/chat-wall.png) 0 0 / 220px 220px repeat; mask: url(../img/chat-wall.png) 0 0 / 220px 220px repeat;
+}
+.chat__head, .chat__form { position: relative; z-index: 1; }
 
 .chat__head { display: flex; align-items: center; gap: 10px; flex: none; padding: 10px 10px 10px 14px; background: var(--wa-bar); border-bottom: 1px solid var(--wa-line); }
 .chat__ava { display: grid; place-items: center; flex: none; width: 40px; height: 40px; background: #0A0A0A; border-radius: 50%; }
@@ -7063,8 +7072,7 @@ ol.nh-ls li::before { counter-increment: nh; content: counter(nh); flex: none; w
 .chat__back { display: none; margin-left: -6px; }
 
 .chat__body {
-  position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  background-color: var(--wa-bg); background-image: radial-gradient(var(--wa-dot) 1.2px, transparent 1.4px); background-size: 16px 16px;
+  position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: none;
 }
 .chat__list { display: flex; flex-direction: column; min-height: 100%; padding: 10px 14px 12px; }
 .chat__loading, .chat__empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: 1; padding: 30px 20px; text-align: center; color: var(--wa-meta); font-size: 13px; }
