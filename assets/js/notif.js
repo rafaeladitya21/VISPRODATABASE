@@ -224,28 +224,49 @@
   }
 
   /* ---------- Tampilan ---------- */
-  function waktu(s) {
-    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
-    if (!m) return '';
-    var d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]), menit = Math.round((Date.now() - d) / 60000);
-    if (menit < 1) return 'Baru saja';
-    if (menit < 60) return menit + ' menit lalu';
-    if (menit < 1440) return Math.floor(menit / 60) + ' jam lalu';
-    return (+m[3]) + ' ' + MH.BULAN_PENDEK[+m[2] - 1] + ' ' + m[4] + '.' + m[5];
-  }
   function renderBadge(unread) {
     badge.hidden = !unread;
     badge.textContent = unread > 9 ? '9+' : String(unread);
     btn.setAttribute('aria-label', unread ? 'Notifikasi, ' + unread + ' belum dibaca' : 'Notifikasi');
     allBtn.hidden = !unread;
   }
+  /* Daftar ala kotak masuk HP: dikelompokkan per hari, jam di kanan, tanpa emoji & tanpa kartu */
+  function tglOf(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
+  }
+  function grupOf(d) {
+    if (!d) return 'Sebelumnya';
+    var h = new Date(); h.setHours(0, 0, 0, 0);
+    var selisih = Math.round((h - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+    return selisih <= 0 ? 'Hari ini' : selisih === 1 ? 'Kemarin' : selisih < 7 ? 'Minggu ini' : 'Sebelumnya';
+  }
+  function jamOf(d) {
+    if (!d) return '';
+    var menit = Math.round((Date.now() - d) / 60000);
+    if (menit < 1) return 'Baru saja';
+    if (menit < 60) return menit + ' mnt';
+    var hm = String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0');
+    var g = grupOf(d);
+    return g === 'Hari ini' || g === 'Kemarin' ? hm : d.getDate() + ' ' + MH.BULAN_PENDEK[d.getMonth()];
+  }
+  function judulOf(t) {
+    t = String(t || '');
+    try { t = t.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, ''); } catch (e) {}   // buang emoji di depan
+    return t.replace(/^([A-Z]{4,})\b/, function (w) { return w.charAt(0) + w.slice(1).toLowerCase(); });   // "TERLAMBAT" → "Terlambat"
+  }
   function renderList() {
+    var grup = '';
     list.innerHTML = items.length ? items.map(function (n) {
-      return '<li><a class="nt__item' + (n.dibaca ? '' : ' is-new') + '" href="' + esc(n.link || '#') + '" data-nt="' + n.id + '">' +
-        // Ikon per jenis: plot = jadwal, tugas = penugasan/perubahan, tugas_ingat = pengingat deadline (merah bila terlambat), slip = slip gaji diajukan
-        '<i class="nt__ic ' + (n.jenis === 'tugas_ingat' ? 'ri-alarm-warning-line' + (/terlambat/i.test(n.judul) ? ' is-late' : ' is-due') : n.jenis === 'tugas' ? 'ri-task-line' : n.jenis === 'slip' ? 'ri-money-dollar-circle-line' : 'ri-calendar-event-line') + '" aria-hidden="true"></i>' +
-        '<span class="nt__txt"><b>' + esc(n.judul) + '</b>' + (n.isi ? '<small>' + esc(n.isi) + '</small>' : '') +
-        '<em class="num">' + esc(waktu(n.at)) + '</em></span></a></li>';
+      var d = tglOf(n.at), g = grupOf(d), telat = n.jenis === 'tugas_ingat' && /terlambat/i.test(n.judul);
+      var head = g !== grup ? '<li class="nt__grp">' + g + '</li>' : '';
+      grup = g;
+      // Ikon garis kecil per jenis: plot = jadwal, tugas = penugasan, tugas_ingat = pengingat deadline, slip = slip gaji
+      var ic = n.jenis === 'tugas_ingat' ? 'ri-time-line' : n.jenis === 'tugas' ? 'ri-task-line' : n.jenis === 'slip' ? 'ri-file-list-3-line' : 'ri-calendar-line';
+      return head + '<li><a class="nt__item' + (n.dibaca ? '' : ' is-new') + (telat ? ' is-late' : '') + '" href="' + esc(n.link || '#') + '" data-nt="' + n.id + '">' +
+        '<i class="nt__ic ' + ic + '" aria-hidden="true"></i>' +
+        '<span class="nt__txt"><span class="nt__top"><b>' + esc(judulOf(n.judul)) + '</b><em class="num">' + esc(jamOf(d)) + '</em></span>' +
+        (n.isi ? '<small>' + esc(n.isi) + '</small>' : '') + '</span></a></li>';
     }).join('') : '<li class="nt__empty">' + (root.getAttribute('data-area') === 'admin'
       ? 'Belum ada notifikasi. Kamu akan dikabari saat crew diplot, tugas diberikan, deadline diubah, hasil dikumpulkan, slip gaji diajukan, dan ada yang terlambat.'
       : 'Belum ada notifikasi. Kamu akan diberi tahu saat diplot ke event atau mendapat tugas.') + '</li>';
