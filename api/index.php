@@ -15,7 +15,7 @@ const MH_KARYAWAN_PAGES = ['index', 'beranda', 'jadwal', 'slip', 'plot'];
 const MH_MAGANG_PAGES   = ['index', 'beranda', 'jurnal', 'jadwal', 'plot'];
 const MH_GURU_PAGES     = ['index', 'siswa', 'rekap', 'cetak'];
 const MH_APIS  = ['auth', 'customers', 'equipment', 'inventory', 'leads', 'leadsweb', 'schedule', 'summary', 'transactions',
-                  'myslip', 'staff', 'tarif', 'settings', 'payroll', 'absen', 'jurnal', 'absensi', 'jurnalmagang', 'lokasi', 'pengumuman', 'guru', 'logosekolah', 'kas', 'biayatetap', 'laporanpin', 'google', 'fonnte', 'foto', 'daftar', 'tugas', 'cron', 'timeline', 'optarget', 'aktif', 'checkin', 'bukti', 'security', 'tabungan', 'rental', 'aksesadmin', 'notif', 'push'];
+                  'myslip', 'staff', 'tarif', 'settings', 'payroll', 'absen', 'jurnal', 'absensi', 'jurnalmagang', 'lokasi', 'pengumuman', 'guru', 'logosekolah', 'kas', 'biayatetap', 'laporanpin', 'google', 'fonnte', 'foto', 'daftar', 'tugas', 'cron', 'timeline', 'optarget', 'aktif', 'checkin', 'bukti', 'security', 'tabungan', 'rental', 'aksesadmin', 'notif', 'push', 'dashboard'];
 
 $root = dirname(__DIR__);
 $path = (string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/');

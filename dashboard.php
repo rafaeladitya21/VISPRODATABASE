@@ -29,14 +29,15 @@ layout_start('Dashboard', 'ringkasan');
 
 <div id="dash-error" hidden></div>
 
-<!-- Dashboard dikosongkan 2026-12-19 (akan disusun ulang dari awal): tinggal Perlu perhatian (dipangkas) + Admin aktif -->
+<!-- Dashboard = "hari ini saya harus ngapain" (data: api/dashboard.php, sekali muat). Angka & grafik lengkap ada di Laporan. -->
+<!-- Baris 1: Agenda hari ini & besok + Admin aktif -->
 <div class="dash-focus">
-  <section class="card fbu" aria-labelledby="pf-title">
+  <section class="card fbu" aria-labelledby="ag-title">
     <div class="card__head" style="margin-bottom:0">
-      <h2 class="card__title" id="pf-title">Perlu perhatian</h2>
-      <span class="pf-date" id="pf-date"></span>
+      <h2 class="card__title" id="ag-title">Agenda hari ini &amp; besok</h2>
+      <a class="card__link" href="jadwal.php">Lihat jadwal</a>
     </div>
-    <ul class="pf-list" id="pf-list" aria-live="polite"><li class="upc__empty">Memuat…</li></ul>
+    <div class="ag" id="ag-list" aria-live="polite"><p class="upc__empty">Memuat…</p></div>
   </section>
   <!-- Waktu aktif Admin hari ini (api/aktif.php; heartbeat assets/js/aktif.js) — log lengkap di Pengaturan → Log Aktif Admin -->
   <section class="card fbu" aria-labelledby="aa-title">
@@ -53,4 +54,35 @@ layout_start('Dashboard', 'ringkasan');
     </div>
   </section>
 </div>
+
+<!-- Baris 2: Perlu perhatian + Menunggu persetujuan -->
+<div class="dash-focus dash-focus--even">
+  <section class="card fbu" aria-labelledby="pf-title">
+    <div class="card__head" style="margin-bottom:0">
+      <h2 class="card__title" id="pf-title">Perlu perhatian</h2>
+      <span class="pf-date" id="pf-date"></span>
+    </div>
+    <ul class="pf-list" id="pf-list" aria-live="polite"><li class="upc__empty">Memuat…</li></ul>
+  </section>
+  <section class="card fbu" aria-labelledby="ap-title">
+    <div class="card__head" style="margin-bottom:0">
+      <h2 class="card__title" id="ap-title">Menunggu persetujuan</h2>
+    </div>
+    <ul class="pf-list" id="ap-list" aria-live="polite"><li class="upc__empty">Memuat…</li></ul>
+  </section>
+</div>
+
+<!-- Baris 3: Uang ringkas -->
+<section class="card fbu" aria-labelledby="ug-title">
+  <div class="card__head" style="margin-bottom:0">
+    <h2 class="card__title" id="ug-title">Uang</h2>
+    <a class="card__link" href="laporan.php">Lihat laporan</a>
+  </div>
+  <div class="dash-uang">
+    <a class="kas-mini__saldo" href="laporan.php"><span>Saldo kas</span><strong class="num" id="ug-saldo">—</strong></a>
+    <a class="inv-mini__item" href="laporan.php?filter=masuk"><span>Masuk bulan ini</span><strong class="num" id="ug-masuk">—</strong></a>
+    <a class="inv-mini__item" href="laporan.php?filter=keluar"><span>Keluar bulan ini</span><strong class="num" id="ug-keluar">—</strong></a>
+    <a class="inv-mini__item inv-mini__item--dash" href="transaksi.php"><span>Sisa piutang</span><strong class="num" id="ug-piutang">—</strong></a>
+  </div>
+</section>
 <?php layout_end(['dashboard.js'], ['me' => ['id' => (int)$user['id']]]); ?>

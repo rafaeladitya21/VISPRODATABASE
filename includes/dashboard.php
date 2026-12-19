@@ -8,6 +8,8 @@
  */
 declare(strict_types=1);
 require_once __DIR__ . '/magang.php';
+require_once __DIR__ . '/kas.php';        // dash_uang()
+require_once __DIR__ . '/schedule.php';   // agenda hari ini & besok (api/dashboard.php)
 
 function dash_perhatian(): array
 {
@@ -68,4 +70,66 @@ function dash_magang(): array
         ];
     }
     return ['today' => $today, 'workday' => is_workday($today), 'items' => $out];
+}
+
+/**
+ * Event 7 hari ke depan (hari ini s.d. +6) yang belum lunas: tagih DP / pelunasan sebelum acara.
+ * Melengkapi 'piutang' di dash_perhatian() yang baru menghitung event yang sudah lewat.
+ */
+function dash_tagih(): array
+{
+    $r = db()->query("SELECT COUNT(*) AS n, COALESCE(SUM(revenue - dp), 0) AS sisa FROM transactions
+                      WHERE status <> 'Batal' AND revenue > dp AND event_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 6")->fetch();
+    return ['n' => (int)$r['n'], 'sisa' => (int)$r['sisa']];
+}
+
+/**
+ * Kotak "Menunggu persetujuan": hal yang menunggu tindakan Admin.
+ *   slip   — slip gaji berstatus Diajukan (halaman Slip Gaji)
+ *   tugas  — hasil tugas yang dikumpulkan crew (status review, Jadwal → Tugas)
+ *   daftar — pendaftar baru dari form pendaftaran yang belum diaktifkan (Akun Karyawan)
+ * Tiap jenis: jumlah + maks. 4 baris terbaru.
+ */
+function dash_approval(): array
+{
+    $pdo = db();
+    $slip = $pdo->query("SELECT s.id, u.name, s.periode, s.sub_total, s.diajukan_at FROM slip s JOIN users u ON u.id = s.user_id
+                         WHERE s.status = 'diajukan' ORDER BY s.diajukan_at DESC NULLS LAST, s.id DESC")->fetchAll();
+    $tugas = $pdo->query("SELECT g.id, g.judul, g.deadline, p.name AS pic, COALESCE(NULLIF(t.event_name, ''), t.invoice_no) AS event
+                          FROM tugas g LEFT JOIN users p ON p.id = g.pic_id LEFT JOIN transactions t ON t.id = g.transaction_id
+                          WHERE g.status = 'review' AND (t.id IS NULL OR t.status <> 'Batal')
+                          ORDER BY g.deadline, g.id")->fetchAll();
+    $daftar = $pdo->query("SELECT id, name, tipe, daftar_at FROM users
+                           WHERE role = 'karyawan' AND aktif = 0 AND daftar_at IS NOT NULL ORDER BY daftar_at DESC")->fetchAll();
+    return [
+        'slip' => ['n' => count($slip), 'items' => array_map(fn($r) => [
+            'name' => $r['name'], 'periode' => $r['periode'], 'total' => (int)$r['sub_total'],
+        ], array_slice($slip, 0, 4))],
+        'tugas' => ['n' => count($tugas), 'items' => array_map(fn($r) => [
+            'judul' => $r['judul'], 'pic' => $r['pic'], 'event' => $r['event'], 'deadline' => $r['deadline'],
+        ], array_slice($tugas, 0, 4))],
+        'daftar' => ['n' => count($daftar), 'items' => array_map(fn($r) => [
+            'name' => $r['name'], 'tipe' => $r['tipe'], 'at' => substr((string)$r['daftar_at'], 0, 10),
+        ], array_slice($daftar, 0, 4))],
+    ];
+}
+
+/** Kartu "Uang": saldo kas & arus bulan ini (buku kas aktif) + total sisa piutang semua event bukan Batal yang belum lunas */
+function dash_uang(): array
+{
+    $kas = kas_ringkasan();
+    $piutang = (int)db()->query("SELECT COALESCE(SUM(GREATEST(revenue - dp, 0)), 0) FROM transactions
+                                 WHERE status <> 'Batal'")->fetchColumn();
+    return ['saldo' => $kas['saldo'], 'masuk' => $kas['masuk_bulan'], 'keluar' => $kas['keluar_bulan'], 'piutang' => $piutang];
+}
+
+/** Event terdekat sesudah besok (maks. 30 hari) — ditampilkan bila agenda hari ini & besok kosong */
+function dash_berikutnya(): ?array
+{
+    $r = db()->query("SELECT t.event_date, t.event_name, t.location, c.name AS customer FROM transactions t
+                      LEFT JOIN customers c ON c.id = t.customer_id
+                      WHERE t.status <> 'Batal' AND t.event_date BETWEEN CURRENT_DATE + 2 AND CURRENT_DATE + 30
+                      ORDER BY t.event_date, t.load_in_time NULLS LAST, t.id LIMIT 1")->fetch();
+    return $r ? ['tanggal' => $r['event_date'], 'nama' => $r['event_name'] ?: ($r['customer'] ?: 'Event belum diberi nama'),
+                 'lokasi' => $r['location']] : null;
 }
