@@ -133,6 +133,7 @@ function layout_end(array $scripts = [], array $data = []): void
   <?php endif; ?>
   <?php if (in_array(user_area($GLOBALS['user'] ?? null), ['admin', 'karyawan', 'magang'], true)): ?>
   <script src="<?= asset('assets/js/notif.js') ?>"></script><?php /* lonceng + bunyi "ting" saat diplot ke event */ ?>
+  <script src="<?= asset('assets/js/chat.js') ?>" defer></script><?php /* chat grup tim (pojok kanan bawah) → api/chat.php */ ?>
   <?php endif; ?>
   <?php foreach ($scripts as $s): ?>
   <script src="<?= asset('assets/js/' . $s) ?>"></script>

@@ -61,7 +61,6 @@
     var P = d.perhatian, items = [];
     if (!P) return gagal('#pf-list');
     if (P.tugas.telat) items.push(['danger', P.tugas.telat, 'tugas lewat deadline', 'jadwal.php?tab=tugas']);
-    if (P.piutang.n) items.push(['danger', P.piutang.n, 'event sudah lewat, belum lunas · sisa ' + rp(P.piutang.sisa), 'transaksi.php']);
     if (P.tugas.hari_ini) items.push(['warn', P.tugas.hari_ini, 'tugas deadline hari ini', 'jadwal.php?tab=tugas']);
     if (P.tagih && P.tagih.n) items.push(['warn', P.tagih.n, 'event 7 hari ke depan belum lunas · tagih ' + rp(P.tagih.sisa), 'transaksi.php']);
     $('#pf-list').innerHTML = rowsHtml(items, 'Semua beres — tidak ada yang perlu ditindak hari ini.');
