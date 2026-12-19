@@ -6781,3 +6781,42 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 }
 /* Dashboard baris 1: Agenda & Admin aktif separuh-separuh; kartu tidak ikut memanjang mengikuti kartu sebelahnya */
 .dash-focus--top { align-items: start; }
+/* Dashboard di HP / tablet: semua baris jadi satu kolom; saldo tersembunyi tidak terpotong */
+@media (max-width: 1000px) { .dash-focus--even { grid-template-columns: minmax(0, 1fr); } }
+.dg-mask { white-space: nowrap; }
+@media (max-width: 640px) {
+  .dg-val { gap: 4px; }
+  .dg-eye { width: 30px; height: 30px; margin-right: -6px; font-size: 18px; }
+  .dg-mask { letter-spacing: 0; }
+}
+
+/* ---------- Mobile (HP) — 2026-12-19 ---------- */
+@media (max-width: 639px) {
+  /* Tugas & Deadline: hilangkan padding berlapis (kartu + bar) supaya tab Berjalan / Perlu dicek / Selesai muat */
+  .pp-card { padding: 0; }
+  .pp-bar { padding: 12px; gap: 8px; }
+  .seg.pp-tabs .seg__btn { gap: 4px; padding-left: 4px; padding-right: 4px; font-size: 12.5px; }
+  .pp-tabs .seg__btn small { margin-left: 0; }
+
+  /* Leads: tab tahapan satu baris, bisa digeser bila tidak muat */
+  .lx-tabs { gap: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .lx-tabs::-webkit-scrollbar { display: none; }
+  .lx-tab { flex: 1 0 auto; justify-content: center; gap: 4px; padding: 10px 4px; font-size: 13px; letter-spacing: -0.01em; white-space: nowrap; }
+  .lx-tab__n { min-width: 16px; padding: 0 4px; font-size: 10.5px; }
+  .lx-tools { gap: 6px; }
+  .lx-search { min-width: 0; }
+  .lx-filter-btn { padding-left: 12px; padding-right: 12px; }
+  .lx-filter__lbl { min-width: 0; width: 100%; }
+  .lx-filter__sel { flex: 1 1 140px; min-width: 0; }
+  .lx-card__open { padding: 12px 14px 8px; }
+  .lx-card__acts { padding: 8px 10px; }
+  .lx-act { min-height: 40px; }            /* target sentuh nyaman */
+  .lx-main-acts .btn { flex: 1 1 100%; }
+}
+@media (max-width: 639px) {
+  /* Dashboard Keuangan: nominal yang dibuka tetap satu baris di samping tombol mata */
+  #dg-kpis .dg-val { font-size: 16px; gap: 2px; }
+  #dg-kpis .dg-kpi { position: relative; }
+  #dg-kpis .dg-eye { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; margin: 0; font-size: 18px; }   /* mata pindah ke pojok kanan atas kartu */
+  #dg-kpis .dg-val > span { white-space: nowrap; overflow-wrap: normal; }
+}

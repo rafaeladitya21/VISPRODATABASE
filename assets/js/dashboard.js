@@ -95,7 +95,7 @@
   function isoD(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function rpAbs(n) { return 'Rp ' + MH.num(Math.abs(n)); }
   function signedRp(n) { return n < 0 ? MINUS + ' ' + rpAbs(n) : rpAbs(n); }
-  function mask(txt) { return UG.show ? esc(txt) : '<span class="dg-mask" aria-label="disembunyikan">Rp ••••••••</span>'; }
+  function mask(txt) { return UG.show ? esc(txt) : '<span class="dg-mask" aria-label="disembunyikan">Rp ••••••</span>'; }
   /** Tombol mata ala m-banking: di samping angka saldo, menampilkan / menyembunyikan semua nominal */
   function eyeBtn() {
     var lbl = UG.show ? 'Sembunyikan nominal' : 'Tampilkan nominal';
