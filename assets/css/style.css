@@ -6911,3 +6911,12 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .ly-del.is-armed, .ly-del.is-armed:hover:not(:disabled), .ly-del.is-armed:focus, .ly-del.is-armed:active {
   color: #fff; background: var(--red); border-color: var(--red);
 }
+.nt-tulis__nohp { margin-left: auto; padding: 2px 7px; font-size: 11px; font-weight: 500; white-space: nowrap; color: var(--muted); border: 1px dashed var(--dash, var(--line)); border-radius: 999px; }
+.nt-hasil__top { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.nt-hasil__top i { font-size: 20px; color: #16A34A; }
+.nt-hasil__grp p { margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.nt-hasil__grp ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 12px; }
+.nt-hasil__grp li { padding: 9px 12px; font-size: 14px; }
+.nt-hasil__grp li + li { border-top: 1px solid var(--line-2, var(--line)); }
+.nt-hasil__grp.is-no li { color: var(--red); }
+.nt-hasil__tip { padding: 10px 12px; font-size: 13px; line-height: 1.5; color: var(--text-2); background: var(--soft); border-radius: 10px; }

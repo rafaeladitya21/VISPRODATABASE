@@ -29,7 +29,7 @@ try {
     if ($aksi === 'penerima' || $aksi === 'kirim') {
         if (($user['role'] ?? '') !== 'admin') json_error('Hanya Admin yang bisa mengirim pesan.', 403);
         // Penerima: Admin & karyawan aktif (in-house, freelance, magang); guru tidak memakai lonceng; diri sendiri dilewati
-        $st = db()->prepare("SELECT id, name, role, tipe FROM users
+        $st = db()->prepare("SELECT id, name, role, tipe, EXISTS (SELECT 1 FROM push_langganan p WHERE p.user_id = users.id) AS hp FROM users
                               WHERE aktif = 1 AND id <> ? AND (role = 'admin' OR (role = 'karyawan' AND COALESCE(tipe, 'inhouse') <> 'guru'))
                               ORDER BY CASE WHEN role = 'admin' THEN 0 ELSE 1 END, name");
         $st->execute([$uid]);
@@ -37,7 +37,7 @@ try {
         foreach ($st->fetchAll() as $r) {
             $area = user_area($r);
             $orang[(int)$r['id']] = [
-                'id' => (int)$r['id'], 'name' => $r['name'],
+                'id' => (int)$r['id'], 'name' => $r['name'], 'hp' => (bool)$r['hp'],   // hp = punya HP/browser terdaftar Web Push
                 'grup' => $area === 'admin' ? 'Admin' : ($area === 'magang' ? 'Magang' : (normal_tipe($r['tipe']) === 'freelance' ? 'Freelance' : 'In-house')),
                 'link' => $area === 'admin' ? 'dashboard.php' : ($area === 'magang' ? 'magang/beranda.php' : 'karyawan/beranda.php'),
             ];
@@ -62,12 +62,28 @@ try {
             $pdo = db();
             $ins = $pdo->prepare("INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, 'pesan', ?, ?, ?, ?) RETURNING id");
             $pdo->beginTransaction();
+            $nid = [];
             foreach ($ke as $id) {
                 $ins->execute([$id, $judul, $pesan, $orang[$id]['link'], $uid]);   // ref_id = pengirim
-                push_antre((int)$ins->fetchColumn());
+                $nid[$id] = (int)$ins->fetchColumn();
             }
             $pdo->commit();
-            json_response(['ok' => true, 'terkirim' => count($ke)]);
+            // Web Push dikirim LANGSUNG (bukan di akhir request) supaya pengirim tahu notifikasi HP benar-benar masuk ke siapa.
+            // Penerima tanpa langganan push (izin notifikasi belum diaktifkan / iPhone belum Tambah ke Layar Utama) tetap dapat di lonceng.
+            $hpOk = []; $tanpaHp = []; $gagal = [];
+            foreach ($ke as $id) {
+                try {
+                    $h = push_kirim_user($id, ['title' => $judul, 'body' => $pesan, 'url' => $orang[$id]['link'],
+                                                'tag' => 'mh-notif-' . $nid[$id], 'id' => $nid[$id], 'jenis' => 'pesan']);
+                } catch (Throwable $e) {
+                    error_log('[notif kirim] push ' . $id . ': ' . $e->getMessage());
+                    $h = ['kirim' => -1, 'ok' => 0, 'hapus' => 0];
+                }
+                if ($h['ok'] > 0) $hpOk[] = $orang[$id]['name'];
+                elseif ($h['kirim'] === 0 || ($h['kirim'] > 0 && $h['hapus'] === $h['kirim'])) $tanpaHp[] = $orang[$id]['name'];   // tak ada / langganan kedaluwarsa
+                else $gagal[] = $orang[$id]['name'];
+            }
+            json_response(['ok' => true, 'terkirim' => count($ke), 'hp_ok' => $hpOk, 'tanpa_hp' => $tanpaHp, 'hp_gagal' => $gagal]);
         }
         json_error('Metode tidak diizinkan.', 405);
     }

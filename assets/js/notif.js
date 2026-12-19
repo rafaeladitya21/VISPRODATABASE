@@ -427,7 +427,8 @@
           grup = o.grup;
           head = '<div class="nt-tulis__grp"><span>' + esc(grup) + '</span>' + (cari ? '' : '<button type="button" data-semua="' + esc(grup) + '">Pilih semua</button>') + '</div>';
         }
-        return head + '<label class="nt-tulis__row"><input type="checkbox" value="' + o.id + '"' + (pilih[o.id] ? ' checked' : '') + '><span>' + esc(o.name) + '</span></label>';
+        return head + '<label class="nt-tulis__row"><input type="checkbox" value="' + o.id + '"' + (pilih[o.id] ? ' checked' : '') + '><span>' + esc(o.name) + '</span>' +
+          (o.hp ? '' : '<small class="nt-tulis__nohp" title="Pesan tetap masuk ke lonceng, tapi tidak muncul di HP">HP belum aktif</small>') + '</label>';
       }).join('') : '<p class="nt-tulis__info">Tidak ada nama yang cocok.</p>';
     }
     $q('#nt-orang').addEventListener('change', function (e) {
@@ -456,11 +457,29 @@
       var go = $q('#nt-go');
       if (go.disabled) return;
       go.disabled = true; go.classList.add('is-loading'); $q('#nt-err').textContent = '';
-      MH.api('api/notif.php?aksi=kirim', { method: 'POST', body: { ke: ids(), judul: $q('#nt-judul').value, pesan: $q('#nt-pesan').value } })
-        .then(function (d) { tutup(); MH.toast('Pesan terkirim ke ' + d.terkirim + ' orang'); },
+      MH.api('api/notif.php?aksi=kirim', { method: 'POST', timeout: 60000, body: { ke: ids(), judul: $q('#nt-judul').value, pesan: $q('#nt-pesan').value } })
+        .then(function (d) { hasil(d); },
               function (err) { $q('#nt-err').textContent = err.message; go.disabled = false; })
         .then(function () { go.classList.remove('is-loading'); });
     });
+    /* Ringkasan setelah kirim: siapa yang notifikasinya masuk ke HP, siapa yang hanya di lonceng */
+    function hasil(d) {
+      var ok = d.hp_ok || [], tanpa = d.tanpa_hp || [], gagal = d.hp_gagal || [];
+      if (!tanpa.length && !gagal.length) { tutup(); MH.toast('Pesan terkirim ke ' + d.terkirim + ' orang · masuk ke HP'); return; }
+      var daftar = function (judul, arr, cls) {
+        return arr.length ? '<div class="nt-hasil__grp ' + cls + '"><p>' + judul + '</p><ul>' +
+          arr.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>' : '';
+      };
+      $q('form').innerHTML =
+        '<p class="nt-hasil__top"><i class="ri-check-line" aria-hidden="true"></i>Pesan masuk ke lonceng ' + d.terkirim + ' orang.</p>' +
+        daftar('Masuk ke HP', ok, 'is-ok') +
+        daftar('Tidak masuk ke HP — notifikasi HP belum diaktifkan', tanpa, 'is-no') +
+        daftar('Gagal dikirim ke HP — coba lagi nanti', gagal, 'is-no') +
+        (tanpa.length ? '<p class="nt-hasil__tip">Supaya masuk ke HP, minta mereka buka aplikasi → ketuk lonceng → <b>Aktifkan suara &amp; notifikasi HP</b> lalu izinkan. ' +
+          'iPhone: buka di Safari → Bagikan → <b>Tambah ke Layar Utama</b>, buka dari ikon itu, baru aktifkan.</p>' : '') +
+        '<button type="button" class="btn btn--primary nt-tulis__go" data-ok>Selesai</button>';
+      $q('[data-ok]').addEventListener('click', tutup);
+    }
     MH.openModal(dlg);
     MH.api('api/notif.php?aksi=penerima').then(function (d) { orang = d.items || []; renderOrang(); sync(); },
       function (err) { $q('#nt-orang').innerHTML = '<p class="nt-tulis__info">' + esc(err.message) + '</p>'; });
