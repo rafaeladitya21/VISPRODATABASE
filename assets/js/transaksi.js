@@ -442,8 +442,12 @@
     syncPic();
     conflictCheck();
     setEvPoint(tx.event_lat, tx.event_lng, { silent: true, pan: true });
-    $('#f-evloc').value = '';
-    evMsg.hidden = true;
+    evLast = ''; ev.pick = false; evMsg.hidden = true;
+    // Ada link tapi belum ada titik (data lama / link tak terbaca) → tawarkan menentukan titik di peta
+    if ((tx.event_lat === null || tx.event_lat === undefined) && String(tx.shareloc || '').trim()) {
+      evMsg.innerHTML = '<p class="evloc__info">Belum ada titik untuk absen intern di lokasi. <button type="button" class="evloc__link" data-ev-pick>Tentukan di peta</button></p>';
+      evMsg.hidden = false;
+    }
     // Transport
     $$('[data-transport]', form).forEach(function (el) { MH.setMoney(el, tx.transport[el.dataset.transport]); });
 
@@ -737,20 +741,32 @@
   var ev = { lat: null, lng: null, map: null, marker: null, circle: null };
   var evMsg = $('#evloc-msg'), evMapEl = $('#evloc-map'), evL = null;
   var EV_RADIUS = Number(MH_DATA.radius_event) || 100;
+  var EV_PUSAT = [-7.9666, 112.6326];   // pusat peta saat menentukan titik manual (Kota Malang)
 
   function evRound(n) { return Math.round(n * 1e7) / 1e7; }
 
   function evDraw(pan) {
     var has = ev.lat !== null && ev.lng !== null;
     $('#evloc-point').hidden = !has;
-    evMapEl.hidden = !has;
+    evMapEl.hidden = !has && !ev.pick;
     if (has) {
+      ev.pick = false;
       $('#evloc-coord').textContent = ev.lat.toFixed(6) + ', ' + ev.lng.toFixed(6);
       $('#evloc-maps').href = MH.mapsUrl(ev.lat, ev.lng);
     }
-    if (!has) return;
+    if (!has && !ev.pick) return;
     MH.leaflet().then(function (L) {
       evL = L;
+      if (!has) {   // mode "Tentukan di peta": peta Malang tanpa pin, ketuk peta untuk memasang titik
+        if (!ev.map) {
+          ev.map = MH.map(L, evMapEl, EV_PUSAT, 13);
+          ev.map.on('click', function (e) { setEvPoint(e.latlng.lat, e.latlng.lng, { pan: false }); });
+        }
+        if (ev.marker) { ev.map.removeLayer(ev.marker); ev.map.removeLayer(ev.circle); ev.marker = ev.circle = null; }   // pin lama (setelah Hapus titik)
+        ev.map.invalidateSize();
+        ev.map.setView(EV_PUSAT, 13);
+        return;
+      }
       var ll = [ev.lat, ev.lng];
       if (!ev.map) {
         ev.map = MH.map(L, evMapEl, ll, 17);
@@ -779,29 +795,50 @@
     var ok = typeof lat === 'number' && typeof lng === 'number' && isFinite(lat) && isFinite(lng);
     ev.lat = ok ? evRound(lat) : null;
     ev.lng = ok ? evRound(lng) : null;
+    if (ok) evMsg.hidden = true;
     evDraw(opts.pan !== false);
     if (!opts.silent) changedForm();
   }
 
+  /* Titik dibaca otomatis dari kolom Lokasi event (shareloc) saat link ditempel / kolom ditinggalkan.
+     Koordinat polos (mis. "-7.96, 112.63") diubah jadi link Google Maps supaya shareloc tetap bisa dibuka crew. */
+  var evLast = '', evSeq = 0;
   function evParse() {
-    var inp = $('#f-evloc'), btn = $('#evloc-parse'), teks = inp.value.trim();
+    var inp = $('#f-shareloc'), teks = inp.value.trim();
+    if (teks === evLast) return;
+    evLast = teks;
     evMsg.hidden = true;
-    if (!teks) { inp.focus(); return; }
-    btn.classList.add('is-loading'); btn.disabled = true;
+    if (!teks) return;
+    var seq = ++evSeq;
+    evMsg.innerHTML = '<p class="evloc__info">Membaca titik lokasi…</p>';
+    evMsg.hidden = false;
     MH.api('api/lokasi.php', { method: 'POST', body: { aksi: 'parse', teks: teks } })
       .then(function (d) {
+        if (seq !== evSeq) return;
+        evMsg.hidden = true;
         setEvPoint(d.lat, d.lng, { pan: true });
-        inp.value = '';
+        if (!/^https?:\/\//i.test(teks)) {          // koordinat polos → simpan sebagai link Maps
+          inp.value = MH.mapsUrl(evRound(d.lat), evRound(d.lng));
+          evLast = inp.value;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       })
-      .catch(function (err) {
-        evMsg.innerHTML = MH.errorHtml(err.message);
+      .catch(function () {
+        if (seq !== evSeq) return;
+        evMsg.innerHTML = '<p class="evloc__info">Titik tidak terbaca dari link ini (link tetap tersimpan). ' +
+          '<button type="button" class="evloc__link" data-ev-pick>Tentukan di peta</button></p>';
         evMsg.hidden = false;
-      })
-      .finally(function () { btn.classList.remove('is-loading'); btn.disabled = false; });
+      });
   }
-
-  $('#evloc-parse').addEventListener('click', evParse);
-  $('#f-evloc').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); evParse(); } });
+  $('#f-shareloc').addEventListener('change', evParse);
+  evMsg.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-ev-pick]')) return;
+    ev.pick = true;
+    evMsg.innerHTML = '<p class="evloc__info">Ketuk lokasi event di peta. Pin bisa digeser setelahnya.</p>';
+    evDraw(false);
+  });
+  $('#f-shareloc').addEventListener('paste', function () { setTimeout(evParse, 0); });
+  $('#f-shareloc').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); evParse(); } });
   $('#evloc-clear').addEventListener('click', function () { setEvPoint(null, null, {}); });
 
 
@@ -1326,7 +1363,7 @@
   /** Field penting yang masih kosong */
   function spkMissing() {
     var m = [];
-    if (!$('#f-shareloc').value.trim()) m.push('Shareloc Lokasi');
+    if (!$('#f-shareloc').value.trim()) m.push('Lokasi event (shareloc)');
     if (!$('#f-date').value) m.push('Tanggal Event');
     if (!$('#f-loadin').value) m.push('Jam Loading In');
     return m;

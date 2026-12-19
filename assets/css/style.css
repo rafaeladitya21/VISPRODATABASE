@@ -7013,3 +7013,4 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .editbar__err { max-width: none; }
   #eb-save { order: 9; flex: 1 1 100%; justify-content: center; height: 44px; }
 }
+.evloc__info { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--muted); }

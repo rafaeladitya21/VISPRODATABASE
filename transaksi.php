@@ -269,16 +269,11 @@ layout_start('Production Plan', 'transaksi');
             <label class="field__label" for="f-standby">Standby Lokasi</label>
             <input class="input" id="f-standby" data-f="standby_time" type="time">
           </div>
-          <div class="field">
-            <label class="field__label" for="f-shareloc">Shareloc Lokasi</label>
-            <input class="input" id="f-shareloc" data-f="shareloc" type="url" placeholder="https://maps…" maxlength="500">
-          </div>
+          <!-- Satu kolom lokasi: link shareloc disimpan apa adanya, titik koordinat (absen intern di lokasi) dibaca otomatis dari link itu -->
           <div class="field span2 evloc" id="evloc">
-            <label class="field__label" for="f-evloc">Koordinat lokasi event <span class="muted">(opsional)</span></label>
-            <div class="evloc__row">
-              <input class="input" id="f-evloc" placeholder="-7.9666, 112.6326 atau link Google Maps" autocomplete="off" data-noform>
-              <button class="btn btn--secondary" type="button" id="evloc-parse"><span class="spinner btn__spinner" aria-hidden="true"></span><span>Pakai</span></button>
-            </div>
+            <label class="field__label" for="f-shareloc">Lokasi event (shareloc)</label>
+            <input class="input" id="f-shareloc" data-f="shareloc" type="text" inputmode="url" maxlength="500" autocomplete="off"
+                   placeholder="Tempel link Google Maps / share lokasi">
             <div id="evloc-msg" aria-live="polite" hidden></div>
             <div class="evloc__point" id="evloc-point" hidden>
               <span class="evloc__coord num" id="evloc-coord"></span>
@@ -286,7 +281,7 @@ layout_start('Production Plan', 'transaksi');
               <button class="evloc__link" type="button" id="evloc-clear">Hapus titik</button>
             </div>
             <div class="lk-map evloc__map" id="evloc-map" role="application" aria-label="Peta lokasi event — geser pin atau klik peta untuk memindahkan titik" hidden></div>
-            <p class="field__hint">Intern yang bertugas di event ini bisa absen dalam radius <?= radius_intern() ?> m dari titik ini pada hari H (selain di kantor).</p>
+            <p class="field__hint">Titik di peta terbaca otomatis dari link — geser pin bila kurang pas. Intern yang bertugas bisa absen dalam radius <?= radius_intern() ?> m dari titik ini pada hari H.</p>
           </div>
           <div class="field">
             <label class="field__label" for="f-loadin">Jam Loading In</label>
