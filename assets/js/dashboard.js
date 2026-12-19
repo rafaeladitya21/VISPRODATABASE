@@ -1,6 +1,6 @@
 /* =========================================================
    Halaman Dashboard — "hari ini saya harus ngapain" (data: api/dashboard.php, satu kali muat):
-     Agenda hari ini & besok · Admin aktif hari ini · Perlu perhatian · Menunggu persetujuan · Uang
+     Keuangan (seperti Laporan, nominal disembunyikan) · Agenda hari ini & besok · Admin aktif hari ini · Perlu perhatian · Menunggu persetujuan
    Angka & grafik lengkap ada di Laporan (KPI, grafik bulanan, dll. dihapus dari Dashboard 2026-12-19).
    ========================================================= */
 (function () {
@@ -85,13 +85,93 @@
     $('#ap-list').innerHTML = rowsHtml(items, 'Tidak ada yang menunggu persetujuan.');
   }
 
-  /* ---------- Uang: saldo kas, masuk/keluar bulan ini, sisa piutang ---------- */
-  function renderUang(d) {
-    var U = d.uang || {};
-    $('#ug-saldo').textContent = d.uang ? rp(U.saldo) : '—';
-    $('#ug-masuk').textContent = d.uang ? rp(U.masuk) : '—';
-    $('#ug-keluar').textContent = d.uang ? rp(U.keluar) : '—';
-    $('#ug-piutang').textContent = d.uang ? rp(U.piutang) : '—';
+  /* ---------- Keuangan: sama dengan kartu Laporan (laporan.js → hitung / banding / KartuAngka / Runway) ----------
+     Data api/kas.php (tahun berjalan, buku aktif). Periode pembanding mengikuti pilihan terakhir di Laporan (Today /
+     Weekly / Yearly, localStorage mh-lk-cmp). Nominal disembunyikan tiap halaman dibuka → tombol mata menampilkan. */
+  var UG = { data: null, show: false }, MINUS = '−';
+  var CMP = { today: [1, 0, 'vs kemarin', 'Hari ini'], weekly: [7, 0, 'vs minggu lalu', '7 hari terakhir'],
+              yearly: [0, 12, 'vs tahun lalu', '12 bulan terakhir'] };
+  function cmpMode() { try { var v = localStorage.getItem('mh-lk-cmp'); return CMP[v] ? v : 'weekly'; } catch (e) { return 'weekly'; } }
+  function isoD(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function rpAbs(n) { return 'Rp ' + MH.num(Math.abs(n)); }
+  function signedRp(n) { return n < 0 ? MINUS + ' ' + rpAbs(n) : rpAbs(n); }
+  function mask(txt) { return UG.show ? esc(txt) : '<span class="dg-mask" aria-label="disembunyikan">Rp ••••••</span>'; }
+
+  function ugHitung() {
+    var D = UG.data, mode = cmpMode(), c = CMP[mode], now = new Date();
+    var bulan = now.getMonth() + 1, saldo = D.saldo_awal;
+    // Saldo Kas = saldo akhir bulan berjalan (sama dengan Laporan tanpa ?bulan=)
+    D.items.forEach(function (r) { if (+String(r.tanggal).slice(5, 7) <= bulan) saldo += r.jenis === 'masuk' ? r.nominal : -r.nominal; });
+    var H = D.harian || [], ref = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    function mundur(d, n) {
+      if (c[0]) return new Date(d.getFullYear(), d.getMonth(), d.getDate() - c[0] * n);
+      var m = new Date(d.getFullYear(), d.getMonth() - c[1] * n, 1), akhir = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+      return new Date(m.getFullYear(), m.getMonth(), Math.min(d.getDate(), akhir));
+    }
+    var t0 = isoD(ref), t1 = isoD(mundur(ref, 1)), t2 = isoD(mundur(ref, 2));
+    function jumlah(a, b) { var m = 0, k = 0; H.forEach(function (h) { if (h[0] > a && h[0] <= b) { m += h[1]; k += h[2]; } }); return { masuk: m, keluar: k }; }
+    function saldoPada(t) { var s = 0; H.forEach(function (h) { if (h[0] <= t) s += h[1] - h[2]; }); return s; }
+    var cur = jumlah(t1, t0), prev = jumlah(t2, t1);
+    return { saldo: saldo, c: c, masuk: [cur.masuk, prev.masuk], keluar: [cur.keluar, prev.keluar],
+             saldoPair: [saldoPada(t0), saldoPada(t1)], rw: MH.runway(H, t0) };
+  }
+  /** Persen naik/turun vs periode sebelumnya (sama dengan Laporan); tooltip nominal hanya saat nominal ditampilkan */
+  function ugDelta(pair, goodUp, c) {
+    var cur = pair[0], prev = pair[1];
+    if (!isFinite(cur) || !isFinite(prev)) return '';
+    var vs = ' <span>' + esc(c[2]) + '</span>';
+    var tip = UG.show ? ' title="' + esc(c[3] + ': ' + rpAbs(cur) + ' · periode sebelumnya: ' + rpAbs(prev)) + '"' : '';
+    var UP = '<i class="ri-arrow-right-up-line" aria-label="naik"></i>', DN = '<i class="ri-arrow-right-down-line" aria-label="turun"></i>';
+    if (!prev) {
+      if (!cur) return '<p class="kpi__delta is-flat num"' + tip + '><i class="ri-subtract-line" aria-hidden="true"></i>0%' + vs + '</p>';
+      return '<p class="kpi__delta ' + ((cur > 0) === goodUp ? 'is-good' : 'is-bad') + ' num"' + tip + '>' + (cur > 0 ? UP : DN) + 'baru' + vs + '</p>';
+    }
+    var pct = (cur - prev) / Math.abs(prev) * 100;
+    if (Math.abs(pct) < 0.05) return '<p class="kpi__delta is-flat num"' + tip + '><i class="ri-subtract-line" aria-hidden="true"></i>0%' + vs + '</p>';
+    var naik = pct > 0;
+    return '<p class="kpi__delta ' + (naik === goodUp ? 'is-good' : 'is-bad') + ' num"' + tip + '>' + (naik ? UP : DN) +
+      Math.abs(pct).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%' + vs + '</p>';
+  }
+  function ugKartu(label, value, sub, href) {
+    return '<a class="card kpi dg-kpi" href="' + href + '"><p class="kpi__label">' + label + '</p><p class="kpi__value num">' + value + '</p>' + sub + '</a>';
+  }
+  function renderUang() {
+    var box = $('#dg-kpis'), rwEl = $('#dg-rw');
+    if (!box) return;
+    var eye = $('#dg-eye');
+    eye.setAttribute('aria-pressed', UG.show);
+    eye.setAttribute('aria-label', UG.show ? 'Sembunyikan nominal' : 'Tampilkan nominal');
+    eye.title = eye.getAttribute('aria-label');
+    eye.innerHTML = '<i class="' + (UG.show ? 'ri-eye-line' : 'ri-eye-off-line') + '" aria-hidden="true"></i>';
+    if (!UG.data) return;
+    var R = ugHitung();
+    box.innerHTML =
+      ugKartu('Saldo Kas', mask(signedRp(R.saldo)), ugDelta(R.saldoPair, true, R.c), 'laporan.php') +
+      ugKartu('Uang Masuk', mask(rpAbs(R.masuk[0])), ugDelta(R.masuk, true, R.c), 'laporan.php?filter=masuk') +
+      ugKartu('Uang Keluar', mask(rpAbs(R.keluar[0])), ugDelta(R.keluar, false, R.c), 'laporan.php?filter=keluar');
+    // Runway (sama dengan Laporan → Runway())
+    var RW = R.rw, head = function (badge) { return '<div class="lk-rw__head"><h2 class="card__title">Runway kas</h2>' + (badge || '') + '</div>'; };
+    if (RW.kosong) {
+      rwEl.className = 'card lk-rw is-kosong';
+      rwEl.innerHTML = head() + '<p class="lk-rw__empty"><span>Belum ada data kas</span>Catat uang masuk / keluar dulu di Laporan.</p>';
+      return;
+    }
+    var ticks = '';
+    for (var i = 1; i <= 12; i++) ticks += '<span>' + i + '</span>';
+    rwEl.className = 'card lk-rw is-' + RW.status;
+    rwEl.innerHTML = head('<span class="lk-rw__badge">' + RW.label + '</span>') +
+      '<div class="lk-rw__row"><div class="lk-rw__left"><p class="lk-rw__big num">' + RW.angka + '<small>bulan</small></p></div>' +
+      '<div class="lk-rw__right"><div class="lk-rw__bar" role="img" aria-label="Runway ' + esc(RW.angka) + ' dari 12 bulan"><i style="width:' +
+      (Math.min(RW.bulan / 12, 1) * 100).toFixed(1) + '%"></i></div><div class="lk-rw__ticks num" aria-hidden="true">' + ticks + '</div></div></div>';
+  }
+  if ($('#dg-kpis')) {
+    $('#dg-kpis').innerHTML = ['Saldo Kas', 'Uang Masuk', 'Uang Keluar'].map(function (l) {
+      return '<article class="card kpi"><p class="kpi__label">' + l + '</p><p class="kpi__value num">—</p></article>';
+    }).join('');
+    renderUang();
+    $('#dg-eye').addEventListener('click', function () { UG.show = !UG.show; renderUang(); });
+    MH.api('api/kas.php?tahun=' + new Date().getFullYear(), { timeout: 20000 }).then(function (d) { UG.data = d; renderUang(); })
+      .catch(function (err) { $('#dg-kpis').innerHTML = '<p class="upc__empty">Keuangan gagal dimuat: ' + esc(err.message) + '</p>'; });
   }
 
   /* ---------- Admin aktif hari ini: waktu aktif (jam/menit/detik) berjalan tiap detik ----------
@@ -165,7 +245,7 @@
 
   /* ---------------- Mulai ---------------- */
   MH.api('api/dashboard.php').then(function (d) {
-    renderAgenda(d); renderPerhatian(d); renderApproval(d); renderUang(d);
+    renderAgenda(d); renderPerhatian(d); renderApproval(d);
   }).catch(function (err) {
     var box = $('#dash-error');
     box.innerHTML = '<div class="card">' + MH.errorHtml(err.message) + '</div>';

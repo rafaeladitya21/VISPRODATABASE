@@ -8,7 +8,6 @@
  */
 declare(strict_types=1);
 require_once __DIR__ . '/magang.php';
-require_once __DIR__ . '/kas.php';        // dash_uang()
 require_once __DIR__ . '/schedule.php';   // agenda hari ini & besok (api/dashboard.php)
 
 function dash_perhatian(): array
@@ -112,15 +111,6 @@ function dash_approval(): array
             'name' => $r['name'], 'tipe' => $r['tipe'], 'at' => substr((string)$r['daftar_at'], 0, 10),
         ], array_slice($daftar, 0, 4))],
     ];
-}
-
-/** Kartu "Uang": saldo kas & arus bulan ini (buku kas aktif) + total sisa piutang semua event bukan Batal yang belum lunas */
-function dash_uang(): array
-{
-    $kas = kas_ringkasan();
-    $piutang = (int)db()->query("SELECT COALESCE(SUM(GREATEST(revenue - dp, 0)), 0) FROM transactions
-                                 WHERE status <> 'Batal'")->fetchColumn();
-    return ['saldo' => $kas['saldo'], 'masuk' => $kas['masuk_bulan'], 'keluar' => $kas['keluar_bulan'], 'piutang' => $piutang];
 }
 
 /** Event terdekat sesudah besok (maks. 30 hari) — ditampilkan bila agenda hari ini & besok kosong */

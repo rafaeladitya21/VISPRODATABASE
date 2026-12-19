@@ -4875,10 +4875,16 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 .ag__next { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding: 10px 12px; font-size: 13px; color: var(--text-2); text-decoration: none; background: var(--soft); border-radius: 10px; }
 .ag__next strong { color: var(--ink); }
 .ag__next .pf-chev { margin-left: auto; }
-.dash-uang { display: grid; grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-.dash-uang .kas-mini__saldo { margin: 0; }
-@media (max-width: 1000px) { .dash-focus--even { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 700px) { .dash-uang { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-uang .kas-mini__saldo { grid-column: 1 / -1; } }
+/* Dashboard: Keuangan di paling atas (kartu sama dengan Laporan) + tombol mata */
+.dg-uang { margin-bottom: 20px; }
+.dg-uang__head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.dg-uang__head .card__link { margin-left: auto; }
+.dg-eye { width: 34px; height: 34px; font-size: 18px; border: 1px solid var(--line); border-radius: 9px; }
+.dg-eye[aria-pressed="true"] { color: var(--white); background: var(--ink); border-color: var(--ink); }
+.dg-kpi { color: inherit; text-decoration: none; }
+.dg-kpi:hover { border-color: var(--dash); }
+.dg-mask { letter-spacing: .08em; color: var(--muted); }
+.dg-uang .lk-top { margin-bottom: 0; }
 
 /* ---------- Dashboard: "Admin aktif hari ini" (dashboard.js aaRender) & Pengaturan → Log Aktif Admin ---------- */
 .dash-focus__side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -6759,4 +6765,11 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .lx-tab { flex: 1; justify-content: center; padding: 10px 6px; font-size: 13.5px; }
   .lx-info__row { grid-template-columns: 110px minmax(0, 1fr); }
   .lx-filter__reset { margin-left: 0; }
+}
+
+/* Dashboard → Keuangan: tata letak sama dengan kartu Laporan (#lk-kpis) */
+.lk-top > #dg-kpis { display: contents; }
+.lk-top > #dg-kpis > .kpi { display: flex; flex-direction: column; }
+@media (max-width: 640px) {
+  .lk-top > #dg-kpis > .kpi { min-width: 0; padding: 12px 14px; border-radius: 14px; }
 }

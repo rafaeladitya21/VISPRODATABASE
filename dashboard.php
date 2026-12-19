@@ -30,6 +30,24 @@ layout_start('Dashboard', 'ringkasan');
 <div id="dash-error" hidden></div>
 
 <!-- Dashboard = "hari ini saya harus ngapain" (data: api/dashboard.php, sekali muat). Angka & grafik lengkap ada di Laporan. -->
+<!-- Keuangan: kartu sama dengan Laporan (Runway kas · Saldo Kas · Uang Masuk · Uang Keluar, data api/kas.php).
+     Nominal disembunyikan setiap halaman dibuka; tombol mata untuk menampilkan (khusus Dashboard). -->
+<?php if (fitur_on($user, 'laporan')): ?>
+<section class="dg-uang fbu" aria-labelledby="dg-title">
+  <div class="dg-uang__head">
+    <h2 class="card__title" id="dg-title">Keuangan</h2>
+    <button class="btn-icon dg-eye" type="button" id="dg-eye" aria-pressed="false" aria-label="Tampilkan nominal" title="Tampilkan nominal">
+      <i class="ri-eye-off-line" aria-hidden="true"></i>
+    </button>
+    <a class="card__link" href="laporan.php">Lihat laporan</a>
+  </div>
+  <div class="lk-top">
+    <section class="kpis kpis--3" id="dg-kpis" aria-label="Ringkasan keuangan"></section>
+    <section class="card lk-rw" id="dg-rw" aria-label="Runway kas"></section>
+  </div>
+</section>
+<?php endif; ?>
+
 <!-- Baris 1: Agenda hari ini & besok + Admin aktif -->
 <div class="dash-focus">
   <section class="card fbu" aria-labelledby="ag-title">
@@ -72,17 +90,4 @@ layout_start('Dashboard', 'ringkasan');
   </section>
 </div>
 
-<!-- Baris 3: Uang ringkas -->
-<section class="card fbu" aria-labelledby="ug-title">
-  <div class="card__head" style="margin-bottom:0">
-    <h2 class="card__title" id="ug-title">Uang</h2>
-    <a class="card__link" href="laporan.php">Lihat laporan</a>
-  </div>
-  <div class="dash-uang">
-    <a class="kas-mini__saldo" href="laporan.php"><span>Saldo kas</span><strong class="num" id="ug-saldo">—</strong></a>
-    <a class="inv-mini__item" href="laporan.php?filter=masuk"><span>Masuk bulan ini</span><strong class="num" id="ug-masuk">—</strong></a>
-    <a class="inv-mini__item" href="laporan.php?filter=keluar"><span>Keluar bulan ini</span><strong class="num" id="ug-keluar">—</strong></a>
-    <a class="inv-mini__item inv-mini__item--dash" href="transaksi.php"><span>Sisa piutang</span><strong class="num" id="ug-piutang">—</strong></a>
-  </div>
-</section>
 <?php layout_end(['dashboard.js'], ['me' => ['id' => (int)$user['id']]]); ?>

@@ -5,7 +5,7 @@
  *   perhatian — tugas terlambat / deadline hari ini, event lewat belum lunas (dash_perhatian) + event 7 hari ke depan
  *               belum lunas (dash_tagih)
  *   approval  — slip gaji diajukan, hasil tugas dikumpulkan, pendaftar baru (dash_approval)
- *   uang      — saldo kas, masuk/keluar bulan ini, sisa piutang (dash_uang)
+ *   (Keuangan dimuat terpisah dari api/kas.php oleh dashboard.js, sama dengan kartu Laporan)
  * Tiap blok gagal sendiri-sendiri (null) supaya blok lain tetap tampil.
  */
 declare(strict_types=1);
@@ -42,5 +42,4 @@ json_response([
     'berikutnya' => dash_blok('berikutnya', 'dash_berikutnya'),   // untuk agenda kosong
     'perhatian' => dash_blok('perhatian', fn() => dash_perhatian() + ['tagih' => dash_tagih()]),
     'approval'  => dash_blok('approval', 'dash_approval'),
-    'uang'      => dash_blok('uang', 'dash_uang'),
 ]);
