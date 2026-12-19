@@ -9,6 +9,8 @@
  *   POST {isi, cid}                   → kirim pesan (cid = id sementara dari browser)
  *   POST ?aksi=hapus {id}             → hapus pesan sendiri (Super Admin: pesan siapa pun) → "Pesan ini dihapus"
  *   POST ?aksi=ketik                  → tanda "sedang mengetik…" (berlaku 4 detik)
+ * Setiap GET mencatat "online" (chat_baca.online_at, ditulis paling sering 30 detik sekali); online = membuka aplikasi
+ * dalam 70 detik terakhir (tab di belakang berhenti bertanya → keluar dari hitungan online).
  * Tanpa WebSocket (PHP di Vercel): browser menanyakan pesan baru tiap ±1,5 detik selama panel chat terbuka.
  */
 declare(strict_types=1);
@@ -21,6 +23,18 @@ const CHAT_MAX = 2000;
 /** Kolom pesan untuk JSON (dipakai di beberapa query) */
 const CHAT_KOLOM = "p.id, p.user_id AS uid, u.name AS nama, CASE WHEN p.dihapus_at IS NULL THEN p.isi ELSE '' END AS isi,
                     to_char(p.created_at, 'YYYY-MM-DD\"T\"HH24:MI') AS t, (p.dihapus_at IS NOT NULL) AS hapus";
+
+/** Tandai user sedang online — hanya menulis bila catatan terakhir sudah lewat 30 detik */
+function chat_online_ping(PDO $pdo, int $uid): void
+{
+    $pdo->prepare("INSERT INTO chat_baca (user_id, online_at) VALUES (?, LOCALTIMESTAMP(0))
+                   ON CONFLICT (user_id) DO UPDATE SET online_at = EXCLUDED.online_at
+                   WHERE chat_baca.online_at IS NULL OR chat_baca.online_at < LOCALTIMESTAMP(0) - INTERVAL '30 seconds'")->execute([$uid]);
+}
+
+/** SQL: nama anggota yang online (JSON array) */
+const CHAT_ONLINE_SQL = "COALESCE((SELECT json_agg(u.name::text ORDER BY u.name) FROM chat_baca b JOIN users u ON u.id = b.user_id
+                          WHERE b.online_at > LOCALTIMESTAMP(0) - INTERVAL '70 seconds' AND u.aktif = 1), '[]'::json)";
 
 function chat_rows(array $rows): array
 {
@@ -36,6 +50,7 @@ try {
     $aksi = (string)($_GET['aksi'] ?? '');
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        chat_online_ping($pdo, $me);
         if ($aksi === 'status') {
             $st = $pdo->prepare('SELECT
                 (SELECT count(*) FROM chat_pesan p WHERE p.dihapus_at IS NULL AND p.user_id <> ?
@@ -53,11 +68,12 @@ try {
             $items = chat_rows($st->fetchAll());
             $st = $pdo->prepare("SELECT COALESCE((SELECT last_id FROM chat_baca WHERE user_id = ?), 0) AS baca,
                 (SELECT count(*) FROM users WHERE aktif = 1 AND NOT (role = 'karyawan' AND tipe = 'guru')) AS anggota,
-                to_char(LOCALTIMESTAMP(3), 'YYYY-MM-DD HH24:MI:SS.MS') AS now");
+                to_char(LOCALTIMESTAMP(3), 'YYYY-MM-DD HH24:MI:SS.MS') AS now, " . CHAT_ONLINE_SQL . " AS online");
             $st->execute([$me]);
             $r = $st->fetch();
             json_response(['ok' => true, 'me' => $me, 'items' => $items, 'baca' => (int)$r['baca'],
-                'anggota' => (int)$r['anggota'], 'now' => $r['now'], 'lagi' => count($items) === 60]);
+                'anggota' => (int)$r['anggota'], 'online' => json_decode((string)$r['online'], true) ?: [],
+                'now' => $r['now'], 'lagi' => count($items) === 60]);
         }
 
         $before = filter_var($_GET['before'] ?? null, FILTER_VALIDATE_INT);
@@ -85,6 +101,7 @@ try {
             'hapus', COALESCE((SELECT json_agg(id) FROM chat_pesan WHERE dihapus_at >= ?::timestamp - INTERVAL '3 seconds'), '[]'::json),
             'ketik', COALESCE((SELECT json_agg(u.name::text) FROM chat_baca b JOIN users u ON u.id = b.user_id
                        WHERE b.ketik_at > LOCALTIMESTAMP(0) - INTERVAL '4 seconds' AND b.user_id <> ?), '[]'::json),
+            'online', " . CHAT_ONLINE_SQL . ",
             'now', to_char(LOCALTIMESTAMP(3), 'YYYY-MM-DD HH24:MI:SS.MS')) AS j");
         $st->execute([$since, $ts, $me]);
         $j = json_decode((string)$st->fetchColumn(), true) ?: [];
@@ -93,7 +110,7 @@ try {
             'isi' => (string)$r['isi'], 't' => (string)$r['t'], 'hapus' => (bool)$r['hapus'],
         ], $j['items'] ?? []);
         json_response(['ok' => true, 'items' => $items, 'hapus' => array_map('intval', $j['hapus'] ?? []),
-            'ketik' => $j['ketik'] ?? [], 'now' => $j['now'] ?? $ts]);
+            'ketik' => $j['ketik'] ?? [], 'online' => $j['online'] ?? [], 'now' => $j['now'] ?? $ts]);
     }
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_error('Metode tidak diizinkan.', 405);

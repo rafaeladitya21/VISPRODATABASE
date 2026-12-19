@@ -15,7 +15,8 @@
   var STIKER = { vispro: '::stiker:vispro::' };
   function stikerDari(isi) { for (var k in STIKER) if (STIKER[k] === String(isi || '').trim()) return k; return null; }
   function stikerHtml() {
-    return '<span class="stk" role="img" aria-label="Stiker Visual Production"><img src="assets/img/logo-mark.png" alt="" draggable="false"></span>';
+    return '<span class="stk" role="img" aria-label="Stiker Visual Production"><img src="assets/img/logo-mark.png" alt="" draggable="false">' +
+      '<i class="stk__sp"></i><i class="stk__sp"></i><i class="stk__sp"></i><i class="stk__sp"></i></span>';
   }
 
   var st = {
@@ -188,14 +189,19 @@
     badge.textContent = n > 99 ? '99+' : String(n);
     fab.classList.toggle('has-unread', !!n && !st.buka);
   }
-  function setSub(ketik) {
+  function setSub(ketik, online) {
+    if (online) st.online = online;
     ketik = (ketik || []).map(panggilan);
     if (ketik.length) {
       sub.textContent = (ketik.length > 2 ? ketik.slice(0, 2).join(', ') + ' +' + (ketik.length - 2) : ketik.join(', ')) + ' sedang mengetik…';
       sub.classList.add('is-typing');
+      sub.removeAttribute('title');
     } else {
-      sub.textContent = st.anggota ? st.anggota + ' anggota' : 'Grup tim';
+      var n = (st.online || []).length;
+      sub.innerHTML = (st.anggota ? st.anggota + ' anggota' : 'Grup tim') +
+        (n ? '<span class="chat__sep" aria-hidden="true"></span><span class="chat__onl"><i aria-hidden="true"></i>' + n + ' online</span>' : '');
       sub.classList.remove('is-typing');
+      if (n) sub.title = 'Online: ' + st.online.map(panggilan).join(', '); else sub.removeAttribute('title');
     }
   }
   function setDown() {
@@ -239,7 +245,7 @@
         var m = st.msgs.find(function (x) { return x.id === id; });
         if (m && !m.hapus) { m.hapus = true; m.isi = ''; ganti(m); }
       });
-      setSub(d.ketik);
+      setSub(d.ketik, d.online);
       if ((d.items || []).length >= 100) jadwal(50);   // masih ada lanjutan → ambil lagi segera
     });
   }
@@ -305,7 +311,7 @@
       st.msgs.forEach(function (m) { st.ids[m.id] = true; if (m.id > st.last) st.last = m.id; });
       st.bacaKirim = d.baca || 0;
       st.siap = true;
-      setSub();
+      setSub(null, d.online || []);
       var garis = renderSemua(st.bacaKirim);
       if (garis) garis.scrollIntoView({ block: 'center' }); else keBawah(false);
       setDown();

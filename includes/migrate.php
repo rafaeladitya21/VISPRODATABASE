@@ -1349,6 +1349,11 @@ const MH_MIGRATIONS = [
         );
         ALTER TABLE chat_baca ENABLE ROW LEVEL SECURITY;
         SQL,
+
+    // Chat: kapan terakhir tiap user membuka aplikasi → "N online" di judul grup chat (diperbarui paling sering 30 detik sekali)
+    59 => <<<'SQL'
+        ALTER TABLE chat_baca ADD COLUMN IF NOT EXISTS online_at TIMESTAMP(0) NULL;
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */
