@@ -6876,3 +6876,31 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .nt__panel .nt__enable { padding: 14px 18px; font-size: 14px; }
   .nt__grp { padding: 16px 18px 6px; }
 }
+
+/* ---------- Kirim pesan ke tim (Admin) — jendela dari panel notifikasi ---------- */
+.nt__kirim { font-weight: 600; }
+.nt__kirim i { color: var(--ink); }
+.nt-tulis { width: min(480px, calc(100vw - 24px)); }
+.nt-tulis .window__body { gap: 14px; }
+.nt-tulis__lbl { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.nt-tulis__n { font-size: 12px; color: var(--muted); }
+.nt-tulis__opt { font-weight: 400; color: var(--muted); }
+.nt-tulis__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.nt-tulis__chips:empty { display: none; }
+.nt-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; font: 500 12.5px/1.2 var(--font-body);
+  color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.nt-chip i { font-size: 14px; color: var(--muted); }
+.nt-chip:hover i { color: var(--red); }
+.nt-tulis__list { max-height: 220px; margin-top: 6px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; }
+.nt-tulis__grp { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 6px;
+  font-size: 12px; font-weight: 600; color: var(--muted); background: var(--white); }
+.nt-tulis__grp button { padding: 0; font: 500 12px/1 var(--font-body); color: #2563EB; background: none; border: 0; cursor: pointer; }
+.nt-tulis__row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; font-size: 14px; cursor: pointer; border-top: 1px solid var(--line-2, var(--line)); }
+.nt-tulis__grp + .nt-tulis__row { border-top: 0; }
+.nt-tulis__row:hover { background: var(--soft); }
+.nt-tulis__row input { width: 17px; height: 17px; margin: 0; accent-color: var(--ink); flex: none; }
+.nt-tulis__info { padding: 16px 12px; font-size: 13px; text-align: center; color: var(--muted); }
+.nt-tulis textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
+.nt-tulis__go { width: 100%; justify-content: center; min-height: 44px; }
+#nt-err:empty { display: none; }
+#nt-err { color: var(--red); font-size: 13px; }

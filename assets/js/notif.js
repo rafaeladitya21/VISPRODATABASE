@@ -262,7 +262,7 @@
       var head = g !== grup ? '<li class="nt__grp">' + g + '</li>' : '';
       grup = g;
       // Ikon garis kecil per jenis: plot = jadwal, tugas = penugasan, tugas_ingat = pengingat deadline, slip = slip gaji
-      var ic = n.jenis === 'tugas_ingat' ? 'ri-time-line' : n.jenis === 'tugas' ? 'ri-task-line' : n.jenis === 'slip' ? 'ri-file-list-3-line' : 'ri-calendar-line';
+      var ic = n.jenis === 'tugas_ingat' ? 'ri-time-line' : n.jenis === 'tugas' ? 'ri-task-line' : n.jenis === 'slip' ? 'ri-file-list-3-line' : n.jenis === 'pesan' ? 'ri-chat-3-line' : 'ri-calendar-line';
       return head + '<li><a class="nt__item' + (n.dibaca ? '' : ' is-new') + (telat ? ' is-late' : '') + '" href="' + esc(n.link || '#') + '" data-nt="' + n.id + '">' +
         '<i class="nt__ic ' + ic + '" aria-hidden="true"></i>' +
         '<span class="nt__txt"><span class="nt__top"><b>' + esc(judulOf(n.judul)) + '</b><em class="num">' + esc(jamOf(d)) + '</em></span>' +
@@ -377,6 +377,94 @@
       MH.toast(d.ok ? 'Notifikasi tes dikirim — kunci HP untuk mencoba' : 'Notifikasi tes gagal dikirim. Coba izinkan ulang.');
     }, function (e) { MH.toast(e.message); }).then(function () { tesBtn.disabled = false; });
   });
+
+  /* ---------- Kirim pesan ke tim (khusus Admin) — api/notif.php?aksi=penerima / ?aksi=kirim ---------- */
+  var kirimBtn = document.getElementById('nt-kirim');
+  if (kirimBtn) kirimBtn.addEventListener('click', function () { buka(false); tulisPesan(); });
+  function tulisPesan() {
+    var dlg = document.createElement('dialog');
+    dlg.className = 'modal nt-tulis';
+    dlg.setAttribute('aria-labelledby', 'nt-tulis-title');
+    dlg.innerHTML =
+      '<div class="window__bar"><span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="window__name" id="nt-tulis-title">Kirim pesan</span>' +
+      '<button class="btn-icon modal__close" type="button" data-x aria-label="Tutup">' + MH.icon('x') + '</button></div>' +
+      '<form class="window__body" novalidate autocomplete="off">' +
+        '<div class="field"><div class="nt-tulis__lbl"><label class="field__label" for="nt-cari">Kepada</label><span class="nt-tulis__n num" id="nt-n">0 dipilih</span></div>' +
+          '<div class="nt-tulis__chips" id="nt-chips"></div>' +
+          '<input class="input" id="nt-cari" placeholder="Cari nama…" autocomplete="off" data-form-type="other">' +
+          '<div class="nt-tulis__list" id="nt-orang"><p class="nt-tulis__info">Memuat…</p></div></div>' +
+        '<div class="field"><label class="field__label" for="nt-judul">Judul <span class="nt-tulis__opt">(opsional)</span></label>' +
+          '<input class="input" id="nt-judul" maxlength="100" placeholder="Kosongkan → “Pesan dari ' + esc(root.getAttribute('data-nama') || 'Admin') + '”"></div>' +
+        '<div class="field"><div class="nt-tulis__lbl"><label class="field__label" for="nt-pesan">Pesan</label><span class="nt-tulis__n num" id="nt-sisa">0/500</span></div>' +
+          '<textarea class="input" id="nt-pesan" rows="4" maxlength="500" placeholder="Tulis pesan…"></textarea></div>' +
+        '<div class="field__msg" id="nt-err" aria-live="polite"></div>' +
+        '<button class="btn btn--primary nt-tulis__go" type="submit" id="nt-go" disabled><span class="spinner btn__spinner" aria-hidden="true"></span><span>Kirim</span></button>' +
+      '</form>';
+    document.body.appendChild(dlg);
+    var $q = function (s) { return dlg.querySelector(s); };
+    var orang = [], pilih = {}, q = '';
+    var tutup = function () { MH.closeModal(dlg); setTimeout(function () { dlg.remove(); }, 300); };
+    dlg.addEventListener('cancel', function (e) { e.preventDefault(); tutup(); });
+    $q('[data-x]').addEventListener('click', tutup);
+
+    function ids() { return Object.keys(pilih).map(Number); }
+    function sync() {
+      var n = ids().length, len = $q('#nt-pesan').value.trim().length;
+      $q('#nt-n').textContent = n + ' dipilih';
+      $q('#nt-sisa').textContent = $q('#nt-pesan').value.length + '/500';
+      $q('#nt-go').disabled = !n || !len;
+      $q('#nt-go').lastChild.textContent = n ? 'Kirim ke ' + n + ' orang' : 'Kirim';
+      $q('#nt-chips').innerHTML = orang.filter(function (o) { return pilih[o.id]; }).map(function (o) {
+        return '<button type="button" class="nt-chip" data-un="' + o.id + '">' + esc(o.name) + '<i class="ri-close-line" aria-hidden="true"></i></button>';
+      }).join('');
+    }
+    function renderOrang() {
+      var cari = q.toLowerCase(), grup = '', rows = orang.filter(function (o) { return !cari || o.name.toLowerCase().indexOf(cari) >= 0; });
+      $q('#nt-orang').innerHTML = rows.length ? rows.map(function (o) {
+        var head = '';
+        if (o.grup !== grup) {
+          grup = o.grup;
+          head = '<div class="nt-tulis__grp"><span>' + esc(grup) + '</span>' + (cari ? '' : '<button type="button" data-semua="' + esc(grup) + '">Pilih semua</button>') + '</div>';
+        }
+        return head + '<label class="nt-tulis__row"><input type="checkbox" value="' + o.id + '"' + (pilih[o.id] ? ' checked' : '') + '><span>' + esc(o.name) + '</span></label>';
+      }).join('') : '<p class="nt-tulis__info">Tidak ada nama yang cocok.</p>';
+    }
+    $q('#nt-orang').addEventListener('change', function (e) {
+      if (e.target.type !== 'checkbox') return;
+      if (e.target.checked) pilih[e.target.value] = 1; else delete pilih[e.target.value];
+      sync();
+    });
+    $q('#nt-orang').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-semua]');
+      if (!b) return;
+      var g = orang.filter(function (o) { return o.grup === b.getAttribute('data-semua'); });
+      var semua = g.every(function (o) { return pilih[o.id]; });
+      g.forEach(function (o) { if (semua) delete pilih[o.id]; else pilih[o.id] = 1; });
+      renderOrang(); sync();
+    });
+    $q('#nt-chips').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-un]');
+      if (!b) return;
+      delete pilih[b.getAttribute('data-un')];
+      renderOrang(); sync();
+    });
+    $q('#nt-cari').addEventListener('input', function () { q = this.value.trim(); renderOrang(); });
+    $q('#nt-pesan').addEventListener('input', sync);
+    $q('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var go = $q('#nt-go');
+      if (go.disabled) return;
+      go.disabled = true; go.classList.add('is-loading'); $q('#nt-err').textContent = '';
+      MH.api('api/notif.php?aksi=kirim', { method: 'POST', body: { ke: ids(), judul: $q('#nt-judul').value, pesan: $q('#nt-pesan').value } })
+        .then(function (d) { tutup(); MH.toast('Pesan terkirim ke ' + d.terkirim + ' orang'); },
+              function (err) { $q('#nt-err').textContent = err.message; go.disabled = false; })
+        .then(function () { go.classList.remove('is-loading'); });
+    });
+    MH.openModal(dlg);
+    MH.api('api/notif.php?aksi=penerima').then(function (d) { orang = d.items || []; renderOrang(); sync(); },
+      function (err) { $q('#nt-orang').innerHTML = '<p class="nt-tulis__info">' + esc(err.message) + '</p>'; });
+  }
 
   load();
   pasangPush(false);           // izin sudah ada → pastikan HP ini terdaftar ke akun yang login

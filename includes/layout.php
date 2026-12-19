@@ -64,12 +64,15 @@ function layout_start(string $title, string $active): void
         </a>
         <?php if (in_array(user_area($user), ['admin', 'karyawan', 'magang'], true)): ?>
         <!-- Notifikasi (crew: diplot / tugas · admin: salinan semuanya) — assets/js/notif.js ↔ api/notif.php -->
-        <div class="nt" data-uid="<?= (int)$user['id'] ?>" data-area="<?= e(user_area($user)) ?>">
+        <div class="nt" data-uid="<?= (int)$user['id'] ?>" data-nama="<?= e(explode(' ', trim((string)$user['name']))[0]) ?>" data-area="<?= e(user_area($user)) ?>">
           <button type="button" class="topbar__btn nt__btn" id="nt-btn" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false" aria-controls="nt-panel">
             <i class="ri-notification-3-line" aria-hidden="true"></i><b class="nt__badge num" id="nt-badge" hidden>0</b>
           </button>
           <div class="nt__panel" id="nt-panel" role="dialog" aria-label="Notifikasi" hidden>
             <div class="nt__head"><button type="button" class="nt__close" id="nt-close" aria-label="Tutup notifikasi"><i class="ri-arrow-left-s-line" aria-hidden="true"></i></button><strong>Notifikasi</strong><button type="button" class="nt__all" id="nt-all">Baca semua</button></div>
+            <?php if (user_area($user) === 'admin'): ?>
+            <button type="button" class="nt__enable nt__kirim" id="nt-kirim"><i class="ri-chat-new-line" aria-hidden="true"></i>Kirim pesan ke tim</button>
+            <?php endif; ?>
             <button type="button" class="nt__enable" id="nt-enable" hidden><i class="ri-volume-up-line" aria-hidden="true"></i>Aktifkan suara &amp; notifikasi HP</button>
             <button type="button" class="nt__enable" id="nt-ios" hidden><i class="ri-smartphone-line" aria-hidden="true"></i>iPhone: pasang aplikasi supaya notifikasi masuk saat HP terkunci</button>
             <button type="button" class="nt__enable nt__tes" id="nt-tes" hidden><i class="ri-send-plane-line" aria-hidden="true"></i>Kirim notifikasi tes ke HP ini</button>
