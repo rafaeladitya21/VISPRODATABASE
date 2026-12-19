@@ -15,6 +15,8 @@
  */
 declare(strict_types=1);
 require_once __DIR__ . '/db.php';
+// API: tampung semua keluaran supaya peringatan PHP nyasar (display_errors di Vercel) tidak merusak JSON — json_response() membuang & mencatatnya
+if (defined('API_REQUEST') && ob_get_level() === 0) ob_start();
 
 $user = current_user();
 

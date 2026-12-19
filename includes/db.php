@@ -376,6 +376,11 @@ function json_response(array $data, int $status = 200): never
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    // Keluaran SETELAH JSON (fungsi shutdown: push, session, peringatan PHP) ditelan supaya jawaban tetap JSON yang sah
+    ob_start(static function (string $buf): string {
+        if (trim($buf) !== '') error_log('[json] keluaran setelah respons dibuang: ' . mb_substr(preg_replace('/\s+/', ' ', strip_tags($buf)), 0, 400));
+        return '';
+    });
     exit;
 }
 
