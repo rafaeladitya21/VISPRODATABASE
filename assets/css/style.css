@@ -6904,3 +6904,10 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .nt-tulis__go { width: 100%; justify-content: center; min-height: 44px; }
 #nt-err:empty { display: none; }
 #nt-err { color: var(--red); font-size: 13px; }
+
+/* Tombol hapus 2 ketukan ("Yakin hapus?"): di HP status :hover menempel setelah diketuk dan menimpa latar merah
+   (teks putih di latar abu-abu → tak terbaca). Kunci warnanya untuk semua status; putih tetap, tidak ikut tema. */
+.tg-del.is-armed, .tg-del.is-armed:hover:not(:disabled), .tg-del.is-armed:focus, .tg-del.is-armed:active,
+.ly-del.is-armed, .ly-del.is-armed:hover:not(:disabled), .ly-del.is-armed:focus, .ly-del.is-armed:active {
+  color: #fff; background: var(--red); border-color: var(--red);
+}
