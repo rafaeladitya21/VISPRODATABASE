@@ -7002,3 +7002,14 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   .nh-search { flex: none; }
   .nh-av { width: 32px; height: 32px; font-size: 11.5px; }
 }
+
+/* Production Plan (HP): bar "Sedang diedit" tidak boleh melebihi layar — status menyusut (elipsis), tombol Simpan turun ke baris sendiri */
+@media (max-width: 640px) {
+  .editbar { max-width: 100%; }
+  .editbar__info { width: 100%; }
+  .editbar__actions { flex-wrap: wrap; gap: 8px 10px; min-width: 0; }
+  .editbar__status { flex: 1 1 0; min-width: 0; overflow: hidden; }
+  .editbar__status > * { min-width: 0; }
+  .editbar__err { max-width: none; }
+  #eb-save { order: 9; flex: 1 1 100%; justify-content: center; height: 44px; }
+}
