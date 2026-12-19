@@ -10,7 +10,9 @@ const LEAD_STAGES     = ['HOLD', 'DEAL', 'REFUSING'];
 const LEAD_CATEGORIES = ['HOT', 'WARM', 'COLD'];
 const LEAD_SOURCES    = ['Relasi', 'Instagram', 'Omvis', 'Lainnya'];
 
-const LEAD_SQL = "SELECT l.*, t.invoice_no, c.code AS customer_code
+// last_at = aktivitas terakhir (riwayat lead_logs: dibuat, diubah, "sudah dihubungi") → tanda "perlu dihubungi" di halaman Leads
+const LEAD_SQL = "SELECT l.*, t.invoice_no, c.code AS customer_code,
+        (SELECT MAX(g.created_at) FROM lead_logs g WHERE g.lead_id = l.id) AS last_at
     FROM leads l
     LEFT JOIN transactions t ON t.id = l.transaction_id
     LEFT JOIN customers c ON c.id = l.customer_id";
@@ -40,6 +42,7 @@ function lead_row(array $r): array
         'invoice_no'     => $r['invoice_no'] ?? null,
         'created_at'     => $r['created_at'],
         'updated_at'     => $r['updated_at'],
+        'last_at'        => $r['last_at'] ?? null,
     ];
 }
 

@@ -1,7 +1,8 @@
 <?php
 /**
  * Leads — CRM sederhana: calon klien dari kontak masuk sampai deal (data: api/leads.php).
- * URL: leads.php[?view=pipeline|table][&lead=ID → buka detail]
+ * Tampilan sederhana (2026-12-19): tab Follow-up / Deal / Ditolak, kartu dengan tombol langsung (WA, Deal, Tolak),
+ * detail = ringkasan baca + tombol Ubah. URL: leads.php[?tab=deal|refusing][&lead=ID → buka detail]
  */
 declare(strict_types=1);
 require __DIR__ . '/includes/auth-check.php';
@@ -18,116 +19,64 @@ layout_start('Leads', 'leads');
 <header class="page-head fbu">
   <div>
     <h1 class="page-head__title">Leads</h1>
-    <p class="page-head__sub">Calon klien dari kontak masuk sampai deal</p>
+    <!-- Ringkasan satu baris: perlu follow-up · potensi · deal bulan ini -->
+    <p class="page-head__sub lx-sum" id="lx-sum">Memuat…</p>
   </div>
   <div class="page-head__actions">
-    <button class="btn btn--secondary" type="button" id="ld-import"><?= ld_icon(L_UPLOAD) ?>Import CSV</button>
+    <div class="lx-more">
+      <button class="btn-icon lx-more__btn" type="button" id="lx-more" aria-haspopup="menu" aria-expanded="false" aria-label="Menu lainnya">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      </button>
+      <div class="lx-menu" id="lx-menu" role="menu" hidden>
+        <button type="button" role="menuitem" id="ld-import"><?= ld_icon(L_UPLOAD) ?>Import CSV</button>
+      </div>
+    </div>
     <button class="btn btn--primary" type="button" id="ld-add"><?= ld_icon(L_PLUS) ?>Tambah Lead</button>
   </div>
 </header>
 
 <div id="ld-error" hidden></div>
 
-<!-- Ringkasan -->
-<section class="kpis ld-kpis" aria-label="Ringkasan leads">
-  <article class="card kpi fbu" data-peek="ld-total">
-    <p class="kpi__label">Total leads</p>
-    <p class="kpi__value num" id="k-total">—</p>
-    <p class="kpi__sub" id="k-total-sub">&nbsp;</p>
-  </article>
-  <article class="card kpi kpi--dark fbu" data-peek="ld-deal">
-    <p class="kpi__label">Deal</p>
-    <p class="kpi__value num" id="k-deal">—</p>
-    <p class="kpi__sub"><span class="num" id="k-conv">—</span> konversi</p>
-  </article>
-  <article class="card kpi fbu" data-peek="ld-hold">
-    <p class="kpi__label">Hold – perlu follow-up</p>
-    <p class="kpi__value num" id="k-hold">—</p>
-    <p class="kpi__sub">Potensi <span class="num" id="k-pot">—</span></p>
-  </article>
-  <article class="card kpi fbu" data-peek="ld-val">
-    <p class="kpi__label">Total nilai dealing</p>
-    <p class="kpi__value num" id="k-dealval">—</p>
-    <p class="kpi__sub">dari lead berstatus Deal</p>
-  </article>
-</section>
+<!-- Tab tahapan -->
+<div class="lx-tabs fbu" role="tablist" aria-label="Tahapan lead" id="lx-tabs">
+  <button type="button" role="tab" class="lx-tab" data-tab="HOLD" aria-selected="true">Follow-up <span class="lx-tab__n num" data-n="HOLD">0</span></button>
+  <button type="button" role="tab" class="lx-tab" data-tab="DEAL" aria-selected="false">Deal <span class="lx-tab__n num" data-n="DEAL">0</span></button>
+  <button type="button" role="tab" class="lx-tab" data-tab="REFUSING" aria-selected="false">Ditolak <span class="lx-tab__n num" data-n="REFUSING">0</span></button>
+</div>
 
-<!-- Sumber leads -->
-<section class="card ld-sources fbu" aria-labelledby="src-title">
-  <div class="card__head">
-    <h2 class="card__title" id="src-title">Sumber leads</h2>
-    <ul class="legend ld-legend">
-      <li><i class="legend__dot legend__dot--1"></i>Deal</li>
-      <li><i class="legend__dot legend__dot--track"></i>Belum deal</li>
-    </ul>
-  </div>
-  <div class="ld-src" id="ld-src"></div>
-</section>
-
-<!-- Filter -->
-<div class="ld-tools fbu">
-  <label class="search">
+<!-- Cari + filter (disembunyikan di tombol Filter) -->
+<div class="lx-tools fbu">
+  <label class="search lx-search">
     <span class="sr-only">Cari nama, perusahaan, atau layanan</span>
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input class="input" type="search" id="ld-search" name="q_led_3m8" placeholder="Cari nama, perusahaan, layanan…"
            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
   </label>
-  <div class="seg ld-chips" id="ld-cat" role="group" aria-label="Filter kategori"></div>
-  <div class="seg ld-chips" id="ld-srcf" role="group" aria-label="Filter sumber"></div>
-  <label class="ld-pic">
-    <span class="sr-only">Filter PIC</span>
-    <select class="input" id="ld-pic" name="sel_pic_2c5" autocomplete="off" data-lpignore="true" data-form-type="other">
-      <option value="">Semua PIC</option>
+  <button class="btn btn--secondary lx-filter-btn" type="button" id="lx-filter-btn" aria-expanded="false" aria-controls="lx-filter">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter<span class="lx-filter-n num" id="lx-filter-n" hidden></span>
+  </button>
+</div>
+<div class="card lx-filter" id="lx-filter" hidden>
+  <div class="lx-filter__row"><span class="lx-filter__lbl">Kategori</span><div class="seg ld-chips" id="ld-cat" role="group" aria-label="Filter kategori"></div></div>
+  <div class="lx-filter__row"><span class="lx-filter__lbl">Sumber</span><div class="seg ld-chips" id="ld-srcf" role="group" aria-label="Filter sumber"></div></div>
+  <div class="lx-filter__row">
+    <span class="lx-filter__lbl">PIC</span>
+    <select class="input lx-filter__sel" id="ld-pic" name="sel_pic_2c5" autocomplete="off" data-lpignore="true" data-form-type="other"><option value="">Semua PIC</option></select>
+    <span class="lx-filter__lbl">Urutkan</span>
+    <select class="input lx-filter__sel" id="lx-sort" name="sel_sort_4k1" autocomplete="off" data-lpignore="true" data-form-type="other">
+      <option value="new">Terbaru masuk</option>
+      <option value="value">Nilai terbesar</option>
+      <option value="event">Event terdekat</option>
     </select>
-  </label>
-  <div class="seg ld-view" role="group" aria-label="Tampilan" data-tabs-content="#ld-board">
-    <button type="button" class="seg__btn" data-view="pipeline" aria-pressed="true">Pipeline</button>
-    <button type="button" class="seg__btn" data-view="table" aria-pressed="false">Tabel</button>
+    <button class="btn btn--secondary lx-filter__reset" type="button" id="lx-reset">Hapus filter</button>
   </div>
 </div>
 
-<!-- Pipeline -->
-<section class="ld-board fbu" id="ld-board" aria-label="Pipeline leads">
-  <?php foreach (['HOLD' => 'Hold', 'DEAL' => 'Deal', 'REFUSING' => 'Refusing'] as $k => $label): ?>
-  <div class="ld-col" data-stage="<?= $k ?>" aria-labelledby="col-<?= $k ?>">
-    <header class="ld-col__head">
-      <span class="ld-dot ld-dot--<?= strtolower($k) ?>" aria-hidden="true"></span>
-      <h2 class="ld-col__name" id="col-<?= $k ?>"><?= $label ?></h2>
-      <span class="ld-col__count num" data-count></span>
-      <span class="ld-col__sum num" data-sum></span>
-    </header>
-    <div class="ld-col__list" data-list></div>
-  </div>
-  <?php endforeach; ?>
-</section>
-<p class="sr-only" id="ld-dnd-help">Seret kartu ke kolom lain untuk mengganti tahapan, atau buka kartu lalu pilih tahapan di panel detail.</p>
+<!-- Daftar lead -->
+<section class="lx-list fbu" id="lx-list" aria-live="polite" aria-label="Daftar lead"><p class="upc__empty">Memuat…</p></section>
 <div class="sr-only" aria-live="polite" id="ld-live"></div>
 
-<!-- Tabel -->
-<section class="card card--flush fbu" id="ld-table" hidden>
-  <div class="table-wrap">
-    <table class="table ld-table">
-      <thead>
-        <tr>
-          <th class="c" style="width:48px">No</th>
-          <th aria-sort="none"><button type="button" class="th-sort" data-sort="client_name">Client</button></th>
-          <th aria-sort="none"><button type="button" class="th-sort" data-sort="services">Kebutuhan Layanan</button></th>
-          <th aria-sort="none"><button type="button" class="th-sort" data-sort="lead_date">Leads Masuk</button></th>
-          <th aria-sort="none"><button type="button" class="th-sort" data-sort="event">Perkiraan Event</button></th>
-          <th aria-sort="none"><button type="button" class="th-sort" data-sort="category">Kategori</button></th>
-          <th aria-sort="none"><button type="button" class="th-sort" data-sort="source">Sumber</button></th>
-          <th aria-sort="none"><button type="button" class="th-sort" data-sort="stage">Tahapan</button></th>
-          <th class="r" aria-sort="none"><button type="button" class="th-sort" data-sort="contract_value">Nilai Kontrak</button></th>
-          <th class="r" aria-sort="none"><button type="button" class="th-sort" data-sort="deal_value">Nilai Dealing</button></th>
-          <th aria-sort="none"><button type="button" class="th-sort" data-sort="pic">PIC</button></th>
-        </tr>
-      </thead>
-      <tbody id="ld-tbody"></tbody>
-    </table>
-  </div>
-</section>
-
-<!-- Modal tambah lead -->
+<!-- Modal tambah lead: wajib nama, WA, layanan; sisanya di "Detail lainnya" -->
 <dialog class="modal ld-modal" id="add-modal" aria-labelledby="add-title">
   <div class="window__bar">
     <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -135,59 +84,61 @@ layout_start('Leads', 'leads');
     <button class="btn-icon modal__close" type="button" data-close aria-label="Tutup"><?= ld_icon(L_X) ?></button>
   </div>
   <form class="window__body" id="add-form" novalidate autocomplete="off" data-form-type="other">
-    <div class="grid2">
-      <div class="field">
-        <label class="field__label" for="a-name">Nama client</label>
-        <input class="input" id="a-name" name="client_name" maxlength="150" required aria-describedby="a-name-err" autocomplete="off" data-lpignore="true" data-form-type="other">
-        <div class="field__msg" id="a-name-err" aria-live="polite"></div>
-      </div>
-      <div class="field">
-        <label class="field__label" for="a-company">Perusahaan</label>
-        <input class="input" id="a-company" name="company" maxlength="150" autocomplete="off" data-lpignore="true" data-form-type="other">
-      </div>
-      <div class="field">
-        <label class="field__label" for="a-wa">No. WhatsApp</label>
-        <input class="input" id="a-wa" name="whatsapp" type="tel" inputmode="tel" maxlength="30" placeholder="08123456789" autocomplete="off" data-lpignore="true" data-form-type="other">
-      </div>
-      <div class="field">
-        <label class="field__label" for="a-date">Tgl leads masuk</label>
-        <input class="input" id="a-date" name="lead_date" type="date">
-      </div>
-      <div class="field">
-        <label class="field__label" for="a-event">Perkiraan tgl event</label>
-        <input class="input" id="a-event" name="event" maxlength="60" placeholder="22 November 2026 / Akhir November" autocomplete="off" data-lpignore="true" data-form-type="other" aria-describedby="a-event-hint">
-        <p class="field__hint" id="a-event-hint">Tanggal pasti tersimpan sebagai tanggal event; teks lain sebagai perkiraan.</p>
-      </div>
-      <div class="field">
-        <label class="field__label" for="a-services">Kebutuhan layanan</label>
-        <input class="input" id="a-services" name="services" maxlength="160" placeholder="Livecam, Dokumentasi" autocomplete="off" data-lpignore="true" data-form-type="other">
-      </div>
+    <div class="field">
+      <label class="field__label" for="a-name">Nama client</label>
+      <input class="input" id="a-name" name="client_name" maxlength="150" required aria-describedby="a-name-err" autocomplete="off" data-lpignore="true" data-form-type="other">
+      <div class="field__msg" id="a-name-err" aria-live="polite"></div>
     </div>
-    <fieldset class="field ld-fieldset">
-      <legend class="field__label">Kategori</legend>
-      <div class="seg ld-seg" role="radiogroup">
-        <?php foreach (LEAD_CATEGORIES as $c): ?>
-          <label class="seg__opt"><input type="radio" name="category" value="<?= $c ?>"><span><?= $c ?></span></label>
-        <?php endforeach; ?>
-      </div>
-    </fieldset>
-    <div class="grid2">
-      <div class="field">
-        <label class="field__label" for="a-source">Sumber</label>
-        <select class="input" id="a-source" name="source">
-          <option value="">Pilih sumber…</option>
-          <?php foreach (LEAD_SOURCES as $s): ?><option value="<?= $s ?>"><?= $s ?></option><?php endforeach; ?>
-        </select>
-      </div>
-      <div class="field">
-        <label class="field__label" for="a-value">Nilai kontrak</label>
-        <input class="input input--money" id="a-value" name="contract_value" placeholder="Rp 0">
-      </div>
-      <div class="field">
-        <label class="field__label" for="a-pic">PIC</label>
-        <input class="input" id="a-pic" name="pic" maxlength="60" value="<?= e($user['name']) ?>" autocomplete="off" data-lpignore="true" data-form-type="other">
-      </div>
+    <div class="field">
+      <label class="field__label" for="a-wa">No. WhatsApp</label>
+      <input class="input" id="a-wa" name="whatsapp" type="tel" inputmode="tel" maxlength="30" placeholder="08123456789" required aria-describedby="a-wa-err" autocomplete="off" data-lpignore="true" data-form-type="other">
+      <div class="field__msg" id="a-wa-err" aria-live="polite"></div>
     </div>
+    <div class="field">
+      <label class="field__label" for="a-services">Butuh layanan apa?</label>
+      <input class="input" id="a-services" name="services" maxlength="160" placeholder="Livecam, Dokumentasi" required aria-describedby="a-services-err" autocomplete="off" data-lpignore="true" data-form-type="other">
+      <div class="field__msg" id="a-services-err" aria-live="polite"></div>
+    </div>
+    <details class="lx-more-fields">
+      <summary>Detail lainnya <small>(boleh dikosongkan)</small></summary>
+      <div class="grid2">
+        <div class="field">
+          <label class="field__label" for="a-company">Perusahaan</label>
+          <input class="input" id="a-company" name="company" maxlength="150" autocomplete="off" data-lpignore="true" data-form-type="other">
+        </div>
+        <div class="field">
+          <label class="field__label" for="a-event">Perkiraan tgl event</label>
+          <input class="input" id="a-event" name="event" maxlength="60" placeholder="22 November 2026 / Akhir November" autocomplete="off" data-lpignore="true" data-form-type="other">
+        </div>
+        <div class="field">
+          <label class="field__label" for="a-value">Perkiraan nilai</label>
+          <input class="input input--money" id="a-value" name="contract_value" placeholder="Rp 0">
+        </div>
+        <div class="field">
+          <label class="field__label" for="a-source">Tahu dari mana?</label>
+          <select class="input" id="a-source" name="source">
+            <option value="">Pilih sumber…</option>
+            <?php foreach (LEAD_SOURCES as $s): ?><option value="<?= $s ?>"><?= $s ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="a-date">Tgl leads masuk</label>
+          <input class="input" id="a-date" name="lead_date" type="date">
+        </div>
+        <div class="field">
+          <label class="field__label" for="a-pic">PIC</label>
+          <input class="input" id="a-pic" name="pic" maxlength="60" value="<?= e($user['name']) ?>" autocomplete="off" data-lpignore="true" data-form-type="other">
+        </div>
+      </div>
+      <fieldset class="field ld-fieldset">
+        <legend class="field__label">Seberapa serius?</legend>
+        <div class="seg ld-seg" role="radiogroup">
+          <?php foreach (['HOT' => 'HOT · siap deal', 'WARM' => 'WARM · tertarik', 'COLD' => 'COLD · baru tanya'] as $c => $lbl): ?>
+            <label class="seg__opt"><input type="radio" name="category" value="<?= $c ?>"><span><?= $lbl ?></span></label>
+          <?php endforeach; ?>
+        </div>
+      </fieldset>
+    </details>
     <div id="add-error" hidden></div>
     <div class="modal__actions">
       <button class="btn btn--secondary" type="button" data-close>Batal</button>
@@ -233,7 +184,7 @@ layout_start('Leads', 'leads');
     <div class="drawer__body" id="dl-body"></div>
   </aside>
 </div>
-<?php layout_end(['peek.js', 'leads.js'], [
+<?php layout_end(['leads.js'], [
     'lead_sources' => LEAD_SOURCES, 'lead_categories' => LEAD_CATEGORIES, 'lead_stages' => LEAD_STAGES,
     'me' => $user['name'],
 ]); ?>

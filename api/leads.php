@@ -10,6 +10,7 @@
  *   POST   ?action=import  {csv, commit:false}  → pratinjau import CSV (Google Sheet)
  *                          {csv, commit:true}   → simpan (duplikat dilewati)
  *   POST   ?action=convert {id}                 → buat/cari customer + transaksi dari lead Deal
+ *   POST   ?action=followup {id, catatan?}      → catat "sudah dihubungi" di riwayat (menghapus tanda perlu dihubungi)
  * "event" = teks perkiraan event: tanggal yang bisa dibaca → event_date, selain itu → event_estimate.
  */
 declare(strict_types=1);
@@ -316,6 +317,16 @@ try {
         $pdo->prepare('UPDATE leads SET customer_id = ?, transaction_id = ? WHERE id = ?')->execute([$cust['id'], $txId, $id]);
         lead_log($id, 'convert', 'Transaksi ' . $tx['invoice_no'] . ' dibuat · customer ' . $cust['code'] . ($newCustomer ? ' (baru)' : ''), $uid);
         json_response(['ok' => true, 'invoice_no' => $tx['invoice_no'], 'customer_code' => $cust['code'], 'new_customer' => $newCustomer]);
+    }
+
+    /* ---------------- Sudah dihubungi (follow-up) ---------------- */
+    if ($method === 'POST' && $action === 'followup') {
+        $in = read_json();
+        $id = (int)($in['id'] ?? 0);
+        if (!lead_get($id)) json_error('Lead tidak ditemukan.', 404);
+        $cat = trim((string)($in['catatan'] ?? ''));
+        lead_log($id, 'followup', 'Sudah dihubungi' . ($cat !== '' ? ' · ' . $cat : ''), $uid);
+        json_response(lead_detail($id));
     }
 
     /* ---------------- Tambah ---------------- */
