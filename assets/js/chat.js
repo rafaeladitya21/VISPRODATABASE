@@ -11,6 +11,13 @@
   var HP = window.matchMedia('(max-width: 640px)');
   var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
+  /* Stiker: disimpan sebagai teks pendek (tanpa file / kolom baru); gambar = logo yang sudah dimuat aplikasi */
+  var STIKER = { vispro: '::stiker:vispro::' };
+  function stikerDari(isi) { for (var k in STIKER) if (STIKER[k] === String(isi || '').trim()) return k; return null; }
+  function stikerHtml() {
+    return '<span class="stk" role="img" aria-label="Stiker Visual Production"><img src="assets/img/logo-mark.png" alt="" draggable="false"></span>';
+  }
+
   var st = {
     buka: false, siap: false, memuat: false, me: 0, anggota: 0,
     msgs: [],            // pesan urut id (termasuk yang masih dikirim: id null, cid)
@@ -44,8 +51,10 @@
     '</header>' +
     '<div class="chat__body" id="chat-body"><div class="chat__list" id="chat-list" aria-live="polite"></div></div>' +
     '<button type="button" class="chat__down" id="chat-down" aria-label="Ke pesan terbaru" hidden><i class="ri-arrow-down-s-line" aria-hidden="true"></i><b class="num" hidden>0</b></button>' +
+    '<div class="chat__tray" id="chat-tray" hidden><span class="chat__tray-t">Stiker</span>' +
+      '<button type="button" class="chat__stkpick" data-stiker="vispro" aria-label="Kirim stiker Visual Production">' + stikerHtml() + '</button></div>' +
     '<form class="chat__form" id="chat-form" autocomplete="off">' +
-      '<div class="chat__field"><textarea class="chat__input" id="chat-input" rows="1" maxlength="2000" placeholder="Ketik pesan" aria-label="Ketik pesan"></textarea></div>' +
+      '<div class="chat__field"><button type="button" class="chat__ibtn" id="chat-stk" aria-label="Stiker" aria-expanded="false" aria-controls="chat-tray"><i class="ri-emoji-sticker-line" aria-hidden="true"></i></button><textarea class="chat__input" id="chat-input" rows="1" maxlength="2000" placeholder="Ketik pesan" aria-label="Ketik pesan"></textarea></div>' +
       '<button type="submit" class="chat__send" aria-label="Kirim"><i class="ri-send-plane-2-fill" aria-hidden="true"></i></button>' +
     '</form>';
 
@@ -93,23 +102,26 @@
   function nodePesan(m, prev, pop) {
     var keluar = m.uid === st.me;
     var pertama = !prev || prev.uid !== m.uid || (prev.t || '').slice(0, 10) !== (m.t || '').slice(0, 10);
+    var stiker = !m.hapus && stikerDari(m.isi);
     var el = document.createElement('div');
     el.className = 'cm ' + (keluar ? 'cm--out' : 'cm--in') + (pertama ? ' cm--first' : '') +
-      (m.hapus ? ' cm--del' : '') + (!m.hapus && emojiSaja(m.isi) ? ' cm--emoji' : '') +
+      (m.hapus ? ' cm--del' : '') + (stiker ? ' cm--stiker' : (!m.hapus && emojiSaja(m.isi) ? ' cm--emoji' : '')) +
       (m.id ? '' : ' cm--pending') + (m.gagal ? ' cm--fail' : '') + (pop ? ' cm--pop' : '');
     if (m.id) el.dataset.id = m.id;
     if (m.cid) el.dataset.cid = m.cid;
     var nama = !keluar && pertama ? '<span class="cm__name" style="--h:' + hue(m.uid) + '">' + esc(m.nama) + '</span>' : '';
     var isi = m.hapus
       ? '<span class="cm__txt"><i class="ri-forbid-line" aria-hidden="true"></i> Pesan ini dihapus</span>'
-      : '<span class="cm__txt">' + teks(m.isi) + '</span>';
+      : stiker ? stikerHtml() : '<span class="cm__txt">' + teks(m.isi) + '</span>';
     var tanda = keluar && !m.hapus
       ? (m.gagal ? '<i class="ri-error-warning-fill" aria-hidden="true"></i>' : m.id ? '<i class="ri-check-line" aria-hidden="true"></i>' : '<i class="ri-time-line" aria-hidden="true"></i>')
       : '';
     el.innerHTML = '<div class="cm__bub">' + nama + isi + '<span class="cm__meta"><time>' + jam(m.t) + '</time>' + tanda + '</span></div>' +
       (m.gagal ? '<button type="button" class="cm__act cm__retry">Gagal terkirim · ketuk untuk kirim ulang</button>' : '') +
       (keluar && m.id && !m.hapus ? '<button type="button" class="cm__act cm__del">Hapus pesan</button>' : '');
-    if (pop) el.addEventListener('animationend', function () { el.classList.remove('cm--pop'); }, { once: true });
+    // Stiker punya beberapa animasi bertingkat → class dilepas setelah semuanya selesai
+    if (pop && stiker) setTimeout(function () { el.classList.remove('cm--pop'); }, 1600);
+    else if (pop) el.addEventListener('animationend', function () { el.classList.remove('cm--pop'); }, { once: true });
     return el;
   }
   function chipTgl(tgl) {
@@ -341,10 +353,34 @@
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 132) + 'px';
   }
+  function kirimIsi(isi) {
+    var d = new Date();
+    var m = {
+      id: null, cid: 'c' + Date.now() + Math.random().toString(36).slice(2, 6), uid: st.me, nama: '', isi: isi, hapus: false,
+      t: hariIni() + 'T' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)
+    };
+    tambah(m, true);
+    keBawah(true);
+    kirim(m);
+  }
+  var tray = box.querySelector('#chat-tray'), stkBtn = box.querySelector('#chat-stk');
+  function baki(buka) {
+    tray.hidden = !buka;
+    stkBtn.setAttribute('aria-expanded', buka ? 'true' : 'false');
+    stkBtn.classList.toggle('is-on', buka);
+  }
+  stkBtn.addEventListener('click', function () { baki(tray.hidden); });
+  tray.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-stiker]');
+    if (!b || !st.siap) return;
+    baki(false);
+    kirimIsi(STIKER[b.dataset.stiker]);
+  });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var isi = input.value.replace(/\s+$/, '').replace(/^\s*\n/, '');
     if (!isi.trim() || !st.siap) return;
+    baki(false);
     var d = new Date();
     var m = {
       id: null, cid: 'c' + Date.now() + Math.random().toString(36).slice(2, 6), uid: st.me, nama: '', isi: isi, hapus: false,
@@ -399,6 +435,9 @@
       return;
     }
     if (e.target.closest('a')) return;
+    if (!e.target.closest('#chat-tray, #chat-stk')) baki(false);
+    var stk = e.target.closest('.cm .stk');
+    if (stk) { stk.classList.remove('is-play'); void stk.offsetWidth; stk.classList.add('is-play'); }
     // Ketuk gelembung sendiri → munculkan tombol Hapus
     list.querySelectorAll('.cm.is-sel').forEach(function (x) { if (x !== cm) { x.classList.remove('is-sel'); var b = x.querySelector('.cm__del'); if (b) { b.classList.remove('is-armed'); b.textContent = 'Hapus pesan'; } } });
     if (cm && cm.classList.contains('cm--out') && e.target.closest('.cm__bub')) cm.classList.toggle('is-sel');
