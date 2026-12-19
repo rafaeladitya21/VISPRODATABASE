@@ -21,7 +21,7 @@ require_once __DIR__ . '/includes/kas.php';
 require __DIR__ . '/includes/layout.php';
 
 // Tab: ?tab=harga-alat / ?tab=rekanan-rental / ?tab=log-aktif; selain itu tab pertama (Umum)
-$tab = in_array($_GET['tab'] ?? '', ['harga-alat', 'rekanan-rental', 'log-aktif'], true) ? $_GET['tab'] : 'umum';
+$tab = in_array($_GET['tab'] ?? '', ['harga-alat', 'rekanan-rental', 'log-aktif', 'notif-hp'], true) ? $_GET['tab'] : 'umum';
 
 // Tab Akses Admin (?tab=akses): hanya Super Admin — matikan fitur per Admin (includes/fitur.php)
 $isSuper = is_super_admin($user);
@@ -65,6 +65,50 @@ try {
     $aaRows = $aa7 = $aa30 = $aaAdmins = [];
     $aaErr = 'Log aktif Admin tidak dapat dimuat.';
 }
+// Notifikasi HP (?tab=notif-hp): siapa yang sudah mengaktifkan Web Push (tabel push_langganan) — semua akun aktif yang memakai lonceng
+$nhRows = []; $nhErr = null;
+try {
+    $nhRows = db()->query("SELECT u.id, u.name, u.role, u.tipe, COUNT(p.id) AS n, MAX(p.last_ok_at) AS ok_at, MAX(p.created_at) AS dibuat,
+                                   STRING_AGG(COALESCE(p.ua, ''), '||') AS uas
+                            FROM users u LEFT JOIN push_langganan p ON p.user_id = u.id
+                            WHERE u.aktif = 1 AND (u.role = 'admin' OR (u.role = 'karyawan' AND COALESCE(u.tipe, 'inhouse') <> 'guru'))
+                            GROUP BY u.id, u.name, u.role, u.tipe")->fetchAll();
+} catch (PDOException $e) {
+    error_log('[pengaturan] notif hp: ' . $e->getMessage());
+    $nhErr = 'Status notifikasi HP tidak dapat dimuat.';
+}
+const NH_GRUP = ['Admin', 'In-house', 'Freelance', 'Magang'];
+function nh_grup(array $r): string
+{
+    $a = user_area($r);
+    return $a === 'admin' ? 'Admin' : ($a === 'magang' ? 'Magang' : (normal_tipe($r['tipe']) === 'freelance' ? 'Freelance' : 'In-house'));
+}
+/** Nama perangkat dari user-agent langganan push: iPhone, Android, Windows, … (unik, urut kemunculan) */
+function nh_perangkat(?string $uas): array
+{
+    $out = [];
+    foreach (explode('||', (string)$uas) as $ua) {
+        if ($ua === '') { $out[] = 'Perangkat'; continue; }
+        $out[] = match (true) {
+            (bool)preg_match('/iPhone/i', $ua) => 'iPhone',
+            (bool)preg_match('/iPad/i', $ua) => 'iPad',
+            (bool)preg_match('/Android/i', $ua) => 'Android',
+            (bool)preg_match('/Windows/i', $ua) => 'Windows',
+            (bool)preg_match('/Macintosh|Mac OS/i', $ua) => 'Mac',
+            (bool)preg_match('/Linux|CrOS/i', $ua) => 'Laptop',
+            default => 'Perangkat',
+        };
+    }
+    return array_values(array_unique($out));
+}
+function nh_waktu(?string $ts): string
+{
+    if (!$ts) return '';
+    $t = strtotime($ts);
+    $hari = (int)((strtotime('today') - strtotime(date('Y-m-d', $t))) / 86400);
+    $jam = date('H.i', $t);
+    return $hari <= 0 ? 'hari ini ' . $jam : ($hari === 1 ? 'kemarin ' . $jam : date('j', $t) . ' ' . LOG_BLN[(int)date('n', $t) - 1] . ' ' . $jam);
+}
 const LOG_HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 function log_tanggal(string $ymd): string
 {
@@ -78,7 +122,7 @@ layout_start('Pengaturan', 'pengaturan');
 <header class="page-head fbu">
   <div>
     <h1 class="page-head__title">Pengaturan</h1>
-    <p class="page-head__sub">Tarif output untuk slip gaji, pesan &amp; pengumuman untuk Beranda, lokasi absen anak magang, harga sewa alat, dan log aktif Admin</p>
+    <p class="page-head__sub">Tarif output untuk slip gaji, pesan &amp; pengumuman untuk Beranda, lokasi absen anak magang, harga sewa alat, log aktif Admin, dan status notifikasi HP</p>
   </div>
 </header>
 
@@ -91,6 +135,8 @@ layout_start('Pengaturan', 'pengaturan');
           aria-selected="<?= $tab === 'rekanan-rental' ? 'true' : 'false' ?>"<?= $tab === 'rekanan-rental' ? '' : ' tabindex="-1"' ?>>Rekanan Rental</button>
   <button type="button" class="seg__btn" role="tab" id="tabbtn-log-aktif" data-tab="log-aktif" aria-controls="tab-log-aktif"
           aria-selected="<?= $tab === 'log-aktif' ? 'true' : 'false' ?>"<?= $tab === 'log-aktif' ? '' : ' tabindex="-1"' ?>>Log Aktif Admin</button>
+  <button type="button" class="seg__btn" role="tab" id="tabbtn-notif-hp" data-tab="notif-hp" aria-controls="tab-notif-hp"
+          aria-selected="<?= $tab === 'notif-hp' ? 'true' : 'false' ?>"<?= $tab === 'notif-hp' ? '' : ' tabindex="-1"' ?>>Notifikasi HP</button>
   <?php if ($isSuper): ?>
   <button type="button" class="seg__btn" role="tab" id="tabbtn-akses" data-tab="akses" aria-controls="tab-akses"
           aria-selected="<?= $tab === 'akses' ? 'true' : 'false' ?>"<?= $tab === 'akses' ? '' : ' tabindex="-1"' ?>>Akses Admin</button>
@@ -432,6 +478,75 @@ layout_start('Pengaturan', 'pengaturan');
 
 <?php if ($isSuper): ?>
 <!-- Tab Akses Admin (khusus Super Admin): matikan fitur per Admin (includes/fitur.php, api/aksesadmin.php, assets/js/akses-admin.js) -->
+<?php
+// ---------- Tab Notifikasi HP ----------
+$nhList = array_map(fn($r) => $r + ['grup' => nh_grup($r), 'on' => (int)$r['n'] > 0], $nhRows);
+usort($nhList, fn($a, $b) => [array_search($a['grup'], NH_GRUP, true), mb_strtolower($a['name'])] <=> [array_search($b['grup'], NH_GRUP, true), mb_strtolower($b['name'])]);
+$nhOn = count(array_filter($nhList, fn($r) => $r['on']));
+$nhAll = count($nhList);
+$nhPct = $nhAll ? (int)round($nhOn / $nhAll * 100) : 0;
+?>
+<div class="ptabs-panel" id="tab-notif-hp" role="tabpanel" aria-labelledby="tabbtn-notif-hp"<?= $tab === 'notif-hp' ? '' : ' hidden' ?>>
+<section class="card card--flush fbu nh" aria-labelledby="nh-title" data-me="<?= (int)$user['id'] ?>">
+  <div class="card__head card__head--pad">
+    <div>
+      <h2 class="card__title" id="nh-title">Notifikasi HP</h2>
+      <p class="card__sub">Siapa yang sudah mengaktifkan notifikasi di HP atau laptop. Yang belum tetap menerima pesan di lonceng, tapi tidak muncul di layar HP.</p>
+    </div>
+  </div>
+  <?php if ($nhErr): ?><p class="empty" role="alert"><?= e($nhErr) ?></p><?php else: ?>
+  <div class="nh-sum">
+    <div class="nh-sum__num"><b class="num"><?= $nhOn ?></b><span class="num">/ <?= $nhAll ?> orang sudah aktif</span></div>
+    <div class="nh-bar" role="progressbar" aria-valuenow="<?= $nhPct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase sudah aktif"><i style="width:<?= $nhPct ?>%"></i></div>
+    <?php if ($nhAll - $nhOn > 0): ?>
+    <button type="button" class="btn btn--secondary nh-ingat" id="nh-ingat"
+            data-ids="<?= e(implode(',', array_map(fn($r) => (int)$r['id'], array_filter($nhList, fn($r) => !$r['on'] && (int)$r['id'] !== (int)$user['id'])))) ?>">
+      <i class="ri-notification-badge-line" aria-hidden="true"></i><span>Ingatkan yang belum</span>
+    </button>
+    <?php endif; ?>
+  </div>
+  <div class="nh-tools">
+    <div class="seg seg--count" role="tablist" aria-label="Filter status" id="nh-filter">
+      <button type="button" class="seg__btn" role="tab" data-f="semua" aria-selected="true">Semua <small class="num"><?= $nhAll ?></small></button>
+      <button type="button" class="seg__btn" role="tab" data-f="on" aria-selected="false" tabindex="-1">Aktif <small class="num"><?= $nhOn ?></small></button>
+      <button type="button" class="seg__btn" role="tab" data-f="off" aria-selected="false" tabindex="-1">Belum <small class="num"><?= $nhAll - $nhOn ?></small></button>
+    </div>
+    <label class="search nh-search">
+      <span class="sr-only">Cari nama</span>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="input" type="search" id="nh-q" placeholder="Cari nama…" autocomplete="off" data-form-type="other">
+    </label>
+  </div>
+  <div class="nh-list" id="nh-list">
+    <?php $g = null; foreach ($nhList as $r):
+      if ($r['grup'] !== $g): $g = $r['grup'];
+        $gOn = count(array_filter($nhList, fn($x) => $x['grup'] === $g && $x['on']));
+        $gAll = count(array_filter($nhList, fn($x) => $x['grup'] === $g)); ?>
+      <div class="nh-grp" data-grp><span><?= e($g) ?></span><span class="num"><?= $gOn ?>/<?= $gAll ?> aktif</span></div>
+    <?php endif;
+      $dev = $r['on'] ? nh_perangkat($r['uas']) : [];
+      $words = preg_split('/\s+/', trim((string)$r['name']));
+      $ini = mb_strtoupper(mb_substr($words[0] ?? '?', 0, 1) . (isset($words[1]) ? mb_substr($words[1], 0, 1) : '')); ?>
+      <div class="nh-row<?= $r['on'] ? ' is-on' : '' ?>" data-on="<?= $r['on'] ? 1 : 0 ?>" data-name="<?= e(mb_strtolower($r['name'])) ?>">
+        <span class="nh-av" aria-hidden="true"><?= e($ini) ?></span>
+        <div class="nh-main">
+          <b><?= e($r['name']) ?><?= (int)$r['id'] === (int)$user['id'] ? ' <em class="nh-me">Anda</em>' : '' ?></b>
+          <small><?php if ($r['on']): ?>
+            <?= e(implode(' · ', $dev)) ?><?= (int)$r['n'] > 1 ? ' (' . (int)$r['n'] . ' perangkat)' : '' ?>
+            · <?= $r['ok_at'] ? 'terakhir masuk ' . e(nh_waktu($r['ok_at'])) : 'aktif sejak ' . e(nh_waktu($r['dibuat'])) ?>
+          <?php else: ?>Belum diaktifkan<?php endif; ?></small>
+        </div>
+        <span class="nh-st"><i aria-hidden="true"></i><?= $r['on'] ? 'Aktif' : 'Belum' ?></span>
+      </div>
+    <?php endforeach; ?>
+    <p class="nh-empty" id="nh-empty" hidden>Tidak ada nama yang cocok.</p>
+  </div>
+  <p class="nh-tip">Cara mengaktifkan: buka aplikasi → ketuk lonceng → <b>Aktifkan suara &amp; notifikasi HP</b> → izinkan.
+    iPhone: buka di Safari → Bagikan → <b>Tambah ke Layar Utama</b>, buka dari ikon itu, lalu aktifkan.</p>
+  <?php endif; ?>
+</section>
+</div>
+
 <div class="ptabs-panel" id="tab-akses" role="tabpanel" aria-labelledby="tabbtn-akses"<?= $tab === 'akses' ? '' : ' hidden' ?>>
   <section class="card fbu" aria-labelledby="ax-title">
     <div class="card__head">
@@ -752,4 +867,4 @@ layout_start('Pengaturan', 'pengaturan');
   </div>
 </dialog>
 
-<?php layout_end(array_merge(['pengaturan.js', 'lokasi-absen.js', 'pengumuman.js', 'harga-alat.js', 'rental.js'], $isSuper ? ['akses-admin.js', 'buku-kas.js'] : []), ['target' => PENGUMUMAN_TARGET]); ?>
+<?php layout_end(array_merge(['pengaturan.js', 'notif-hp.js', 'lokasi-absen.js', 'pengumuman.js', 'harga-alat.js', 'rental.js'], $isSuper ? ['akses-admin.js', 'buku-kas.js'] : []), ['target' => PENGUMUMAN_TARGET]); ?>

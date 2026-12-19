@@ -6959,3 +6959,46 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
   #tx-results-body tr:not([data-inv]) { display: block; }
   #tx-results-body tr:not([data-inv]) > td { display: block; }
 }
+
+/* ---------- Pengaturan › Notifikasi HP (2026-12-19) ---------- */
+.nh-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 0 20px 18px; }
+.nh-sum__num { display: flex; align-items: baseline; gap: 8px; }
+.nh-sum__num b { font-family: var(--font-display); font-size: 30px; line-height: 1; letter-spacing: -0.03em; }
+.nh-sum__num span { font-size: 13.5px; color: var(--muted); }
+.nh-bar { flex: 1 1 200px; height: 6px; overflow: hidden; background: var(--line); border-radius: 999px; }
+.nh-bar i { display: block; height: 100%; background: #16A34A; border-radius: inherit; transition: width .6s var(--ease-out); }
+.nh-ingat { gap: 8px; }
+.nh-ingat i { font-size: 16px; }
+.nh-ingat.is-armed, .nh-ingat.is-armed:hover:not(:disabled) { color: #fff; background: var(--ink); border-color: var(--ink); }
+:root[data-theme="dark"] .nh-ingat.is-armed, :root[data-theme="dark"] .nh-ingat.is-armed:hover:not(:disabled) { color: #0A0A0A; background: #F2F2F2; border-color: #F2F2F2; }
+.nh-ingat.is-done { color: #16A34A; border-color: color-mix(in srgb, #16A34A 40%, transparent); }
+.nh-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.nh-search { flex: 0 1 260px; }
+.nh-grp { display: flex; justify-content: space-between; gap: 10px; padding: 14px 20px 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.nh-grp[hidden], .nh-row[hidden] { display: none; }
+.nh-row { display: flex; align-items: center; gap: 12px; padding: 11px 20px; }
+.nh-grp + .nh-row { padding-top: 8px; }
+.nh-row + .nh-row { border-top: 1px solid var(--line-2, var(--line)); }
+.nh-av { display: grid; place-items: center; flex: none; width: 36px; height: 36px; font-size: 12.5px; font-weight: 600; letter-spacing: .02em;
+  color: var(--muted); background: var(--soft); border: 1px solid var(--line); border-radius: 50%; }
+.nh-row.is-on .nh-av { color: var(--ink); }
+.nh-main { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.nh-main b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.nh-main small { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.nh-me { margin-left: 4px; padding: 1px 6px; font-size: 10.5px; font-style: normal; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; vertical-align: 1px; }
+.nh-st { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--muted); border: 1px dashed var(--dash, var(--line)); border-radius: 999px; }
+.nh-st i { width: 7px; height: 7px; background: var(--line); border-radius: 50%; }
+.nh-row.is-on .nh-st { color: #15803D; background: color-mix(in srgb, #16A34A 10%, transparent); border: 1px solid color-mix(in srgb, #16A34A 25%, transparent); }
+.nh-row.is-on .nh-st i { background: #16A34A; }
+:root[data-theme="dark"] .nh-row.is-on .nh-st { color: #4ADE80; }
+.nh-empty { padding: 28px 20px; font-size: 13px; text-align: center; color: var(--muted); }
+.nh-tip { margin: 0; padding: 14px 20px 18px; font-size: 12.5px; line-height: 1.55; color: var(--muted); border-top: 1px solid var(--line); }
+@media (max-width: 640px) {
+  .nh-sum, .nh-tools, .nh-grp, .nh-row, .nh-tip { padding-left: 16px; padding-right: 16px; }
+  .nh-ingat { width: 100%; justify-content: center; }
+  .nh-tools { flex-direction: column; align-items: stretch; }
+  .nh-tools .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .nh-tools .seg__btn { justify-content: center; }
+  .nh-search { flex: none; }
+  .nh-av { width: 32px; height: 32px; font-size: 11.5px; }
+}
