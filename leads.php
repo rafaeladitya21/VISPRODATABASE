@@ -2,7 +2,8 @@
 /**
  * Leads — CRM sederhana: calon klien dari kontak masuk sampai deal (data: api/leads.php).
  * Tampilan sederhana (2026-12-19): tab Follow-up / Deal / Ditolak, kartu dengan tombol langsung (WA, Deal, Tolak),
- * detail = ringkasan baca + tombol Ubah. URL: leads.php[?tab=deal|refusing][&lead=ID → buka detail]
+ * detail = ringkasan baca + tombol Ubah. Tab Pesan Web = isi form website (dulu menu Database Web, api/leadsweb.php).
+ * URL: leads.php[?tab=web|deal|refusing][&lead=ID → buka detail]
  */
 declare(strict_types=1);
 require __DIR__ . '/includes/auth-check.php';
@@ -39,6 +40,7 @@ layout_start('Leads', 'leads');
 
 <!-- Tab tahapan -->
 <div class="lx-tabs fbu" role="tablist" aria-label="Tahapan lead" id="lx-tabs">
+  <button type="button" role="tab" class="lx-tab" data-tab="WEB" aria-selected="false" title="Pesan dari form Let's talk di visualproduction.id">Pesan Web <span class="lx-tab__n num" data-n="WEB">0</span></button>
   <button type="button" role="tab" class="lx-tab" data-tab="HOLD" aria-selected="true">Follow-up <span class="lx-tab__n num" data-n="HOLD">0</span></button>
   <button type="button" role="tab" class="lx-tab" data-tab="DEAL" aria-selected="false">Deal <span class="lx-tab__n num" data-n="DEAL">0</span></button>
   <button type="button" role="tab" class="lx-tab" data-tab="REFUSING" aria-selected="false">Ditolak <span class="lx-tab__n num" data-n="REFUSING">0</span></button>

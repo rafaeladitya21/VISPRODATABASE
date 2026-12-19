@@ -50,7 +50,6 @@ function sidebar_menu(string $area): array
             'laporan'    => ['Laporan',    'laporan.php',    'chart'],
             'transaksi'  => ['Production Plan',  'transaksi.php',  'doc'],
             'leads'    => ['Leads',      'leads.php',      'funnel'],
-            'database-web' => ['Database Web', 'database-web.php', 'globe'],
             'jadwal'     => ['Jadwal & Timeline Crew', 'jadwal.php',     'calendar'],
             'customer'   => ['Customer',   'customer.php',   'users'],
             'inventaris' => ['Inventaris', 'inventaris.php', 'box'],
@@ -111,9 +110,9 @@ function render_sidebar(string $active, array $user): void
       <nav class="sidebar__nav">
         <?php
         $menu = sidebar_menu($area);
-        // Admin biasa (bukan Super Admin, mis. Irfani): Laporan · Transaksi · Database Web paling atas
+        // Admin biasa (bukan Super Admin, mis. Irfani): Laporan · Transaksi · Leads (termasuk Pesan Web) paling atas
         if ($area === 'admin' && !is_super_admin($user)) {
-            $atas = array_intersect_key(array_flip(['laporan', 'transaksi', 'database-web']), $menu['MENU']);
+            $atas = array_intersect_key(array_flip(['laporan', 'transaksi', 'leads']), $menu['MENU']);
             $menu['MENU'] = array_replace($atas, $menu['MENU']);
         }
         foreach ($menu as $section => $items):

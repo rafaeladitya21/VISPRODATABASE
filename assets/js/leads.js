@@ -11,7 +11,7 @@
 
   var STAGES = ['HOLD', 'DEAL', 'REFUSING'];
   var STAGE_LABEL = { HOLD: 'Follow-up', DEAL: 'Deal', REFUSING: 'Ditolak' };
-  var TAB_URL = { HOLD: '', DEAL: 'deal', REFUSING: 'refusing' };
+  var TAB_URL = { WEB: 'web', HOLD: '', DEAL: 'deal', REFUSING: 'refusing' };
   var CATS = MH_DATA.lead_categories || ['HOT', 'WARM', 'COLD'];
   var CAT_HINT = { HOT: 'siap deal', WARM: 'tertarik', COLD: 'baru tanya' };
   var SOURCES = MH_DATA.lead_sources || ['Relasi', 'Instagram', 'Omvis', 'Lainnya'];
@@ -21,7 +21,8 @@
   var tab0 = String(url0.get('tab') || '').toUpperCase();
   var state = {
     items: [], stats: null, pics: [], loaded: false,
-    tab: STAGES.indexOf(tab0) >= 0 ? tab0 : 'HOLD',
+    tab: TAB_URL[tab0] !== undefined ? tab0 : 'HOLD',
+    web: [], webLoaded: false, webErr: '', webAll: false,
     q: '', cat: '', src: '', pic: '', sort: 'new',
     detail: null, currentId: null, editing: false
   };
@@ -98,12 +99,18 @@
       var n = all.filter(function (l) { return l.stage === s; }).length;
       $('[data-n="' + s + '"]').textContent = n;
     });
+    var webN = state.web.filter(function (r) { return webActive(r) && webMatches(r); }).length;
+    var webNew = state.web.some(function (r) { return r.status === 'baru'; });
+    var wn = $('[data-n="WEB"]');
+    wn.textContent = webN; wn.classList.toggle('is-alert', webNew);
     $$('#lx-tabs .lx-tab').forEach(function (b) {
       var on = b.dataset.tab === state.tab;
       b.setAttribute('aria-selected', on);
       b.classList.toggle('is-active', on);
     });
     renderSummary();
+    $('#lx-filter-btn').hidden = state.tab === 'WEB';   // filter kategori/sumber/PIC hanya untuk lead
+    if (state.tab === 'WEB') { fBox.hidden = true; renderWeb(); return; }
     var rows = all.filter(function (l) { return l.stage === state.tab; });
     // Follow-up: yang perlu dihubungi selalu di atas
     rows.sort(function (a, b) {
@@ -127,7 +134,9 @@
     var pot = hold.reduce(function (s, l) { return s + (Number(l.contract_value) || 0); }, 0);
     var S = state.stats;
     if (!state.loaded) return;
-    $('#lx-sum').innerHTML = '<strong>' + hold.length + '</strong> perlu follow-up' +
+    var webNew = state.web.filter(function (r) { return r.status === 'baru'; }).length;
+    $('#lx-sum').innerHTML = (webNew ? '<span class="lx-sum__warn">' + webNew + ' pesan web baru</span> · ' : '') +
+      '<strong>' + hold.length + '</strong> perlu follow-up' +
       (stale ? ' · <span class="lx-sum__warn">' + stale + ' belum dihubungi &gt; ' + STALE_DAYS + ' hari</span>' : '') +
       (pot ? ' · potensi <strong>' + jt(pot) + '</strong>' : '') +
       (S ? ' · ' + S.month_deal + ' deal dari ' + S.month_total + ' lead bulan ini' : '');
@@ -264,6 +273,106 @@
   var refreshStats = MH.debounce(function () {
     MH.api('api/leads.php').then(function (d) { state.stats = d.stats; state.pics = d.pics; renderFilters(); renderSummary(); });
   }, 800);
+
+  /* =========================================================
+     Tab "Pesan Web": isi form "Let's talk" visualproduction.id (dulu menu Database Web; data api/leadsweb.php)
+     Aktif = baru / dihubungi. "Jadikan lead" → masuk tab Follow-up. Selesai / jadi lead disembunyikan (bisa ditampilkan).
+     ========================================================= */
+  var WEB_API = 'api/leadsweb.php';
+  var WEB_LABEL = { 'baru': 'Baru', 'dihubungi': 'Sudah dihubungi', 'selesai': 'Selesai', 'jadi lead': 'Jadi lead' };
+  function webActive(r) { return r.status === 'baru' || r.status === 'dihubungi'; }
+  function webWa(number) {
+    var d = String(number || '').replace(/\D/g, '');
+    if (d.indexOf('0') === 0) d = '62' + d.slice(1); else if (d.indexOf('8') === 0) d = '62' + d;
+    return d ? 'https://wa.me/' + d : '';
+  }
+  function webWhen(iso) {
+    // '2026-12-19 21:10:05+07' (timestamptz) → '19 Des 2026 · 21.10' (jam sesuai zona yang dikirim server)
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    return m ? Number(m[3]) + ' ' + MH.BULAN_PENDEK[+m[2] - 1] + ' ' + m[1] + ' · ' + m[4] + '.' + m[5] : '';
+  }
+  function webMatches(r) {
+    var q = state.q.toLowerCase();
+    return !q || [r.full_name, r.vendor, r.whatsapp, r.message].join(' ').toLowerCase().indexOf(q) !== -1;
+  }
+  function loadWeb() {
+    return MH.api(WEB_API).then(function (d) { state.web = d.rows; state.webLoaded = true; render(); })
+      .catch(function (err) { state.webErr = err.message; state.webLoaded = true; render(); });
+  }
+  function webCard(r) {
+    var wa = webWa(r.whatsapp), on = webActive(r);
+    var acts = (wa ? '<a class="lx-act lx-act--wa" href="' + wa + '" target="_blank" rel="noopener noreferrer" data-web-wa="' + r.id + '">' + WA_ICON + 'WhatsApp</a>' : '');
+    if (on) {
+      acts += '<button type="button" class="lx-act lx-act--primary" data-web-convert="' + r.id + '">' + MH.icon('plus') + 'Jadikan lead</button>' +
+              '<button type="button" class="lx-act lx-act--muted" data-web-status="selesai" data-id="' + r.id + '" title="Bukan calon klien / sudah beres">' + MH.icon('check') + 'Selesai</button>';
+    } else if (r.status === 'selesai') {
+      acts += '<button type="button" class="lx-act" data-web-status="baru" data-id="' + r.id + '">' + MH.icon('retry') + 'Aktifkan lagi</button>';
+    }
+    acts += '<button type="button" class="lx-act lx-act--icon" data-web-del="' + r.id + '" aria-label="Hapus pesan ' + esc(r.full_name) + '" title="Hapus">' + MH.icon('trash') + '</button>';
+    return '<article class="lx-card lx-card--web' + (r.status === 'baru' ? ' is-new' : '') + (on ? '' : ' is-done') + '">' +
+      '<div class="lx-card__open lx-card__static">' +
+        '<span class="lx-card__top"><strong class="lx-card__name">' + esc(r.full_name) + '</strong>' +
+          '<span class="lx-web-st lx-web-st--' + r.status.replace(' ', '-') + '">' + WEB_LABEL[r.status] + '</span></span>' +
+        (r.vendor ? '<span class="lx-card__co">' + esc(r.vendor) + '</span>' : '') +
+        (r.message ? '<span class="lx-card__msg">' + esc(r.message) + '</span>' : '') +
+        '<span class="lx-card__meta">' + MH.icon('cal') + esc(webWhen(r.created_at)) + (r.whatsapp ? '<i aria-hidden="true">·</i><span class="num">' + esc(r.whatsapp) + '</span>' : '') + '</span>' +
+      '</div>' +
+      '<div class="lx-card__acts">' + acts + '</div>' +
+    '</article>';
+  }
+  function renderWeb() {
+    if (!state.webLoaded) { list.innerHTML = '<p class="upc__empty">Memuat…</p>'; return; }
+    if (state.webErr) { list.innerHTML = '<p class="upc__empty">Gagal memuat pesan web: ' + esc(state.webErr) + '</p>'; return; }
+    var rows = state.web.filter(webMatches), done = rows.filter(function (r) { return !webActive(r); }).length;
+    var shown = state.webAll ? rows : rows.filter(webActive);
+    var toggle = done ? '<p class="lx-web-toggle"><button type="button" class="lx-link" data-web-all>' +
+      (state.webAll ? 'Sembunyikan yang sudah selesai / jadi lead' : 'Tampilkan ' + done + ' pesan yang sudah selesai / jadi lead') + '</button></p>' : '';
+    list.innerHTML = (shown.length ? shown.map(webCard).join('')
+      : '<p class="upc__empty">' + (state.q ? 'Tidak ada pesan yang cocok.' : 'Tidak ada pesan baru dari website.') + '</p>') + toggle;
+  }
+  function webSet(id, status, btn) {
+    if (btn) btn.disabled = true;
+    return MH.api(WEB_API, { method: 'PUT', body: { id: id, status: status } }).then(function (d) {
+      var i = state.web.findIndex(function (r) { return Number(r.id) === id; });
+      if (i >= 0) state.web[i] = d.row;
+      render();
+    }).catch(function (err) { if (btn) btn.disabled = false; MH.toast(err.message); });
+  }
+  list.addEventListener('click', function (e) {
+    if (e.target.closest('[data-web-all]')) { state.webAll = !state.webAll; render(); return; }
+    var wa = e.target.closest('[data-web-wa]');
+    if (wa) {   // dibuka WhatsApp → otomatis "Sudah dihubungi"
+      var r = state.web.find(function (x) { return Number(x.id) === Number(wa.dataset.webWa); });
+      if (r && r.status === 'baru') webSet(Number(r.id), 'dihubungi');
+      return;
+    }
+    var st = e.target.closest('[data-web-status]');
+    if (st) { webSet(Number(st.dataset.id), st.dataset.webStatus, st); return; }
+    var cv = e.target.closest('[data-web-convert]');
+    if (cv) {
+      cv.disabled = true;
+      MH.api(WEB_API + '?action=convert', { method: 'POST', body: { id: Number(cv.dataset.webConvert) } }).then(function (d) {
+        var i = state.web.findIndex(function (x) { return Number(x.id) === Number(d.row.id); });
+        if (i >= 0) state.web[i] = d.row;
+        MH.toast(d.row.full_name + ' masuk ke Follow-up');
+        return load();
+      }).catch(function (err) { cv.disabled = false; MH.toast(err.message); });
+      return;
+    }
+    var del = e.target.closest('[data-web-del]');
+    if (del) {
+      var id = Number(del.dataset.webDel), row = state.web.find(function (x) { return Number(x.id) === id; }) || {};
+      MH.confirmDelete({
+        window: 'Hapus Pesan Website',
+        name: row.full_name || 'pesan ini',
+        meta: [row.vendor, row.whatsapp],
+        desc: 'Pesan dari website ini akan dihapus permanen.',
+        toast: 'Pesan dihapus',
+        action: function (pin) { return MH.api(WEB_API + '?id=' + id, { method: 'DELETE', body: { pin: pin } }); },
+        done: function () { state.web = state.web.filter(function (x) { return Number(x.id) !== id; }); render(); }
+      });
+    }
+  });
 
   /* =========================================================
      Panel detail: ringkasan baca → "Ubah data" untuk mengedit
@@ -627,4 +736,5 @@
   var openId = Number(url0.get('lead'));
   render();
   load().then(function () { if (openId && byId(openId)) openDetail(openId); });
+  loadWeb();
 })();

@@ -6708,7 +6708,7 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .lx-card__meta i { font-style: normal; opacity: .6; }
 .lx-card__stale { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--red); }
 .lx-card__stale .icon { width: 14px; height: 14px; }
-.lx-card__acts { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line-2); }
+.lx-card__acts { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line-2); }
 .lx-act { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 1; min-height: 36px; padding: 0 10px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none; background: var(--soft); border: 1px solid transparent; border-radius: 9px; cursor: pointer; white-space: nowrap; }
 .lx-act:hover { border-color: var(--dash); }
 .lx-act:disabled { opacity: .5; cursor: default; }
@@ -6742,6 +6742,18 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .lx-more-fields[open] { padding: 0 12px 4px; }
 .lx-more-fields[open] summary { margin: 0 -12px 6px; }
 
+/* Tab Pesan Web (isi form website) */
+.lx-tab__n.is-alert { color: #FFFFFF !important; background: var(--red) !important; }
+.lx-card__static { cursor: default; }
+.lx-card__msg { margin-top: 4px; padding: 8px 10px; font-size: 13px; line-height: 1.45; color: var(--text-2); background: var(--soft); border-radius: 8px;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.lx-card--web.is-new { border-left: 3px solid var(--red); }
+.lx-card--web.is-done { opacity: .65; }
+.lx-web-st { flex: none; padding: 1px 8px; font-size: 11px; font-weight: 700; border-radius: 999px; color: var(--muted); border: 1px solid var(--line); }
+.lx-web-st--baru { color: #FFFFFF; background: var(--red); border-color: var(--red); }
+.lx-web-st--jadi-lead { color: var(--white); background: var(--ink); border-color: var(--ink); }
+.lx-act--icon { flex: none; width: 36px; padding: 0; color: var(--muted); background: transparent; border-color: var(--line); }
+.lx-web-toggle { grid-column: 1 / -1; margin: 4px 0 0; font-size: 13px; text-align: center; }
 @media (max-width: 640px) {
   .lx-list { grid-template-columns: minmax(0, 1fr); }
   .lx-tab { flex: 1; justify-content: center; padding: 10px 6px; font-size: 13.5px; }
