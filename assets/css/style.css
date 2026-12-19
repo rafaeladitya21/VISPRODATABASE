@@ -4212,7 +4212,7 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 .pp-new__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pp-new__txt strong { font-family: var(--font-display); font-size: 17px; letter-spacing: -0.01em; }
 .pp-new__txt small { font-size: 12.5px; color: rgba(255, 255, 255, .7); }
-:root[data-theme="dark"] .pp-new { color: var(--ink); background: #F5F5F5; }
+:root[data-theme="dark"] .pp-new { color: #0A0A0A; background: #F5F5F5; }   /* --ink di mode gelap = terang → tulis hitam tetap */
 :root[data-theme="dark"] .pp-new__ic { background: rgba(0, 0, 0, .08); }
 :root[data-theme="dark"] .pp-new__txt small { color: rgba(0, 0, 0, .6); }
 .pp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -4237,6 +4237,7 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 .pp-tabs { margin: 0; }
 .pp-tabs .seg__btn small { margin-left: 4px; font-weight: 600; color: var(--muted); }
 .pp-tabs .seg__btn[data-v="cek"] small:not(:empty) { color: #0B4FA8; }
+:root[data-theme="dark"] .pp-tabs .seg__btn[data-v="cek"] small:not(:empty) { color: #60A5FA; }   /* biru tua tak terbaca di latar gelap */
 .pp-filter { display: flex; gap: 8px; flex: 0 1 auto; min-width: 0; }
 .pp-filter .input { height: 38px; border-radius: 999px; font-size: 13.5px; }
 .pp-filter select.input { width: auto; min-width: 150px; }
