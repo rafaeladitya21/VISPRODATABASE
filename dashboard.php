@@ -31,14 +31,11 @@ layout_start('Dashboard', 'ringkasan');
 
 <!-- Dashboard = "hari ini saya harus ngapain" (data: api/dashboard.php, sekali muat). Angka & grafik lengkap ada di Laporan. -->
 <!-- Keuangan: kartu sama dengan Laporan (Runway kas · Saldo Kas · Uang Masuk · Uang Keluar, data api/kas.php).
-     Nominal disembunyikan setiap halaman dibuka; tombol mata untuk menampilkan (khusus Dashboard). -->
+     Nominal disembunyikan setiap halaman dibuka; tombol mata di samping Saldo Kas (ala m-banking) untuk menampilkan (khusus Dashboard). -->
 <?php if (fitur_on($user, 'laporan')): ?>
 <section class="dg-uang fbu" aria-labelledby="dg-title">
   <div class="dg-uang__head">
     <h2 class="card__title" id="dg-title">Keuangan</h2>
-    <button class="btn-icon dg-eye" type="button" id="dg-eye" aria-pressed="false" aria-label="Tampilkan nominal" title="Tampilkan nominal">
-      <i class="ri-eye-off-line" aria-hidden="true"></i>
-    </button>
     <a class="card__link" href="laporan.php">Lihat laporan</a>
   </div>
   <div class="lk-top">

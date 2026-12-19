@@ -4879,9 +4879,14 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 .dg-uang { margin-bottom: 20px; }
 .dg-uang__head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
 .dg-uang__head .card__link { margin-left: auto; }
-.dg-eye { width: 34px; height: 34px; font-size: 18px; border: 1px solid var(--line); border-radius: 9px; }
-.dg-eye[aria-pressed="true"] { color: var(--white); background: var(--ink); border-color: var(--ink); }
-.dg-kpi { color: inherit; text-decoration: none; }
+.dg-kpi { cursor: pointer; }
+/* Tombol mata ala m-banking: ikon polos di samping angka saldo */
+.dg-val { display: flex; align-items: center; gap: 10px; }
+.dg-val > span { min-width: 0; overflow-wrap: anywhere; }
+.dg-eye { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; font-size: 20px; color: var(--muted);
+  background: transparent; border: 0; border-radius: 50%; cursor: pointer; transition: background-color .2s, color .2s; }
+.dg-eye:hover { color: var(--ink); background: var(--soft); }
+.dg-eye:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .dg-kpi:hover { border-color: var(--dash); }
 .dg-mask { letter-spacing: .08em; color: var(--muted); }
 .dg-uang .lk-top { margin-bottom: 0; }

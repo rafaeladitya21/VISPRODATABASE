@@ -95,7 +95,13 @@
   function isoD(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function rpAbs(n) { return 'Rp ' + MH.num(Math.abs(n)); }
   function signedRp(n) { return n < 0 ? MINUS + ' ' + rpAbs(n) : rpAbs(n); }
-  function mask(txt) { return UG.show ? esc(txt) : '<span class="dg-mask" aria-label="disembunyikan">Rp ••••••</span>'; }
+  function mask(txt) { return UG.show ? esc(txt) : '<span class="dg-mask" aria-label="disembunyikan">Rp ••••••••</span>'; }
+  /** Tombol mata ala m-banking: di samping angka saldo, menampilkan / menyembunyikan semua nominal */
+  function eyeBtn() {
+    var lbl = UG.show ? 'Sembunyikan nominal' : 'Tampilkan nominal';
+    return '<button class="dg-eye" type="button" data-eye aria-pressed="' + UG.show + '" aria-label="' + lbl + '" title="' + lbl + '">' +
+      '<i class="' + (UG.show ? 'ri-eye-line' : 'ri-eye-off-line') + '" aria-hidden="true"></i></button>';
+  }
 
   function ugHitung() {
     var D = UG.data, mode = cmpMode(), c = CMP[mode], now = new Date();
@@ -132,21 +138,18 @@
     return '<p class="kpi__delta ' + (naik === goodUp ? 'is-good' : 'is-bad') + ' num"' + tip + '>' + (naik ? UP : DN) +
       Math.abs(pct).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%' + vs + '</p>';
   }
-  function ugKartu(label, value, sub, href) {
-    return '<a class="card kpi dg-kpi" href="' + href + '"><p class="kpi__label">' + label + '</p><p class="kpi__value num">' + value + '</p>' + sub + '</a>';
+  // Kartu bisa diklik ke Laporan (data-href), kecuali tombol mata di dalamnya
+  function ugKartu(label, value, sub, href, eye) {
+    return '<article class="card kpi dg-kpi" data-href="' + href + '"><p class="kpi__label">' + label + '</p>' +
+      '<p class="kpi__value num dg-val"><span>' + value + '</span>' + (eye ? eyeBtn() : '') + '</p>' + sub + '</article>';
   }
   function renderUang() {
     var box = $('#dg-kpis'), rwEl = $('#dg-rw');
     if (!box) return;
-    var eye = $('#dg-eye');
-    eye.setAttribute('aria-pressed', UG.show);
-    eye.setAttribute('aria-label', UG.show ? 'Sembunyikan nominal' : 'Tampilkan nominal');
-    eye.title = eye.getAttribute('aria-label');
-    eye.innerHTML = '<i class="' + (UG.show ? 'ri-eye-line' : 'ri-eye-off-line') + '" aria-hidden="true"></i>';
     if (!UG.data) return;
     var R = ugHitung();
     box.innerHTML =
-      ugKartu('Saldo Kas', mask(signedRp(R.saldo)), ugDelta(R.saldoPair, true, R.c), 'laporan.php') +
+      ugKartu('Saldo Kas', mask(signedRp(R.saldo)), ugDelta(R.saldoPair, true, R.c), 'laporan.php', true) +
       ugKartu('Uang Masuk', mask(rpAbs(R.masuk[0])), ugDelta(R.masuk, true, R.c), 'laporan.php?filter=masuk') +
       ugKartu('Uang Keluar', mask(rpAbs(R.keluar[0])), ugDelta(R.keluar, false, R.c), 'laporan.php?filter=keluar');
     // Runway (sama dengan Laporan → Runway())
@@ -168,8 +171,15 @@
     $('#dg-kpis').innerHTML = ['Saldo Kas', 'Uang Masuk', 'Uang Keluar'].map(function (l) {
       return '<article class="card kpi"><p class="kpi__label">' + l + '</p><p class="kpi__value num">—</p></article>';
     }).join('');
-    renderUang();
-    $('#dg-eye').addEventListener('click', function () { UG.show = !UG.show; renderUang(); });
+    $('#dg-kpis').addEventListener('click', function (e) {
+      if (e.target.closest('[data-eye]')) {
+        UG.show = !UG.show; renderUang();
+        var b = $('#dg-kpis [data-eye]'); if (b) b.focus();
+        return;
+      }
+      var k = e.target.closest('[data-href]');
+      if (k) location.href = k.dataset.href;
+    });
     MH.api('api/kas.php?tahun=' + new Date().getFullYear(), { timeout: 20000 }).then(function (d) { UG.data = d; renderUang(); })
       .catch(function (err) { $('#dg-kpis').innerHTML = '<p class="upc__empty">Keuangan gagal dimuat: ' + esc(err.message) + '</p>'; });
   }
