@@ -487,62 +487,47 @@ $nhAll = count($nhList);
 $nhPct = $nhAll ? (int)round($nhOn / $nhAll * 100) : 0;
 ?>
 <div class="ptabs-panel" id="tab-notif-hp" role="tabpanel" aria-labelledby="tabbtn-notif-hp"<?= $tab === 'notif-hp' ? '' : ' hidden' ?>>
-<section class="card card--flush fbu nh" aria-labelledby="nh-title" data-me="<?= (int)$user['id'] ?>">
-  <div class="card__head card__head--pad">
+<section class="card card--flush fbu nh" aria-labelledby="nh-title">
+  <div class="nh-head">
     <div>
       <h2 class="card__title" id="nh-title">Notifikasi HP</h2>
-      <p class="card__sub">Siapa yang sudah mengaktifkan notifikasi di HP atau laptop. Yang belum tetap menerima pesan di lonceng, tapi tidak muncul di layar HP.</p>
+      <?php if (!$nhErr): ?><p class="nh-count"><b class="num"><?= $nhOn ?></b> dari <span class="num"><?= $nhAll ?></span> orang sudah aktif</p><?php endif; ?>
     </div>
-  </div>
-  <?php if ($nhErr): ?><p class="empty" role="alert"><?= e($nhErr) ?></p><?php else: ?>
-  <div class="nh-sum">
-    <div class="nh-sum__num"><b class="num"><?= $nhOn ?></b><span class="num">/ <?= $nhAll ?> orang sudah aktif</span></div>
-    <div class="nh-bar" role="progressbar" aria-valuenow="<?= $nhPct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase sudah aktif"><i style="width:<?= $nhPct ?>%"></i></div>
-    <?php if ($nhAll - $nhOn > 0): ?>
-    <button type="button" class="btn btn--secondary nh-ingat" id="nh-ingat"
-            data-ids="<?= e(implode(',', array_map(fn($r) => (int)$r['id'], array_filter($nhList, fn($r) => !$r['on'] && (int)$r['id'] !== (int)$user['id'])))) ?>">
-      <i class="ri-notification-badge-line" aria-hidden="true"></i><span>Ingatkan yang belum</span>
-    </button>
+    <?php if (!$nhErr && $nhAll - $nhOn > 0): ?>
+    <div class="nh-acts">
+      <button type="button" class="btn btn--secondary btn--sm" id="nh-salin"><i class="ri-file-copy-line" aria-hidden="true"></i><span>Salin daftar</span></button>
+      <button type="button" class="btn btn--secondary btn--sm nh-ingat" id="nh-ingat"
+              data-ids="<?= e(implode(',', array_map(fn($r) => (int)$r['id'], array_filter($nhList, fn($r) => !$r['on'] && (int)$r['id'] !== (int)$user['id'])))) ?>">
+        <i class="ri-notification-badge-line" aria-hidden="true"></i><span>Ingatkan</span>
+      </button>
+    </div>
     <?php endif; ?>
   </div>
-  <div class="nh-tools">
-    <div class="seg seg--count" role="tablist" aria-label="Filter status" id="nh-filter">
-      <button type="button" class="seg__btn" role="tab" data-f="semua" aria-selected="true">Semua <small class="num"><?= $nhAll ?></small></button>
-      <button type="button" class="seg__btn" role="tab" data-f="on" aria-selected="false" tabindex="-1">Aktif <small class="num"><?= $nhOn ?></small></button>
-      <button type="button" class="seg__btn" role="tab" data-f="off" aria-selected="false" tabindex="-1">Belum <small class="num"><?= $nhAll - $nhOn ?></small></button>
+  <?php if ($nhErr): ?><p class="empty" role="alert"><?= e($nhErr) ?></p><?php else:
+    $nhOff = array_values(array_filter($nhList, fn($r) => !$r['on']));
+    $nhYes = array_values(array_filter($nhList, fn($r) => $r['on'])); ?>
+  <div class="nh-cols">
+    <div class="nh-col">
+      <h3 class="nh-col__t">Belum aktif <span class="num"><?= count($nhOff) ?></span></h3>
+      <?php if (!$nhOff): ?><p class="nh-none">Semua sudah aktif.</p><?php else: ?>
+      <ol class="nh-ls" id="nh-off">
+        <?php foreach ($nhOff as $r): ?>
+        <li data-name="<?= e($r['name']) ?>" data-grup="<?= e($r['grup']) ?>"><span class="nh-nm"><?= e($r['name']) ?></span><small><?= e($r['grup']) ?></small></li>
+        <?php endforeach; ?>
+      </ol>
+      <?php endif; ?>
     </div>
-    <label class="search nh-search">
-      <span class="sr-only">Cari nama</span>
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input class="input" type="search" id="nh-q" placeholder="Cari nama…" autocomplete="off" data-form-type="other">
-    </label>
+    <div class="nh-col">
+      <h3 class="nh-col__t">Sudah aktif <span class="num"><?= count($nhYes) ?></span></h3>
+      <?php if (!$nhYes): ?><p class="nh-none">Belum ada.</p><?php else: ?>
+      <ul class="nh-ls nh-ls--on">
+        <?php foreach ($nhYes as $r): ?>
+        <li><span class="nh-nm"><?= e($r['name']) ?></span><small><?= e(implode(', ', nh_perangkat($r['uas']))) ?><?= $r['ok_at'] ? ' · ' . e(nh_waktu($r['ok_at'])) : '' ?></small></li>
+        <?php endforeach; ?>
+      </ul>
+      <?php endif; ?>
+    </div>
   </div>
-  <div class="nh-list" id="nh-list">
-    <?php $g = null; foreach ($nhList as $r):
-      if ($r['grup'] !== $g): $g = $r['grup'];
-        $gOn = count(array_filter($nhList, fn($x) => $x['grup'] === $g && $x['on']));
-        $gAll = count(array_filter($nhList, fn($x) => $x['grup'] === $g)); ?>
-      <div class="nh-grp" data-grp><span><?= e($g) ?></span><span class="num"><?= $gOn ?>/<?= $gAll ?> aktif</span></div>
-    <?php endif;
-      $dev = $r['on'] ? nh_perangkat($r['uas']) : [];
-      $words = preg_split('/\s+/', trim((string)$r['name']));
-      $ini = mb_strtoupper(mb_substr($words[0] ?? '?', 0, 1) . (isset($words[1]) ? mb_substr($words[1], 0, 1) : '')); ?>
-      <div class="nh-row<?= $r['on'] ? ' is-on' : '' ?>" data-on="<?= $r['on'] ? 1 : 0 ?>" data-name="<?= e(mb_strtolower($r['name'])) ?>">
-        <span class="nh-av" aria-hidden="true"><?= e($ini) ?></span>
-        <div class="nh-main">
-          <b><?= e($r['name']) ?><?= (int)$r['id'] === (int)$user['id'] ? ' <em class="nh-me">Anda</em>' : '' ?></b>
-          <small><?php if ($r['on']): ?>
-            <?= e(implode(' · ', $dev)) ?><?= (int)$r['n'] > 1 ? ' (' . (int)$r['n'] . ' perangkat)' : '' ?>
-            · <?= $r['ok_at'] ? 'terakhir masuk ' . e(nh_waktu($r['ok_at'])) : 'aktif sejak ' . e(nh_waktu($r['dibuat'])) ?>
-          <?php else: ?>Belum diaktifkan<?php endif; ?></small>
-        </div>
-        <span class="nh-st"><i aria-hidden="true"></i><?= $r['on'] ? 'Aktif' : 'Belum' ?></span>
-      </div>
-    <?php endforeach; ?>
-    <p class="nh-empty" id="nh-empty" hidden>Tidak ada nama yang cocok.</p>
-  </div>
-  <p class="nh-tip">Cara mengaktifkan: buka aplikasi → ketuk lonceng → <b>Aktifkan suara &amp; notifikasi HP</b> → izinkan.
-    iPhone: buka di Safari → Bagikan → <b>Tambah ke Layar Utama</b>, buka dari ikon itu, lalu aktifkan.</p>
   <?php endif; ?>
 </section>
 </div>

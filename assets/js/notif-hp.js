@@ -1,45 +1,58 @@
-/* Pengaturan › Notifikasi HP — siapa yang sudah mengaktifkan notifikasi HP (Web Push). Daftar dirender server (pengaturan.php);
-   di sini: filter Semua / Aktif / Belum, cari nama, dan "Ingatkan yang belum" (2 ketukan) → pesan lonceng berisi cara mengaktifkan
-   lewat api/notif.php?aksi=kirim. */
+/* Pengaturan › Notifikasi HP — daftar Belum aktif / Sudah aktif dirender server (pengaturan.php).
+   Di sini: "Salin daftar" (pesan siap-forward ke grup WA: nama yang belum aktif + cara mengaktifkan) dan
+   "Ingatkan" (2 ketukan) → pesan lonceng berisi cara mengaktifkan lewat api/notif.php?aksi=kirim. */
 (function () {
   'use strict';
   var root = document.querySelector('.nh');
   if (!root || !window.MH) return;
-  var rows = Array.prototype.slice.call(root.querySelectorAll('.nh-row'));
-  var grps = Array.prototype.slice.call(root.querySelectorAll('[data-grp]'));
-  var filterBar = document.getElementById('nh-filter'), q = document.getElementById('nh-q'), empty = document.getElementById('nh-empty');
-  var f = 'semua';
 
-  function apply() {
-    var cari = (q.value || '').trim().toLowerCase(), shown = 0;
-    rows.forEach(function (r) {
-      var ok = (f === 'semua' || (f === 'on') === (r.dataset.on === '1')) && (!cari || r.dataset.name.indexOf(cari) >= 0);
-      r.hidden = !ok;
-      if (ok) shown++;
+  /* ---------- Salin daftar ---------- */
+  var salin = document.getElementById('nh-salin');
+  function pesanWA() {
+    var grup = {}, urut = [], no = 0;
+    root.querySelectorAll('#nh-off li').forEach(function (li) {
+      var g = li.dataset.grup;
+      if (!grup[g]) { grup[g] = []; urut.push(g); }
+      grup[g].push(li.dataset.name);
     });
-    // Judul grup disembunyikan bila semua barisnya tersembunyi
-    grps.forEach(function (g) {
-      var el = g.nextElementSibling, ada = false;
-      while (el && !el.hasAttribute('data-grp')) { if (el.classList.contains('nh-row') && !el.hidden) { ada = true; break; } el = el.nextElementSibling; }
-      g.hidden = !ada;
+    var total = urut.reduce(function (n, g) { return n + grup[g].length; }, 0);
+    var baris = ['*Mohon aktifkan notifikasi aplikasi Visual Production* 🔔', '',
+      'Supaya info jadwal event, plotting, tugas, dan pesan tim langsung masuk ke HP (walau HP terkunci), tolong aktifkan notifikasinya ya.', '',
+      '*Yang belum aktif (' + total + ' orang):*'];
+    urut.forEach(function (g) {
+      baris.push('', '*' + g + '*');
+      grup[g].forEach(function (n) { baris.push((++no) + '. ' + n); });
     });
-    empty.hidden = shown > 0;
-    empty.textContent = cari ? 'Tidak ada nama yang cocok.' : (f === 'off' ? 'Semua sudah mengaktifkan notifikasi HP.' : 'Belum ada yang mengaktifkan notifikasi HP.');
+    baris.push('', '*Cara mengaktifkan:*', '',
+      '📱 *Android*', '1. Buka ' + location.host + ' di Chrome, lalu login', '2. Ketuk ikon lonceng 🔔 di kanan atas',
+      '3. Ketuk *Aktifkan suara & notifikasi HP*', '4. Pilih *Izinkan*', '',
+      '🍎 *iPhone* (wajib lewat Safari)', '1. Buka ' + location.host + ' di *Safari*', '2. Ketuk tombol *Bagikan* (kotak dengan panah ke atas)',
+      '3. Pilih *Tambah ke Layar Utama*', '4. Buka *Visual Prod* dari ikon di Layar Utama, lalu login',
+      '5. Ketuk lonceng 🔔 lalu *Aktifkan notifikasi*, dan pilih *Izinkan*', '',
+      'Kalau notifikasi sudah terlanjur diblokir: buka Pengaturan HP › Notifikasi › Visual Prod/Chrome › Izinkan.', '', 'Terima kasih 🙏');
+    return baris.join('\n');
   }
-  filterBar.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-f]');
-    if (!b) return;
-    f = b.dataset.f;
-    Array.prototype.forEach.call(filterBar.querySelectorAll('[data-f]'), function (x) {
-      var on = x === b;
-      x.setAttribute('aria-selected', on ? 'true' : 'false');
-      x.tabIndex = on ? 0 : -1;
+  function salinTeks(t) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+    return new Promise(function (ok, gagal) {   // cadangan bila clipboard API tidak tersedia
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? ok() : gagal(new Error('Gagal menyalin')); } catch (e) { gagal(e); }
+      ta.remove();
     });
-    apply();
+  }
+  if (salin) salin.addEventListener('click', function () {
+    var lbl = salin.querySelector('span');
+    salinTeks(pesanWA()).then(function () {
+      MH.toast('Daftar disalin — tinggal tempel di grup WhatsApp');
+      lbl.textContent = 'Tersalin';
+      salin.classList.add('is-done');
+      setTimeout(function () { lbl.textContent = 'Salin daftar'; salin.classList.remove('is-done'); }, 2500);
+    }, function () { MH.toast('Gagal menyalin. Coba lagi.'); });
   });
-  q.addEventListener('input', MH.debounce(apply, 120));
 
-  /* Ingatkan yang belum: ketukan pertama → "Kirim ke N orang?", ketukan kedua → kirim pesan lonceng */
+  /* ---------- Ingatkan: ketukan pertama → "Kirim ke N orang?", ketukan kedua → kirim pesan lonceng ---------- */
   var ingat = document.getElementById('nh-ingat');
   if (!ingat) return;
   var ids = (ingat.dataset.ids || '').split(',').map(Number).filter(Boolean);
@@ -50,7 +63,7 @@
     if (busy) return;
     if (!ingat.classList.contains('is-armed')) {
       ingat.classList.add('is-armed');
-      label.textContent = 'Kirim pengingat ke ' + ids.length + ' orang?';
+      label.textContent = 'Kirim ke ' + ids.length + ' orang?';
       timer = setTimeout(reset, 4000);
       return;
     }
@@ -63,7 +76,7 @@
              'iPhone: buka di Safari → Bagikan → Tambah ke Layar Utama, buka dari ikon itu, lalu aktifkan.'
     } }).then(function (d) {
       MH.toast('Pengingat terkirim ke lonceng ' + d.terkirim + ' orang');
-      label.textContent = 'Pengingat terkirim';
+      label.textContent = 'Terkirim';
       ingat.classList.remove('is-armed');
       ingat.classList.add('is-done');
     }, function (err) { MH.toast(err.message); reset(); ingat.disabled = false; })

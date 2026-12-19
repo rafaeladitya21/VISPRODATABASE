@@ -51,6 +51,7 @@
 
   document.body.appendChild(box);
   document.body.appendChild(fab);
+  document.documentElement.classList.add('has-chat');   // ruang di bawah halaman (HP) supaya tombol tidak menutupi isi terakhir
 
   var body = box.querySelector('#chat-body');
   var list = box.querySelector('#chat-list');
