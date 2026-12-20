@@ -7154,71 +7154,7 @@ ol.nh-ls li::before { counter-increment: nh; content: counter(nh); flex: none; w
 .chat__down b[hidden] { display: none; }
 
 .chat__form { display: flex; align-items: flex-end; gap: 8px; flex: none; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--wa-bar); }
-.chat__field { flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 0 14px 0 4px; background: var(--wa-field); border-radius: 22px; }
-.chat__ibtn { display: grid; place-items: center; flex: none; width: 38px; height: 44px; padding: 0; font-size: 22px; color: var(--wa-meta); background: none; border: 0; cursor: pointer; transition: color .15s ease, transform .2s ease; }
-.chat__ibtn:hover, .chat__ibtn.is-on { color: #00A884; }
-.chat__ibtn.is-on { transform: rotate(-8deg) scale(1.08); }
-
-/* Baki stiker (di atas kolom ketik) */
-.chat__tray {
-  position: absolute; left: 10px; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 4;
-  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px;
-  background: var(--wa-chip); border: 1px solid var(--wa-line); border-radius: 16px; box-shadow: 0 12px 30px -8px rgba(11, 20, 26, .35);
-  transform-origin: 20px 100%; animation: tray-in .22s cubic-bezier(.2, .9, .3, 1.2);
-}
-.chat__tray[hidden] { display: none; }
-.chat__tray-t { font-size: 12px; font-weight: 700; color: var(--wa-meta); }
-.chat__stkpick { padding: 4px; background: none; border: 0; border-radius: 20px; cursor: pointer; transition: transform .15s ease, background .15s ease; }
-.chat__stkpick:hover { background: var(--wa-line); transform: scale(1.06); }
-.chat__stkpick:active { transform: scale(.92); }
-.chat__stkpick { background: var(--wa-bg); }
-.chat__stkpick .stk { width: 84px; height: 72px; }
-.chat__stkpick .stk img { width: 72px; }
-@keyframes tray-in { from { opacity: 0; transform: translateY(8px) scale(.85); } to { opacity: 1; transform: none; } }
-
-/* Stiker logo Visual Production: logo putih saja (tanpa latar), bayangan tipis supaya tetap terlihat di mode terang;
-   animasi masuk: melompat + berputar, logo memantul, percikan kecil */
-.stk { position: relative; display: grid; place-items: center; width: 132px; height: 112px; -webkit-user-select: none; user-select: none; cursor: pointer; }
-.stk img {
-  position: relative; z-index: 1; width: 120px; height: auto; pointer-events: none;
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .45)) drop-shadow(0 4px 10px rgba(0, 0, 0, .28));
-}
-.stk__sp { position: absolute; z-index: 2; width: 10px; height: 10px; opacity: 0; pointer-events: none;
-  background: #FFC83D; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
-.stk__sp:nth-of-type(1) { top: 6px; left: 10px; }
-.stk__sp:nth-of-type(2) { top: 0; right: 14px; width: 13px; height: 13px; background: #25D366; }
-.stk__sp:nth-of-type(3) { bottom: 10px; right: 4px; }
-.stk__sp:nth-of-type(4) { bottom: 4px; left: 18px; width: 8px; height: 8px; background: #25D366; }
-.cm--stiker .cm__bub { padding: 4px 4px 22px; background: none; box-shadow: none; cursor: default; }
-.cm--stiker .cm__bub::before { display: none; }
-.cm--stiker .cm__name { padding: 2px 6px; background: var(--wa-in); border-radius: 6px; margin-bottom: 4px; }
-.cm--stiker .cm__meta { bottom: 0; padding: 0 6px; background: var(--wa-chip); border-radius: 8px; }
-.cm--stiker.cm--pop .cm__bub { animation: none; }
-.cm--stiker.cm--pop .stk, .stk.is-play { animation: stk-in .9s cubic-bezier(.2, .9, .3, 1.25) both; }
-.cm--stiker.cm--pop .stk img, .stk.is-play img { animation: stk-logo 1s .12s cubic-bezier(.2, .9, .3, 1.3) both; }
-.cm--stiker.cm--pop .stk__sp, .stk.is-play .stk__sp { animation: stk-sp .8s .45s ease-out both; }
-.cm--stiker.cm--pop .stk__sp:nth-of-type(2), .stk.is-play .stk__sp:nth-of-type(2) { animation-delay: .55s; }
-.cm--stiker.cm--pop .stk__sp:nth-of-type(3), .stk.is-play .stk__sp:nth-of-type(3) { animation-delay: .62s; }
-.cm--stiker.cm--pop .stk__sp:nth-of-type(4), .stk.is-play .stk__sp:nth-of-type(4) { animation-delay: .5s; }
-.cm--in.cm--stiker .stk { transform-origin: 0 100%; }
-.cm--out.cm--stiker .stk { transform-origin: 100% 100%; }
-@keyframes stk-in {
-  0% { opacity: 0; transform: scale(.2) rotate(-24deg); }
-  55% { opacity: 1; transform: scale(1.12) rotate(7deg); }
-  75% { transform: scale(.95) rotate(-3deg); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes stk-logo {
-  0% { opacity: 0; transform: scale(.3) translateY(14px); }
-  50% { opacity: 1; transform: scale(1.18) translateY(-6px); }
-  72% { transform: scale(.93) translateY(1px); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes stk-sp {
-  0% { opacity: 0; transform: scale(0) rotate(0); }
-  40% { opacity: 1; transform: scale(1.3) rotate(45deg); }
-  100% { opacity: 0; transform: scale(.4) rotate(90deg); }
-}
+.chat__field { flex: 1; min-width: 0; display: flex; padding: 0 14px; background: var(--wa-field); border-radius: 22px; }
 .chat__input {
   width: 100%; min-height: 44px; max-height: 132px; padding: 12px 0; resize: none; overflow-y: auto;
   font: 15px/20px var(--font-body); color: var(--wa-text); background: none; border: 0; outline: 0;
@@ -7248,7 +7184,6 @@ ol.nh-ls li::before { counter-increment: nh; content: counter(nh); flex: none; w
 }
 @media (prefers-reduced-motion: reduce) {
   .chat, .chat-fab, .chat-fab i { transition: none; }
-  .cm--pop .cm__bub, .chat-fab.has-unread::after, .cm--stiker.cm--pop .stk, .cm--stiker.cm--pop .stk img,
-  .stk.is-play, .stk.is-play img, .stk__sp, .chat__tray { animation: none; }
+  .cm--pop .cm__bub, .chat-fab.has-unread::after { animation: none; }
 }
 @media print { .chat, .chat-fab { display: none !important; } }
