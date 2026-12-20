@@ -20,6 +20,15 @@ function dash_blok(string $nama, callable $fn): mixed
     catch (PDOException $e) { error_log('[dashboard] ' . $nama . ': ' . $e->getMessage()); return null; }
 }
 
+// ?kpi_magang=YYYY-MM → kartu "KPI anak magang" saja (dimuat terpisah supaya blok lain tidak menunggu)
+if (isset($_GET['kpi_magang'])) {
+    if (!fitur_on($user, 'intern')) json_response(['ok' => false, 'error' => 'Tidak punya akses ke data Intern.'], 403);
+    $bulan = (string)$_GET['kpi_magang'];
+    if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) $bulan = date('Y-m');
+    try { json_response(['ok' => true] + dash_kpi_magang($bulan)); }
+    catch (PDOException $e) { error_log('[dashboard] kpi_magang: ' . $e->getMessage()); json_response(['ok' => false, 'error' => 'KPI anak magang gagal dimuat.'], 500); }
+}
+
 $today = (string)db()->query('SELECT CURRENT_DATE::text')->fetchColumn();
 $besok = (string)db()->query('SELECT (CURRENT_DATE + 1)::text')->fetchColumn();
 

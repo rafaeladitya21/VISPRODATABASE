@@ -87,4 +87,23 @@ layout_start('Dashboard', 'ringkasan');
   </section>
 </div>
 
+<?php if (fitur_on($user, 'intern')): ?>
+<!-- Baris 3: KPI anak magang per bulan (api/dashboard.php?kpi_magang=YYYY-MM; dashboard.js renderKpiMagang).
+     Skor = 40% kehadiran + 30% tepat waktu + 30% jurnal; rincian harian & grafik ada di Intern → Absensi. -->
+<section class="card km fbu" aria-labelledby="km-title">
+  <div class="card__head km__head">
+    <div>
+      <h2 class="card__title" id="km-title">KPI anak magang</h2>
+      <p class="km__rata" id="km-rata" aria-live="polite"></p>
+    </div>
+    <div class="km__tools">
+      <label class="year-select"><span class="sr-only">Bulan KPI</span><input class="input" type="month" id="km-bulan"></label>
+      <a class="card__link" href="intern.php#absensi">Lihat absensi</a>
+    </div>
+  </div>
+  <div class="km__body" id="km-body" aria-live="polite"><p class="upc__empty">Memuat…</p></div>
+  <p class="km__note">Skor = 40% kehadiran + 30% tepat waktu + 30% jurnal terisi pada hari wajib masuk (izin &amp; sakit tidak dihitung wajib).</p>
+</section>
+<?php endif; ?>
+
 <?php layout_end(['dashboard.js'], ['me' => ['id' => (int)$user['id']]]); ?>

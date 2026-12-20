@@ -71,6 +71,61 @@ function dash_magang(): array
     return ['today' => $today, 'workday' => is_workday($today), 'items' => $out];
 }
 
+/** Bobot skor KPI anak magang (jumlah 100) — dipakai dash_kpi_magang() & ditampilkan di kartu Dashboard */
+const KPI_MAGANG_BOBOT = ['kehadiran' => 40, 'tepat' => 30, 'jurnal' => 30];
+
+/**
+ * KPI anak magang satu bulan (kartu "KPI anak magang" di Dashboard; api/dashboard.php?kpi_magang=YYYY-MM).
+ * Sumber sama dengan rekap/statistik Absensi: absen_rows() (alpa = hari kerja lewat tanpa catatan, Ngejob = hari job).
+ *   Kehadiran   = (hadir + terlambat + ngejob) / (… + izin + sakit + alpa)
+ *   Tepat waktu = hadir / (hadir + terlambat)   (hari job tidak dihitung: tidak absen kantor)
+ *   Jurnal      = hari ber-jurnal / hari wajib (hadir + terlambat + ngejob + alpa; izin & sakit tidak wajib jurnal)
+ *   Skor        = 40% kehadiran + 30% tepat waktu + 30% jurnal (komponen tanpa data dihitung 0)
+ * Hanya intern yang punya hari terhitung di bulan itu (atau masih aktif). Urut skor tertinggi.
+ */
+function dash_kpi_magang(string $bulan): array
+{
+    $from = $bulan . '-01';
+    $to = date('Y-m-t', strtotime($from));
+    $today = server_now()['tanggal'];
+    $pct = fn(int $a, int $b) => $b > 0 ? round($a * 100 / $b, 1) : null;
+    $items = [];
+    foreach (interns_all(false) as $in) {
+        $c = array_fill_keys(array_keys(ABSEN_REKAP), 0);
+        $hadirSet = [];
+        foreach (absen_rows($in, $from, $to, $today) as $r) {
+            if (!isset($c[$r['kategori']])) continue;   // 'belum' (hari ini belum absen) tidak dihitung
+            $c[$r['kategori']]++;
+            if (in_array($r['kategori'], ['hadir', 'terlambat', 'job', 'alpa'], true)) $hadirSet[$r['tanggal']] = true;
+        }
+        $hadir = $c['hadir'] + $c['terlambat'] + $c['job'];
+        $basis = $hadir + $c['izin'] + $c['sakit'] + $c['alpa'];
+        if (!$basis && !$in['aktif']) continue;
+        // Jurnal dihitung pada hari wajib saja (bukan hari izin/sakit, bukan hari ini yang belum terhitung)
+        $jurnal = count(array_intersect_key(jurnal_dates((int)$in['id'], $from, min($to, $today)), $hadirSet));
+        $k = [
+            'kehadiran' => $pct($hadir, $basis),
+            'tepat'     => $pct($c['hadir'], $c['hadir'] + $c['terlambat']),
+            'jurnal'    => $pct($jurnal, count($hadirSet)),
+        ];
+        $skor = null;
+        if ($basis) {
+            $skor = 0.0;
+            foreach (KPI_MAGANG_BOBOT as $key => $w) $skor += ($k[$key] ?? 0) * $w / 100;
+            $skor = (int)round($skor);
+        }
+        $items[] = ['id' => $in['id'], 'name' => $in['name'], 'divisi' => $in['divisi'], 'aktif' => (bool)$in['aktif'],
+                    'skor' => $skor, 'hari' => $basis, 'wajib' => count($hadirSet), 'jurnal_n' => $jurnal] + $k + $c;
+    }
+    usort($items, fn($a, $b) => ($b['skor'] ?? -1) <=> ($a['skor'] ?? -1) ?: strcmp($a['name'], $b['name']));
+    $dinilai = array_values(array_filter($items, fn($i) => $i['skor'] !== null));
+    return [
+        'bulan' => $bulan, 'bulan_label' => periode_label($bulan), 'bobot' => KPI_MAGANG_BOBOT,
+        'rata' => $dinilai ? (int)round(array_sum(array_column($dinilai, 'skor')) / count($dinilai)) : null,
+        'items' => $items,
+    ];
+}
+
 /**
  * Event 7 hari ke depan (hari ini s.d. +6) yang belum lunas: tagih DP / pelunasan sebelum acara.
  * Melengkapi 'piutang' di dash_perhatian() yang baru menghitung event yang sudah lewat.

@@ -252,6 +252,61 @@
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') aaLoad(); });
   }
 
+  /* ---------- KPI anak magang (api/dashboard.php?kpi_magang=YYYY-MM): skor per intern + 3 komponen ---------- */
+  var KM_KOMP = [['kehadiran', 'Kehadiran'], ['tepat', 'Tepat waktu'], ['jurnal', 'Jurnal']];
+  function kmPredikat(s) {
+    return s >= 85 ? ['Sangat baik', 'is-top'] : s >= 70 ? ['Baik', ''] : s >= 50 ? ['Cukup', 'is-mid'] : ['Perlu perhatian', 'is-low'];
+  }
+  function kmPct(v) { return v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toString().replace('.', ',') + '%'; }
+  function kmRinci(i) {
+    var r = [i.hari + ' hari'];
+    if (i.terlambat) r.push(i.terlambat + ' terlambat');
+    if (i.job) r.push(i.job + ' ngejob');
+    if (i.izin) r.push(i.izin + ' izin');
+    if (i.sakit) r.push(i.sakit + ' sakit');
+    if (i.alpa) r.push(i.alpa + ' alpa');
+    r.push(i.jurnal_n + '/' + i.wajib + ' jurnal');
+    return r.join(' · ');
+  }
+  function renderKpiMagang(d) {
+    var box = $('#km-body');
+    $('#km-rata').innerHTML = d.rata === null ? esc(d.bulan_label) :
+      esc(d.bulan_label) + ' · rata-rata tim <strong class="num">' + d.rata + '</strong>';
+    if (!d.items.length) { box.innerHTML = '<p class="pf-ok">Belum ada anak magang di bulan ini.</p>'; return; }
+    box.innerHTML = '<ol class="km__list">' + d.items.map(function (i, n) {
+      var p = i.skor === null ? ['Belum ada data', 'is-none'] : kmPredikat(i.skor);
+      var bars = KM_KOMP.map(function (k) {
+        var v = i[k[0]], w = v === null ? 0 : Math.max(0, Math.min(100, v));
+        return '<div class="km__k"><span class="km__kl">' + k[1] + ' <small>' + d.bobot[k[0]] + '%</small></span>' +
+          '<span class="km__bar" aria-hidden="true"><i style="width:' + w + '%"></i></span>' +
+          '<strong class="km__kv num">' + kmPct(v) + '</strong></div>';
+      }).join('');
+      return '<li class="km__item ' + p[1] + '">' +
+        '<div class="km__who"><span class="km__rank num">' + (i.skor === null ? '–' : n + 1) + '</span>' +
+          '<span class="km__name"><strong>' + esc(i.name) + (i.aktif ? '' : ' <i class="km__off">selesai</i>') + '</strong>' +
+          '<small>' + esc([i.divisi, i.hari ? kmRinci(i) : 'Belum ada hari terhitung'].filter(Boolean).join(' · ')) + '</small></span></div>' +
+        '<div class="km__skor"><strong class="num">' + (i.skor === null ? '–' : i.skor) + '</strong><span>' + p[0] + '</span></div>' +
+        '<div class="km__ks">' + bars + '</div></li>';
+    }).join('') + '</ol>';
+  }
+  var kmBulan = $('#km-bulan'), kmReq = 0;
+  function kmLoad() {
+    var my = ++kmReq;
+    $('#km-body').classList.add('is-loading');
+    MH.api('api/dashboard.php?kpi_magang=' + encodeURIComponent(kmBulan.value), { timeout: 20000 }).then(function (d) {
+      if (my === kmReq) renderKpiMagang(d);
+    }).catch(function (err) {
+      if (my === kmReq) $('#km-body').innerHTML = '<p class="upc__empty">KPI anak magang gagal dimuat: ' + esc(err.message) + '</p>';
+    }).then(function () { if (my === kmReq) $('#km-body').classList.remove('is-loading'); });
+  }
+  if (kmBulan) {
+    var now = new Date();
+    kmBulan.value = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2);
+    kmBulan.max = kmBulan.value;
+    kmBulan.addEventListener('change', function () { if (/^\d{4}-\d{2}$/.test(kmBulan.value)) kmLoad(); });
+    kmLoad();
+  }
+
   /* ---------------- Mulai ---------------- */
   MH.api('api/dashboard.php').then(function (d) {
     renderAgenda(d); renderPerhatian(d); renderApproval(d);
