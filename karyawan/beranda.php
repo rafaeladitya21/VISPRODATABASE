@@ -7,7 +7,6 @@ declare(strict_types=1);
 define('MH_AREA', 'karyawan');
 require __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/slip.php';
-require_once __DIR__ . '/../includes/pengumuman.php';
 require __DIR__ . '/../includes/layout.php';
 
 $me = karyawan_row((int)$user['id']);
@@ -195,7 +194,5 @@ layout_start('Beranda', 'k-beranda');
       <li><i class="legend__dot kb-legend-est"></i>Bulan ini (estimasi)</li>
     </ul>
   </section>
-
-  <?php pengumuman_card($me['tipe'] ?? (string)$user['tipe']); ?>
 </div>
 <?php layout_end(['k-tugas.js', 'k-checkin.js']); ?>

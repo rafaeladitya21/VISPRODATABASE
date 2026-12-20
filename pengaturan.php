@@ -3,7 +3,6 @@
  * Pengaturan karyawan — admin:
  *  - master tarif output, dipisah Tarif In-house / Tarif Freelance (fee + satuan per hari/project/jam)
  *  - pesan penyemangat di Beranda karyawan & magang
- *  - Pengumuman: kartu "Info dari Admin" di Beranda (api/pengumuman.php, assets/js/pengumuman.js)
  *  - Lokasi Absen: titik kantor (peta Leaflet + OpenStreetMap) & radius absen anak magang (api/lokasi.php)
  *  - Tab "Harga Alat" (?tab=harga-alat): daftar harga sewa alat (api/equipment.php, assets/js/harga-alat.js)
  *  - Tab "Rekanan Rental" (?tab=rekanan-rental): price list alat dari rental rekanan, terpisah dari Inventaris (api/rental.php, assets/js/rental.js)
@@ -13,7 +12,6 @@
 declare(strict_types=1);
 require __DIR__ . '/includes/auth-check.php';
 require_once __DIR__ . '/includes/slip.php';
-require_once __DIR__ . '/includes/pengumuman.php';
 require_once __DIR__ . '/includes/calc.php';
 require_once __DIR__ . '/includes/aktif.php';
 require_once __DIR__ . '/includes/sandi.php';
@@ -122,7 +120,7 @@ layout_start('Pengaturan', 'pengaturan');
 <header class="page-head fbu">
   <div>
     <h1 class="page-head__title">Pengaturan</h1>
-    <p class="page-head__sub">Tarif output untuk slip gaji, pesan &amp; pengumuman untuk Beranda, lokasi absen anak magang, harga sewa alat, log aktif Admin, dan status notifikasi HP</p>
+    <p class="page-head__sub">Tarif output untuk slip gaji, pesan penyemangat untuk Beranda, lokasi absen anak magang, harga sewa alat, log aktif Admin, dan status notifikasi HP</p>
   </div>
 </header>
 
@@ -270,36 +268,6 @@ layout_start('Pengaturan', 'pengaturan');
     </form>
   </section>
 </div>
-
-<section class="card card--flush fbu" id="pengumuman" aria-labelledby="pg-title">
-  <div class="card__head card__head--pad">
-    <div>
-      <h2 class="card__title" id="pg-title">Pengumuman</h2>
-      <p class="card__sub">Tampil di kartu "Info dari Admin" pada Beranda karyawan &amp; anak magang.</p>
-    </div>
-    <button class="btn btn--primary" type="button" id="pg-add">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Tambah</span>
-    </button>
-  </div>
-  <div class="seg seg--count pg-tabs" role="tablist" aria-label="Filter status pengumuman" id="pg-tabs" data-tabs-content="#pg-body">
-  <button type="button" class="seg__btn is-active" role="tab" aria-selected="true" data-status="semua">Semua <small class="num" data-count="semua">0</small></button>
-  <button type="button" class="seg__btn" role="tab" aria-selected="false" data-status="aktif">Aktif <small class="num" data-count="aktif">0</small></button>
-  <button type="button" class="seg__btn" role="tab" aria-selected="false" data-status="terjadwal">Terjadwal <small class="num" data-count="terjadwal">0</small></button>
-  <button type="button" class="seg__btn" role="tab" aria-selected="false" data-status="berakhir">Berakhir <small class="num" data-count="berakhir">0</small></button>
-</div>
-
-<div id="pg-error" hidden style="padding:0 20px 12px"></div>
-
-<div class="table-wrap">
-    <table class="table">
-      <thead>
-        <tr><th>Judul</th><th>Target</th><th>Periode tampil</th><th>Status</th><th style="width:170px"><span class="sr-only">Aksi</span></th></tr>
-      </thead>
-      <tbody id="pg-body"><tr><td colspan="5" class="empty">Memuat…</td></tr></tbody>
-    </table>
-  </div>
-  <p class="footnote pg-foot">Beranda menampilkan maksimal <?= PENGUMUMAN_BERANDA ?> pengumuman aktif (penting dulu, lalu terbaru) — sisanya lewat tombol "Lihat semua".</p>
-</section>
 
 <section class="card fbu lk-section" id="lokasi" aria-labelledby="lk-title">
   <div class="card__head">
@@ -786,70 +754,4 @@ $nhPct = $nhAll ? (int)round($nhOn / $nhAll * 100) : 0;
     </div>
   </form>
 </dialog>
-<dialog class="modal modal--wide" id="pg-modal" aria-labelledby="pg-modal-title">
-  <div class="window__bar">
-    <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="window__name" id="pg-modal-title">Tambah Pengumuman</span>
-    <button class="btn-icon modal__close" type="button" data-close aria-label="Tutup">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-    </button>
-  </div>
-  <div class="window__body pg-editor">
-    <form class="adm-form" id="pg-form" novalidate autocomplete="off">
-      <input type="hidden" name="id">
-      <div class="field">
-        <label class="field__label" for="pg-judul">Judul</label>
-        <input class="input" id="pg-judul" name="judul" maxlength="<?= PENGUMUMAN_JUDUL_MAKS ?>" required placeholder="mis. Briefing crew Festival Musik">
-        <p class="field__hint pg-count"><span data-count-for="judul">0</span>/<?= PENGUMUMAN_JUDUL_MAKS ?></p>
-      </div>
-      <div class="field">
-        <label class="field__label" for="pg-isi">Isi</label>
-        <textarea class="input" id="pg-isi" name="isi" rows="4" maxlength="<?= PENGUMUMAN_ISI_MAKS ?>" required
-                  placeholder="mis. Kumpul di kantor Jumat 19.00, bawa baterai cadangan."></textarea>
-        <p class="field__hint pg-count"><span data-count-for="isi">0</span>/<?= PENGUMUMAN_ISI_MAKS ?></p>
-      </div>
-      <div class="field">
-        <label class="field__label" for="pg-target">Tampilkan ke</label>
-        <select class="input" id="pg-target" name="target">
-          <?php foreach (PENGUMUMAN_TARGET as $v => $l): ?><option value="<?= e($v) ?>"><?= e($l) ?></option><?php endforeach; ?>
-        </select>
-      </div>
-      <label class="check" for="pg-penting">
-        <input type="checkbox" id="pg-penting" name="penting">
-        <span>Tandai penting — tampil paling atas dengan border tegas</span>
-      </label>
-      <div class="grid2">
-        <div class="field">
-          <label class="field__label" for="pg-mulai">Tampil mulai</label>
-          <input class="input" id="pg-mulai" name="tampil_mulai" type="datetime-local" required>
-        </div>
-        <div class="field">
-          <label class="field__label" for="pg-sampai">Tampil sampai <span class="muted">(opsional)</span></label>
-          <input class="input" id="pg-sampai" name="tampil_sampai" type="datetime-local">
-          <p class="field__hint">Kosong = tanpa batas.</p>
-        </div>
-      </div>
-      <div id="pg-form-error" hidden></div>
-      <div class="modal__actions">
-        <button class="btn btn--secondary" type="button" data-close>Batal</button>
-        <button class="btn btn--primary" type="submit" id="pg-save">
-          <span class="spinner btn__spinner" aria-hidden="true"></span><span>Simpan</span>
-        </button>
-      </div>
-    </form>
-
-    <aside class="pg-preview" aria-label="Preview di Beranda">
-      <p class="pg-preview__label">Preview di Beranda</p>
-      <section class="card kb-info">
-        <div class="card__head">
-          <h3 class="card__title">Info dari Admin</h3>
-          <?= MH_TOA ?>
-        </div>
-        <ul class="pg-list" id="pg-preview-list"></ul>
-      </section>
-      <p class="field__hint" id="pg-preview-who"></p>
-    </aside>
-  </div>
-</dialog>
-
-<?php layout_end(array_merge(['pengaturan.js', 'notif-hp.js', 'lokasi-absen.js', 'pengumuman.js', 'harga-alat.js', 'rental.js'], $isSuper ? ['akses-admin.js', 'buku-kas.js'] : []), ['target' => PENGUMUMAN_TARGET]); ?>
+<?php layout_end(array_merge(['pengaturan.js', 'notif-hp.js', 'lokasi-absen.js', 'harga-alat.js', 'rental.js'], $isSuper ? ['akses-admin.js', 'buku-kas.js'] : [])); ?>
