@@ -309,10 +309,29 @@
     setDown();
   }
 
+  /* ---------- Keyboard HP ----------
+     iPhone: keyboard tidak mengecilkan halaman, hanya menggeser area yang terlihat (visualViewport), sehingga panel terdorong
+     ke atas dan halaman di belakang mengintip. Panel dipaskan ke area yang terlihat selama keyboard terbuka. */
+  var vv = window.visualViewport;
+  function pasKeyboard() {
+    var kb = !!vv && st.buka && HP.matches && vv.scale < 1.05 && document.documentElement.clientHeight - vv.height > 120;
+    var bawah = diBawah();
+    box.classList.toggle('is-kb', kb);
+    box.style.top = kb ? Math.max(0, vv.offsetTop) + 'px' : '';
+    box.style.bottom = kb ? 'auto' : '';
+    box.style.height = kb ? vv.height + 'px' : '';
+    if (bawah && st.buka) keBawah(false);
+  }
+  if (vv) {
+    vv.addEventListener('resize', pasKeyboard);
+    vv.addEventListener('scroll', function () { if (box.classList.contains('is-kb')) pasKeyboard(); });
+  }
+
   /* ---------- Buka / tutup ---------- */
   function buka() {
     if (st.buka) return;
     st.buka = true;
+    st.gulir = window.scrollY;
     box.hidden = false;
     requestAnimationFrame(function () { box.classList.add('is-open'); });
     fab.classList.add('is-open');
@@ -336,7 +355,12 @@
     box.classList.remove('is-open');
     fab.classList.remove('is-open');
     fab.setAttribute('aria-expanded', 'false');
-    document.documentElement.classList.remove('chat-penuh');
+    input.blur();
+    if (document.documentElement.classList.contains('chat-penuh')) {
+      document.documentElement.classList.remove('chat-penuh');
+      window.scrollTo(0, st.gulir);   // iPhone bisa menggeser halaman saat keyboard terbuka
+    }
+    pasKeyboard();
     setTimeout(function () { if (!st.buka) box.hidden = true; }, 220);
     setBadge(0);
     jadwal(POLL_TUTUP);
@@ -487,7 +511,7 @@
   }, { passive: true });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st.buka && !document.querySelector('dialog[open]')) { if (st.info) tutupInfo(); else tutup(); } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) jadwal(0); });
-  HP.addEventListener('change', function () { document.documentElement.classList.toggle('chat-penuh', st.buka && HP.matches); });
+  HP.addEventListener('change', function () { document.documentElement.classList.toggle('chat-penuh', st.buka && HP.matches); pasKeyboard(); });
 
   jadwal(600);
 })();

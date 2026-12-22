@@ -7213,14 +7213,17 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 @media (max-width: 640px) {
   .chat-fab { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 54px; height: 54px; }
   .chat {
-    inset: 0; z-index: 1060; width: 100%; height: 100vh; height: 100dvh; border: 0; border-radius: 0;
+    inset: 0; z-index: 1060; width: 100%; height: 100vh; height: 100dvh; border: 0; border-radius: 0; box-shadow: none;
     transform: translateY(24px); transform-origin: center bottom;
   }
   .chat__head { padding-top: calc(10px + env(safe-area-inset-top)); }
   .chat__back { display: grid; }
   .chat__close { display: none; }
   .chat__input { font-size: 16px; }   /* iPhone tidak memperbesar layar saat mengetik */
-  html.chat-penuh, html.chat-penuh body { overflow: hidden; }
+  html.chat-penuh, html.chat-penuh body { overflow: hidden; background: #FFFFFF; }
+  html.chat-penuh[data-theme="dark"], html.chat-penuh[data-theme="dark"] body { background: #111214; }   /* = warna bar chat, terlihat di balik keyboard */
+  html.chat-penuh .app { visibility: hidden; }   /* halaman di belakang tidak mengintip di sekitar keyboard */
+  .chat.is-kb .chat__form { padding-bottom: 8px; }   /* tanpa ruang garis bawah iPhone saat keyboard terbuka */
   html.chat-penuh .chat-fab { display: none; }
   html.has-chat .main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
