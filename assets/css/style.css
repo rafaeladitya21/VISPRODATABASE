@@ -7053,7 +7053,7 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 
 .chat {
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;   /* huruf bawaan HP / laptop, seperti LINE */
-  --wa-bg: #A6BDDD; --wa-bar: #FFFFFF; --wa-in: #FFFFFF; --wa-out: #8DE36F; --wa-out-teks: #0A0A0A; --wa-hijau: #06B34C; --wa-luar: rgba(10, 20, 40, .72);
+  --wa-bg: #A6BDDD; --wa-bar: #FFFFFF; --wa-in: #FFFFFF; --wa-out: #8DE36F; --wa-out-teks: #0A0A0A; --wa-hijau: #06B34C; --wa-luar: rgba(10, 20, 40, .72); --wa-biru: #0A5BD6;
   --wa-text: #0A0A0A; --wa-meta: #636261; --wa-chip: #FFFFFF; --wa-field: #F1F2F4; --wa-line: rgba(11, 20, 26, .08);
   position: fixed; right: 24px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 280;
   display: flex; flex-direction: column; width: 384px; height: min(620px, calc(100vh - 124px)); height: min(620px, calc(100dvh - 124px));
@@ -7066,7 +7066,7 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 .chat[hidden] { display: none; }
 .chat.is-open { opacity: 1; transform: none; }
 :root[data-theme="dark"] .chat {
-  --wa-bg: #1A1D24; --wa-bar: #111214; --wa-in: #32353D; --wa-out: #5BC96B; --wa-out-teks: #0A0A0A; --wa-hijau: #06C755; --wa-luar: rgba(255, 255, 255, .62);
+  --wa-bg: #1A1D24; --wa-bar: #111214; --wa-in: #32353D; --wa-out: #5BC96B; --wa-out-teks: #0A0A0A; --wa-hijau: #06C755; --wa-luar: rgba(255, 255, 255, .62); --wa-biru: #53BDEB;
   --wa-text: #FAFAFA; --wa-meta: rgba(255, 255, 255, .62); --wa-chip: #32353D; --wa-field: #26282D; --wa-line: rgba(255, 255, 255, .1);
 }
 .chat__head, .chat__form { position: relative; z-index: 1; }
@@ -7104,7 +7104,7 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 .chat__unread span { font-size: 12px; font-weight: 600; color: var(--wa-meta); }
 :root[data-theme="dark"] .chat__unread { background: rgba(17, 27, 33, .7); }
 
-/* Gelembung ala LINE: foto + nama di luar, gelembung bulat, jam & "Dibaca N" di samping bawah */
+/* Gelembung ala LINE: foto + nama di luar, gelembung bulat, jam & centang di samping bawah */
 .cm { position: relative; display: flex; flex-direction: column; margin-top: 4px; }
 .cm--first { margin-top: 14px; }
 .cm--in { align-items: flex-start; padding-left: 44px; }   /* ruang foto profil */
@@ -7135,6 +7135,10 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 .cm__meta { display: flex; flex-direction: column; flex: none; padding-bottom: 2px; font-size: 10.5px; line-height: 13px; color: var(--wa-luar); white-space: nowrap; }
 .cm--out .cm__meta { align-items: flex-end; }
 .cm__meta i { font-size: 13px; }
+.cm__cek { position: relative; display: block; padding: 0; font-size: 0; line-height: 1; color: inherit; background: none; border: 0; cursor: pointer; }
+.cm__cek::after { content: ''; position: absolute; inset: -10px -8px -16px -14px; }   /* area ketuk lebih luas di HP */
+.cm__cek i { display: block; font-size: 17px; }
+.cm__cek.is-semua { color: var(--wa-biru); }
 .cm--del .cm__txt { font-style: italic; opacity: .65; }
 .cm--del .cm__txt i { font-style: normal; }
 .cm--fail .cm__bub { opacity: .75; }
@@ -7146,10 +7150,32 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
   display: none; margin-top: 4px; padding: 4px 10px; font: 600 12px/1.4 var(--font-body); color: var(--wa-text);
   background: var(--wa-chip); border: 1px solid var(--wa-line); border-radius: 999px; cursor: pointer;
 }
-.cm.is-sel .cm__del, .cm__retry { display: inline-flex; }
+.cm__acts { display: none; gap: 6px; }
+.cm.is-sel .cm__acts { display: flex; }
+.cm__acts .cm__act, .cm__retry { display: inline-flex; }
 .cm__retry { color: #DC2626; }
 .cm__del.is-armed, .cm__del.is-armed:hover, .cm__del.is-armed:focus, .cm__del.is-armed:active { color: #FFFFFF; background: var(--red, #DC2626); border-color: transparent; }
 .cm.is-sel .cm__bub { filter: brightness(.94); }
+
+/* Info pesan: siapa yang sudah / belum membaca */
+.chat__info { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--wa-bar); }
+.chat__info[hidden] { display: none; }
+.ci__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.ci__msg { max-height: 200px; overflow-y: auto; padding: 4px 16px 18px; background: var(--wa-bg); }
+.ci__msg .cm__bub { cursor: default; }
+.ci__grp { padding: 16px 16px 0; }
+.ci__grp h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font: 600 13px/1.4 var(--font-body); color: var(--wa-meta); }
+.ci__grp h3 i { font-size: 18px; }
+.ci__grp h3 .is-biru { color: var(--wa-biru); }
+.ci__grp h3 span { margin-left: auto; }
+.ci__grp ul { margin: 0; padding: 0; list-style: none; }
+.ci__grp li { display: flex; align-items: center; gap: 12px; min-height: 50px; font-size: 14.5px; }
+.ci__grp li + li { border-top: 1px solid var(--wa-line); }
+.ci__ava { display: grid; place-items: center; flex: none; width: 36px; height: 36px; overflow: hidden; font-size: 14.5px; font-weight: 600; color: hsl(var(--h) 60% 30%); background: hsl(var(--h) 55% 84%); border-radius: 50%; }
+.ci__ava img { width: 100%; height: 100%; object-fit: cover; }
+:root[data-theme="dark"] .ci__ava { color: hsl(var(--h) 70% 80%); background: hsl(var(--h) 35% 24%); }
+.ci__kosong { padding: 10px 0; font-size: 13.5px; color: var(--wa-meta); }
+.chat__info #chat-info-isi > .ci__kosong { padding: 24px 16px; text-align: center; }
 
 /* Efek gelembung muncul */
 .cm--pop .cm__bub { animation: cm-pop .38s cubic-bezier(.2, .9, .3, 1.35) both; }

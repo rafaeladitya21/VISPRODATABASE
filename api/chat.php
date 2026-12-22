@@ -6,6 +6,7 @@
  *   GET  ?before=ID                   → 40 pesan sebelum ID (gulir ke atas)
  *   GET  ?since=ID&ts=..&baca=ID      → pesan baru (id > since), pesan yang dihapus sejak ts, siapa yang mengetik;
  *                                       baca = pesan terakhir yang sudah terlihat (lencana)
+ *   GET  ?aksi=info&id=ID            → Info pesan sendiri: {dibaca: [{nama, foto}], belum: [{nama, foto}]}
  *   POST {isi, cid}                   → kirim pesan (cid = id sementara dari browser)
  *   POST ?aksi=hapus {id}             → hapus pesan sendiri (Super Admin: pesan siapa pun) → "Pesan ini dihapus"
  *   POST ?aksi=ketik                  → tanda "sedang mengetik…" (berlaku 4 detik)
@@ -36,7 +37,7 @@ function chat_online_ping(PDO $pdo, int $uid): void
 const CHAT_ONLINE_SQL = "COALESCE((SELECT json_agg(u.name::text ORDER BY u.name) FROM chat_baca b JOIN users u ON u.id = b.user_id
                           WHERE b.online_at > LOCALTIMESTAMP(0) - INTERVAL '70 seconds' AND u.aktif = 1), '[]'::json)";
 
-/** SQL (1 parameter: id saya): id pesan terakhir yang dibaca tiap anggota LAIN yang aktif → "Dibaca N" di pesan sendiri */
+/** SQL (1 parameter: id saya): id pesan terakhir yang dibaca tiap anggota LAIN yang aktif → centang di pesan sendiri */
 const CHAT_DIBACA_SQL = "COALESCE((SELECT json_agg(b.last_id) FROM chat_baca b JOIN users u ON u.id = b.user_id
                           WHERE u.aktif = 1 AND NOT (u.role = 'karyawan' AND u.tipe = 'guru') AND u.id <> ? AND b.last_id > 0), '[]'::json)";
 
@@ -78,6 +79,22 @@ try {
             json_response(['ok' => true, 'me' => $me, 'items' => $items, 'baca' => (int)$r['baca'],
                 'anggota' => (int)$r['anggota'], 'online' => json_decode((string)$r['online'], true) ?: [],
                 'dibaca' => json_decode((string)$r['dibaca'], true) ?: [], 'now' => $r['now'], 'lagi' => count($items) === 60]);
+        }
+
+        if ($aksi === 'info') {
+            $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+            $st = $pdo->prepare('SELECT 1 FROM chat_pesan WHERE id = ? AND user_id = ? AND dihapus_at IS NULL');
+            $st->execute([$id ?: 0, $me]);
+            if (!$st->fetchColumn()) json_error('Pesan tidak ditemukan.', 404);
+            $st = $pdo->prepare("SELECT u.name AS nama, u.foto, (COALESCE(b.last_id, 0) >= ?) AS sudah
+                                 FROM users u LEFT JOIN chat_baca b ON b.user_id = u.id
+                                 WHERE u.aktif = 1 AND NOT (u.role = 'karyawan' AND u.tipe = 'guru') AND u.id <> ? ORDER BY u.name");
+            $st->execute([$id, $me]);
+            $hasil = ['dibaca' => [], 'belum' => []];
+            foreach ($st->fetchAll() as $r) {
+                $hasil[$r['sudah'] ? 'dibaca' : 'belum'][] = ['nama' => (string)$r['nama'], 'foto' => $r['foto'] ?? null];
+            }
+            json_response(['ok' => true] + $hasil);
         }
 
         $before = filter_var($_GET['before'] ?? null, FILTER_VALIDATE_INT);

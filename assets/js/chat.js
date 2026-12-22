@@ -1,5 +1,5 @@
 /* Chat grup tim — tombol bulat di pojok kanan bawah → panel chat ala LINE (api/chat.php).
-   Foto & nama pengirim di atas gelembung, jam + "Dibaca N" di samping gelembung, tanggal, "sedang mengetik…", hapus pesan sendiri.
+   Foto & nama pengirim di atas gelembung, jam + centang di samping gelembung (ketuk → Info pesan: siapa yang sudah membaca), tanggal, "sedang mengetik…", hapus pesan sendiri.
    Realtime lewat polling ringan: ±1,5 detik selama panel terbuka, 10 detik saat tertutup (lencana belum dibaca),
    berhenti saat tab tidak terlihat. Dipasang untuk area admin/karyawan/magang (includes/layout.php). */
 (function () {
@@ -17,7 +17,7 @@
     ids: {},             // id → true (anti dobel)
     last: 0, ts: '', bacaKirim: 0, lagi: false, lamaMuat: false,
     timer: null, jalan: false, ketikAt: 0, baruBawah: 0, belum: 0,
-    dibaca: []           // id pesan terakhir yang dibaca tiap anggota lain → "Dibaca N"
+    dibaca: []           // id pesan terakhir yang dibaca tiap anggota lain → centang
   };
 
   /* ---------- Kerangka ---------- */
@@ -48,7 +48,8 @@
     '<form class="chat__form" id="chat-form" autocomplete="off">' +
       '<div class="chat__field"><textarea class="chat__input" id="chat-input" rows="1" maxlength="2000" placeholder="Ketik pesan" aria-label="Ketik pesan"></textarea></div>' +
       '<button type="submit" class="chat__send" aria-label="Kirim"><i class="ri-send-plane-2-fill" aria-hidden="true"></i></button>' +
-    '</form>';
+    '</form>' +
+    '<section class="chat__info" id="chat-info" aria-label="Info pesan" hidden></section>';
 
   document.body.appendChild(box);
   document.body.appendChild(fab);
@@ -60,6 +61,7 @@
   var down = box.querySelector('#chat-down');
   var form = box.querySelector('#chat-form');
   var input = box.querySelector('#chat-input');
+  var info = box.querySelector('#chat-info');
   var badge = fab.querySelector('.chat-fab__badge');
 
   /* ---------- Bantuan ---------- */
@@ -93,15 +95,49 @@
   function inisial(nama) {
     return panggilan(nama).charAt(0).toUpperCase();
   }
-  /** "Dibaca N" ala LINE: jumlah anggota lain yang sudah membaca sampai pesan ini (kosong bila belum ada) */
-  function dibaca(id) {
-    var n = st.dibaca.filter(function (x) { return x >= id; }).length;
-    return n ? 'Dibaca ' + n : '';
+  /** Centang ala WhatsApp: ✓ terkirim · ✓✓ abu-abu dibaca sebagian · ✓✓ biru dibaca semua anggota. Ketuk → Info pesan */
+  function centang(id) {
+    var n = st.dibaca.filter(function (x) { return x >= id; }).length, semua = n > 0 && n >= st.anggota - 1;
+    var ket = semua ? 'Dibaca semua' : n ? 'Dibaca ' + n + ' orang' : 'Terkirim';
+    return '<button type="button" class="cm__cek' + (semua ? ' is-semua' : '') + '" aria-label="' + ket + ' — lihat info pesan" title="' + ket + '"><i class="' + (n ? 'ri-check-double-line' : 'ri-check-line') + '" aria-hidden="true"></i></button>';
   }
   function setDibaca(d) {
     if (!d || d.join() === st.dibaca.join()) return;
     st.dibaca = d;
-    list.querySelectorAll('.cm--out[data-id] .cm__baca').forEach(function (x) { x.textContent = dibaca(Number(x.closest('.cm').dataset.id)); });
+    list.querySelectorAll('.cm--out[data-id] .cm__cek').forEach(function (x) { x.outerHTML = centang(Number(x.closest('.cm').dataset.id)); });
+    if (st.info) muatInfo();
+  }
+  function avatar(o, cls, uid) {
+    return '<span class="' + cls + '" style="--h:' + hue(uid) + '" aria-hidden="true">' + (o.foto ? '<img src="' + esc(o.foto) + '" alt="" loading="lazy">' : esc(inisial(o.nama))) + '</span>';
+  }
+
+  /* ---------- Info pesan (siapa yang sudah / belum membaca) ---------- */
+  function bukaInfo(m) {
+    st.info = m.id;
+    info.innerHTML = '<header class="chat__head"><button type="button" class="chat__hbtn" data-info-x aria-label="Kembali ke chat"><i class="ri-arrow-left-line" aria-hidden="true"></i></button>' +
+        '<span class="chat__ttl"><strong>Info pesan</strong></span></header>' +
+      '<div class="ci__body"><div class="ci__msg"><div class="cm cm--out cm--first"><div class="cm__row"><div class="cm__bub"><span class="cm__txt">' + teks(m.isi) + '</span></div>' +
+        '<span class="cm__meta"><time>' + jam(m.t) + '</time></span></div></div></div><div id="chat-info-isi"><p class="ci__kosong">Memuat…</p></div></div>';
+    info.hidden = false;
+    info.querySelector('[data-info-x]').focus();
+    muatInfo();
+  }
+  function tutupInfo() { st.info = 0; info.hidden = true; info.innerHTML = ''; }
+  function muatInfo() {
+    var id = st.info;
+    MH.api(API + '?aksi=info&id=' + id, { timeout: 15000 }).then(function (d) {
+      if (st.info !== id) return;
+      var grup = function (ikon, judul, arr, kosong) {
+        return '<section class="ci__grp"><h3>' + ikon + judul + '<span class="num">' + arr.length + '</span></h3>' + (arr.length
+          ? '<ul>' + arr.map(function (o) { return '<li>' + avatar(o, 'ci__ava', o.nama.length * 7 + o.nama.charCodeAt(0)) + '<span>' + esc(o.nama) + '</span></li>'; }).join('') + '</ul>'
+          : '<p class="ci__kosong">' + kosong + '</p>') + '</section>';
+      };
+      info.querySelector('#chat-info-isi').innerHTML =
+        grup('<i class="ri-check-double-line is-biru" aria-hidden="true"></i>', 'Dibaca oleh', d.dibaca, 'Belum ada yang membaca.') +
+        (d.belum.length ? grup('<i class="ri-check-line" aria-hidden="true"></i>', 'Belum dibaca', d.belum, '') : '');
+    }).catch(function (e) {
+      if (st.info === id) info.querySelector('#chat-info-isi').innerHTML = '<p class="ci__kosong">' + esc(e.message) + '</p>';
+    });
   }
 
   /* ---------- Gelembung ---------- */
@@ -119,13 +155,12 @@
       ? '<span class="cm__txt"><i class="ri-forbid-line" aria-hidden="true"></i> Pesan ini dihapus</span>'
       : '<span class="cm__txt">' + teks(m.isi) + '</span>';
     var tanda = keluar && !m.hapus
-      ? (m.gagal ? '<i class="ri-error-warning-fill" aria-hidden="true"></i>' : m.id ? '<span class="cm__baca">' + dibaca(m.id) + '</span>' : '<i class="ri-time-line" aria-hidden="true"></i>')
+      ? (m.gagal ? '<i class="ri-error-warning-fill" aria-hidden="true"></i>' : m.id ? centang(m.id) : '<i class="ri-time-line" aria-hidden="true"></i>')
       : '';
-    var ava = !keluar && pertama
-      ? '<span class="cm__ava" style="--h:' + hue(m.uid) + '" aria-hidden="true">' + (m.foto ? '<img src="' + esc(m.foto) + '" alt="" loading="lazy">' : esc(inisial(m.nama))) + '</span>' : '';
+    var ava = !keluar && pertama ? avatar(m, 'cm__ava', m.uid) : '';
     el.innerHTML = ava + nama + '<div class="cm__row"><div class="cm__bub">' + isi + '</div><span class="cm__meta">' + tanda + '<time>' + jam(m.t) + '</time></span></div>' +
       (m.gagal ? '<button type="button" class="cm__act cm__retry">Gagal terkirim · ketuk untuk kirim ulang</button>' : '') +
-      (keluar && m.id && !m.hapus ? '<button type="button" class="cm__act cm__del">Hapus pesan</button>' : '');
+      (keluar && m.id && !m.hapus ? '<div class="cm__acts"><button type="button" class="cm__act cm__info">Info</button><button type="button" class="cm__act cm__del">Hapus pesan</button></div>' : '');
     if (pop) el.addEventListener('animationend', function () { el.classList.remove('cm--pop'); }, { once: true });
     return el;
   }
@@ -297,6 +332,7 @@
   function tutup() {
     if (!st.buka) return;
     st.buka = false;
+    tutupInfo();
     box.classList.remove('is-open');
     fab.classList.remove('is-open');
     fab.setAttribute('aria-expanded', 'false');
@@ -388,7 +424,6 @@
       e.preventDefault();
       form.requestSubmit();
     }
-    if (e.key === 'Escape') tutup();
   });
   input.addEventListener('input', function () {
     besarkan();
@@ -414,11 +449,19 @@
   box.addEventListener('click', function (e) {
     if (e.target.closest('[data-chat-x]')) return tutup();
     if (e.target.closest('[data-chat-ulang]')) return muatAwal();
+    if (e.target.closest('[data-info-x]')) return tutupInfo();
+    if (info.contains(e.target)) return;
     var cm = e.target.closest('.cm');
     var retry = e.target.closest('.cm__retry');
     if (retry && cm) {
       var mr = st.msgs.find(function (x) { return x.cid === cm.dataset.cid; });
       if (mr) { mr.gagal = false; ganti(mr); kirim(mr); }
+      return;
+    }
+    if (cm && e.target.closest('.cm__info, .cm__cek')) {
+      var mi = st.msgs.find(function (x) { return x.id === Number(cm.dataset.id); });
+      cm.classList.remove('is-sel');
+      if (mi) bukaInfo(mi);
       return;
     }
     var del = e.target.closest('.cm__del');
@@ -433,7 +476,7 @@
       return;
     }
     if (e.target.closest('a')) return;
-    // Ketuk gelembung sendiri → munculkan tombol Hapus
+    // Ketuk gelembung sendiri → munculkan tombol Info & Hapus
     list.querySelectorAll('.cm.is-sel').forEach(function (x) { if (x !== cm) { x.classList.remove('is-sel'); var b = x.querySelector('.cm__del'); if (b) { b.classList.remove('is-armed'); b.textContent = 'Hapus pesan'; } } });
     if (cm && cm.classList.contains('cm--out') && e.target.closest('.cm__bub')) cm.classList.toggle('is-sel');
   });
@@ -442,7 +485,7 @@
     setDown();
     if (body.scrollTop < 80) muatLama();
   }, { passive: true });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st.buka && !document.querySelector('dialog[open]')) tutup(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st.buka && !document.querySelector('dialog[open]')) { if (st.info) tutupInfo(); else tutup(); } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) jadwal(0); });
   HP.addEventListener('change', function () { document.documentElement.classList.toggle('chat-penuh', st.buka && HP.matches); });
 
