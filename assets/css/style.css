@@ -6900,23 +6900,24 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .nt-tulis .window__body { gap: 14px; }
 .nt-tulis__lbl { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .nt-tulis__n { font-size: 12px; color: var(--muted); }
-.nt-tulis__opt { font-weight: 400; color: var(--muted); }
-.nt-tulis__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.nt-tulis__chips:empty { display: none; }
-.nt-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; font: 500 12.5px/1.2 var(--font-body);
-  color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
-.nt-chip i { font-size: 14px; color: var(--muted); }
-.nt-chip:hover i { color: var(--red); }
-.nt-tulis__list { max-height: 220px; margin-top: 6px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; }
-.nt-tulis__grp { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 6px;
-  font-size: 12px; font-weight: 600; color: var(--muted); background: var(--white); }
-.nt-tulis__grp button { padding: 0; font: 500 12px/1 var(--font-body); color: #2563EB; background: none; border: 0; cursor: pointer; }
-.nt-tulis__row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; font-size: 14px; cursor: pointer; border-top: 1px solid var(--line-2, var(--line)); }
-.nt-tulis__grp + .nt-tulis__row { border-top: 0; }
+.nt-tulis__grup { display: flex; flex-wrap: wrap; gap: 6px; }
+.nt-tulis__grup:empty { display: none; }
+.nt-chip { min-height: 32px; padding: 0 12px; font: 500 13px/1 var(--font-body); color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.nt-chip:hover { background: var(--soft); }
+.nt-chip[aria-pressed="true"] { color: var(--white); background: var(--ink); border-color: var(--ink); }
+.nt-tulis__list { max-height: 208px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 12px; }
+.nt-tulis__row { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
 .nt-tulis__row:hover { background: var(--soft); }
 .nt-tulis__row input { width: 17px; height: 17px; margin: 0; accent-color: var(--ink); flex: none; }
+.nt-tulis__row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-tulis__row small { flex: none; font-size: 12px; color: var(--muted); }
+.nt-tulis__hp { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.nt-tulis__sisa { align-self: flex-end; }
+.nt-tulis__link { padding: 0; font: 500 12.5px/1.2 var(--font-body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer; }
+.nt-tulis__link:hover { color: var(--ink); }
+.nt-tulis [hidden] { display: none; }
 .nt-tulis__info { padding: 16px 12px; font-size: 13px; text-align: center; color: var(--muted); }
-.nt-tulis textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
+.nt-tulis textarea.input { min-height: 84px; resize: vertical; line-height: 1.5; }
 .nt-tulis__go { width: 100%; justify-content: center; min-height: 44px; }
 #nt-err:empty { display: none; }
 #nt-err { color: var(--red); font-size: 13px; }
@@ -6927,7 +6928,6 @@ body.lk-arsip .lk-catat, body.lk-arsip #lk-bt-add { display: none; }
 .ly-del.is-armed, .ly-del.is-armed:hover:not(:disabled), .ly-del.is-armed:focus, .ly-del.is-armed:active {
   color: #fff; background: var(--red); border-color: var(--red);
 }
-.nt-tulis__nohp { margin-left: auto; padding: 2px 7px; font-size: 11px; font-weight: 500; white-space: nowrap; color: var(--muted); border: 1px dashed var(--dash, var(--line)); border-radius: 999px; }
 .nt-hasil__top { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
 .nt-hasil__top i { font-size: 20px; color: #16A34A; }
 .nt-hasil__grp p { margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
@@ -7026,7 +7026,7 @@ ol.nh-ls li::before { counter-increment: nh; content: counter(nh); flex: none; w
   display: grid; place-items: center; width: 56px; height: 56px; padding: 0;
   color: #FFFFFF; background: #0A0A0A; border: 0; border-radius: 50%; cursor: pointer;
   box-shadow: 0 10px 28px -6px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .18);
-  transition: transform .25s cubic-bezier(.2, .9, .3, 1.3), box-shadow .2s ease;
+  transition: transform .25s cubic-bezier(.2, .9, .3, 1.3), box-shadow .2s ease, opacity .2s ease, visibility .2s;
   -webkit-tap-highlight-color: transparent;
 }
 .chat-fab:hover { transform: translateY(-2px) scale(1.04); }
@@ -7045,6 +7045,9 @@ ol.nh-ls li::before { counter-increment: nh; content: counter(nh); flex: none; w
   animation: chat-ring 2s ease-out infinite;
 }
 :root[data-theme="dark"] .chat-fab { color: #0A0A0A; background: #FFFFFF; }
+/* Menyingkir supaya isi halaman tidak tertutup: saat digulir ke bawah (assets/js/chat.js) & saat ada jendela terbuka */
+.chat-fab.is-away:not(.is-open), html:has(dialog[open]) .chat-fab { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(16px) scale(.9); }
+html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 @keyframes chat-badge { from { transform: scale(0); } to { transform: none; } }
 @keyframes chat-ring { 0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, .5); } 80%, 100% { box-shadow: 0 0 0 14px rgba(37, 211, 102, 0); } }
 
@@ -7100,7 +7103,8 @@ ol.nh-ls li::before { counter-increment: nh; content: counter(nh); flex: none; w
 .chat__empty strong { color: var(--wa-text); font-size: 14.5px; }
 .chat__empty .btn { margin-top: 8px; }
 
-.chat__day { position: sticky; top: 4px; z-index: 2; display: flex; justify-content: center; margin: 10px 0 4px; pointer-events: none; }
+/* Tidak sticky: semua tanggal berada dalam satu daftar, jadi bila sticky saling menumpuk & menutupi pesan */
+.chat__day { display: flex; justify-content: center; margin: 10px 0 4px; pointer-events: none; }
 .chat__day span { padding: 5px 12px; font-size: 12px; font-weight: 600; color: var(--wa-meta); background: var(--wa-chip); border-radius: 8px; box-shadow: 0 1px .5px rgba(11, 20, 26, .13); }
 .chat__unread { display: flex; justify-content: center; margin: 10px -14px 4px; padding: 5px 0; background: rgba(255, 255, 255, .55); }
 .chat__unread span { font-size: 12px; font-weight: 600; color: var(--wa-meta); }
@@ -7197,6 +7201,10 @@ ol.nh-ls li::before { counter-increment: nh; content: counter(nh); flex: none; w
   html.chat-penuh, html.chat-penuh body { overflow: hidden; }
   html.chat-penuh .chat-fab { display: none; }
   html.has-chat .main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 900px) {   /* karyawan & magang: tombol chat berdiri di atas bar menu bawah, tidak menindihnya */
+  html.has-chat :is(.area-karyawan, .area-magang) .main { padding-bottom: calc(152px + env(safe-area-inset-bottom)); }
+  :is(.area-karyawan, .area-magang) .chat-fab { bottom: calc(82px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .chat, .chat-fab, .chat-fab i { transition: none; }

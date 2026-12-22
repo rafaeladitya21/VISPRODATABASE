@@ -380,6 +380,16 @@
     }
   });
 
+  /* Tombol menyingkir saat halaman digulir ke bawah, muncul lagi saat digulir ke atas atau sampai di ujung halaman */
+  var gulirY = window.scrollY;
+  window.addEventListener('scroll', function () {
+    var y = Math.max(0, window.scrollY), ujung = window.innerHeight + y >= document.documentElement.scrollHeight - 24;
+    if (ujung || y < 24) fab.classList.remove('is-away');
+    else if (Math.abs(y - gulirY) < 8) return;   // getaran kecil diabaikan
+    else fab.classList.toggle('is-away', y > gulirY);
+    gulirY = y;
+  }, { passive: true });
+
   /* ---------- Klik ---------- */
   fab.addEventListener('click', function () { if (st.buka) tutup(); else buka(); });
   box.addEventListener('click', function (e) {
