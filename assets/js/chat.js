@@ -16,7 +16,8 @@
     msgs: [],            // pesan urut id (termasuk yang masih dikirim: id null, cid)
     ids: {},             // id → true (anti dobel)
     last: 0, ts: '', bacaKirim: 0, lagi: false, lamaMuat: false,
-    timer: null, jalan: false, ketikAt: 0, baruBawah: 0, belum: 0
+    timer: null, jalan: false, ketikAt: 0, baruBawah: 0, belum: 0,
+    dibaca: [0, 0]       // [dibaca sebagian s.d. id, dibaca semua s.d. id] → centang
   };
 
   /* ---------- Kerangka ---------- */
@@ -89,6 +90,21 @@
   function diBawah() { return body.scrollHeight - body.scrollTop - body.clientHeight < 90; }
   function keBawah(halus) { body.scrollTo({ top: body.scrollHeight, behavior: halus ? 'smooth' : 'auto' }); }
 
+  function inisial(nama) {
+    return panggilan(nama).charAt(0).toUpperCase();
+  }
+  /** Centang ala WhatsApp: ✓ terkirim · ✓✓ abu-abu dibaca sebagian · ✓✓ biru dibaca semua anggota */
+  function centang(id) {
+    var semua = id <= st.dibaca[1], ada = id <= st.dibaca[0];
+    var ket = semua ? 'Dibaca semua' : ada ? 'Dibaca sebagian anggota' : 'Terkirim';
+    return '<i class="cm__cek ' + (ada || semua ? 'ri-check-double-line' : 'ri-check-line') + (semua ? ' is-semua' : '') + '" role="img" aria-label="' + ket + '" title="' + ket + '"></i>';
+  }
+  function setDibaca(d) {
+    if (!d || (d[0] === st.dibaca[0] && d[1] === st.dibaca[1])) return;
+    st.dibaca = d;
+    list.querySelectorAll('.cm--out[data-id] .cm__cek').forEach(function (i) { i.outerHTML = centang(Number(i.closest('.cm').dataset.id)); });
+  }
+
   /* ---------- Gelembung ---------- */
   function nodePesan(m, prev, pop) {
     var keluar = m.uid === st.me;
@@ -104,9 +120,11 @@
       ? '<span class="cm__txt"><i class="ri-forbid-line" aria-hidden="true"></i> Pesan ini dihapus</span>'
       : '<span class="cm__txt">' + teks(m.isi) + '</span>';
     var tanda = keluar && !m.hapus
-      ? (m.gagal ? '<i class="ri-error-warning-fill" aria-hidden="true"></i>' : m.id ? '<i class="ri-check-line" aria-hidden="true"></i>' : '<i class="ri-time-line" aria-hidden="true"></i>')
+      ? (m.gagal ? '<i class="ri-error-warning-fill" aria-hidden="true"></i>' : m.id ? centang(m.id) : '<i class="ri-time-line" aria-hidden="true"></i>')
       : '';
-    el.innerHTML = '<div class="cm__bub">' + nama + isi + '<span class="cm__meta"><time>' + jam(m.t) + '</time>' + tanda + '</span></div>' +
+    var ava = !keluar && pertama
+      ? '<span class="cm__ava" style="--h:' + hue(m.uid) + '" aria-hidden="true">' + (m.foto ? '<img src="' + esc(m.foto) + '" alt="" loading="lazy">' : esc(inisial(m.nama))) + '</span>' : '';
+    el.innerHTML = ava + '<div class="cm__bub">' + nama + isi + '<span class="cm__meta"><time>' + jam(m.t) + '</time>' + tanda + '</span></div>' +
       (m.gagal ? '<button type="button" class="cm__act cm__retry">Gagal terkirim · ketuk untuk kirim ulang</button>' : '') +
       (keluar && m.id && !m.hapus ? '<button type="button" class="cm__act cm__del">Hapus pesan</button>' : '');
     if (pop) el.addEventListener('animationend', function () { el.classList.remove('cm--pop'); }, { once: true });
@@ -232,6 +250,7 @@
         var m = st.msgs.find(function (x) { return x.id === id; });
         if (m && !m.hapus) { m.hapus = true; m.isi = ''; ganti(m); }
       });
+      setDibaca(d.dibaca);
       setSub(d.ketik, d.online);
       if ((d.items || []).length >= 100) jadwal(50);   // masih ada lanjutan → ambil lagi segera
     });
@@ -298,6 +317,7 @@
       st.msgs.forEach(function (m) { st.ids[m.id] = true; if (m.id > st.last) st.last = m.id; });
       st.bacaKirim = d.baca || 0;
       st.siap = true;
+      st.dibaca = d.dibaca || [0, 0];
       setSub(null, d.online || []);
       var garis = renderSemua(st.bacaKirim);
       if (garis) garis.scrollIntoView({ block: 'center' }); else keBawah(false);

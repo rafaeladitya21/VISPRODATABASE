@@ -21,7 +21,7 @@ require_once __DIR__ . '/../includes/auth-check.php';
 const CHAT_MAX = 2000;
 
 /** Kolom pesan untuk JSON (dipakai di beberapa query) */
-const CHAT_KOLOM = "p.id, p.user_id AS uid, u.name AS nama, CASE WHEN p.dihapus_at IS NULL THEN p.isi ELSE '' END AS isi,
+const CHAT_KOLOM = "p.id, p.user_id AS uid, u.name AS nama, u.foto, CASE WHEN p.dihapus_at IS NULL THEN p.isi ELSE '' END AS isi,
                     to_char(p.created_at, 'YYYY-MM-DD\"T\"HH24:MI') AS t, (p.dihapus_at IS NOT NULL) AS hapus";
 
 /** Tandai user sedang online — hanya menulis bila catatan terakhir sudah lewat 30 detik */
@@ -36,10 +36,18 @@ function chat_online_ping(PDO $pdo, int $uid): void
 const CHAT_ONLINE_SQL = "COALESCE((SELECT json_agg(u.name::text ORDER BY u.name) FROM chat_baca b JOIN users u ON u.id = b.user_id
                           WHERE b.online_at > LOCALTIMESTAMP(0) - INTERVAL '70 seconds' AND u.aktif = 1), '[]'::json)";
 
+/**
+ * SQL (1 parameter: id saya): [maks, min] pesan terakhir yang dibaca anggota LAIN yang aktif → centang di gelembung sendiri.
+ * id ≤ maks = sudah dibaca sebagian (✓✓ abu-abu), id ≤ min = dibaca semua anggota (✓✓ biru).
+ */
+const CHAT_DIBACA_SQL = "(SELECT json_build_array(COALESCE(max(b.last_id), 0), COALESCE(min(COALESCE(b.last_id, 0)), 0))
+                          FROM users u LEFT JOIN chat_baca b ON b.user_id = u.id
+                          WHERE u.aktif = 1 AND NOT (u.role = 'karyawan' AND u.tipe = 'guru') AND u.id <> ?)";
+
 function chat_rows(array $rows): array
 {
     return array_map(static fn(array $r): array => [
-        'id' => (int)$r['id'], 'uid' => (int)$r['uid'], 'nama' => (string)$r['nama'],
+        'id' => (int)$r['id'], 'uid' => (int)$r['uid'], 'nama' => (string)$r['nama'], 'foto' => $r['foto'] ?? null,
         'isi' => (string)$r['isi'], 't' => (string)$r['t'], 'hapus' => (bool)$r['hapus'],
     ], $rows);
 }
@@ -68,12 +76,12 @@ try {
             $items = chat_rows($st->fetchAll());
             $st = $pdo->prepare("SELECT COALESCE((SELECT last_id FROM chat_baca WHERE user_id = ?), 0) AS baca,
                 (SELECT count(*) FROM users WHERE aktif = 1 AND NOT (role = 'karyawan' AND tipe = 'guru')) AS anggota,
-                to_char(LOCALTIMESTAMP(3), 'YYYY-MM-DD HH24:MI:SS.MS') AS now, " . CHAT_ONLINE_SQL . " AS online");
-            $st->execute([$me]);
+                to_char(LOCALTIMESTAMP(3), 'YYYY-MM-DD HH24:MI:SS.MS') AS now, " . CHAT_ONLINE_SQL . " AS online, " . CHAT_DIBACA_SQL . " AS dibaca");
+            $st->execute([$me, $me]);
             $r = $st->fetch();
             json_response(['ok' => true, 'me' => $me, 'items' => $items, 'baca' => (int)$r['baca'],
                 'anggota' => (int)$r['anggota'], 'online' => json_decode((string)$r['online'], true) ?: [],
-                'now' => $r['now'], 'lagi' => count($items) === 60]);
+                'dibaca' => json_decode((string)$r['dibaca'], true) ?: [0, 0], 'now' => $r['now'], 'lagi' => count($items) === 60]);
         }
 
         $before = filter_var($_GET['before'] ?? null, FILTER_VALIDATE_INT);
@@ -102,15 +110,16 @@ try {
             'ketik', COALESCE((SELECT json_agg(u.name::text) FROM chat_baca b JOIN users u ON u.id = b.user_id
                        WHERE b.ketik_at > LOCALTIMESTAMP(0) - INTERVAL '4 seconds' AND b.user_id <> ?), '[]'::json),
             'online', " . CHAT_ONLINE_SQL . ",
+            'dibaca', " . CHAT_DIBACA_SQL . ",
             'now', to_char(LOCALTIMESTAMP(3), 'YYYY-MM-DD HH24:MI:SS.MS')) AS j");
-        $st->execute([$since, $ts, $me]);
+        $st->execute([$since, $ts, $me, $me]);
         $j = json_decode((string)$st->fetchColumn(), true) ?: [];
         $items = array_map(static fn(array $r): array => [
-            'id' => (int)$r['id'], 'uid' => (int)$r['uid'], 'nama' => (string)$r['nama'],
+            'id' => (int)$r['id'], 'uid' => (int)$r['uid'], 'nama' => (string)$r['nama'], 'foto' => $r['foto'] ?? null,
             'isi' => (string)$r['isi'], 't' => (string)$r['t'], 'hapus' => (bool)$r['hapus'],
         ], $j['items'] ?? []);
         json_response(['ok' => true, 'items' => $items, 'hapus' => array_map('intval', $j['hapus'] ?? []),
-            'ketik' => $j['ketik'] ?? [], 'online' => $j['online'] ?? [], 'now' => $j['now'] ?? $ts]);
+            'ketik' => $j['ketik'] ?? [], 'online' => $j['online'] ?? [], 'dibaca' => $j['dibaca'] ?? [0, 0], 'now' => $j['now'] ?? $ts]);
     }
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_error('Metode tidak diizinkan.', 405);
@@ -145,7 +154,7 @@ try {
                    ON CONFLICT (user_id) DO UPDATE SET last_id = GREATEST(chat_baca.last_id, EXCLUDED.last_id), ketik_at = NULL')
         ->execute([$me, (int)$r['id']]);
     json_response(['ok' => true, 'cid' => (string)($in['cid'] ?? ''), 'item' => [
-        'id' => (int)$r['id'], 'uid' => $me, 'nama' => (string)$user['name'], 'isi' => $isi, 't' => (string)$r['t'], 'hapus' => false,
+        'id' => (int)$r['id'], 'uid' => $me, 'nama' => (string)$user['name'], 'foto' => $user['foto'] ?? null, 'isi' => $isi, 't' => (string)$r['t'], 'hapus' => false,
     ]]);
 } catch (PDOException $e) {
     error_log('[chat] ' . $e->getMessage());
