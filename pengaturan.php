@@ -43,7 +43,7 @@ if ($isSuper) {
 if ($isSuper) {
     try {
         $axAdmins = db()->query("SELECT id, name, email, aktif, fitur_off, password_enc FROM users
-                                 WHERE role = 'admin' AND NOT super_admin ORDER BY aktif DESC, name")->fetchAll();
+                                 WHERE role = 'admin' AND NOT super_admin AND aktif = 1 ORDER BY name")->fetchAll();
     } catch (PDOException $e) {
         error_log('[pengaturan] akses admin: ' . $e->getMessage());
         $axErr = 'Daftar Admin tidak dapat dimuat.';
@@ -56,7 +56,7 @@ try {
     $aaRows = aktif_log($aaAdmin);
     $aa7 = aktif_total(7);
     $aa30 = aktif_total(30);
-    $aaAdmins = db()->query("SELECT id, name FROM users WHERE role = 'admin' ORDER BY aktif DESC, name")->fetchAll();
+    $aaAdmins = db()->query("SELECT id, name FROM users WHERE role = 'admin' AND aktif = 1 ORDER BY name")->fetchAll();
     $aaErr = null;
 } catch (PDOException $e) {
     error_log('[pengaturan] log aktif: ' . $e->getMessage());

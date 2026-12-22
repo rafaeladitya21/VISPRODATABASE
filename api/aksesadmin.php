@@ -15,7 +15,7 @@ if (!is_super_admin($user)) json_error('Hanya Super Admin yang bisa mengatur aks
 function akses_admins(): array
 {
     $rows = db()->query("SELECT id, name, email, aktif, fitur_off FROM users
-                         WHERE role = 'admin' AND NOT super_admin ORDER BY aktif DESC, name")->fetchAll();
+                         WHERE role = 'admin' AND NOT super_admin AND aktif = 1 ORDER BY name")->fetchAll();
     return array_map(fn($r) => [
         'id'        => (int)$r['id'],
         'name'      => (string)$r['name'],
