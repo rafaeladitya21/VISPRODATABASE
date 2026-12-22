@@ -7055,7 +7055,6 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;   /* huruf bawaan HP / laptop, seperti LINE */
   --wa-bg: #A6BDDD; --wa-bar: #FFFFFF; --wa-in: #FFFFFF; --wa-out: #8DE36F; --wa-out-teks: #0A0A0A; --wa-hijau: #06B34C; --wa-luar: rgba(10, 20, 40, .72);
   --wa-text: #0A0A0A; --wa-meta: #636261; --wa-chip: #FFFFFF; --wa-field: #F1F2F4; --wa-line: rgba(11, 20, 26, .08);
-  --wa-logo-a: rgba(255, 255, 255, .2); --wa-logo-b: rgba(255, 255, 255, .1);   /* wallpaper logo: gradien tipis */
   position: fixed; right: 24px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 280;
   display: flex; flex-direction: column; width: 384px; height: min(620px, calc(100vh - 124px)); height: min(620px, calc(100dvh - 124px));
   color: var(--wa-text); background: var(--wa-bg); border: 1px solid var(--wa-line); border-radius: 18px; overflow: hidden;
@@ -7069,13 +7068,6 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 :root[data-theme="dark"] .chat {
   --wa-bg: #1A1D24; --wa-bar: #111214; --wa-in: #32353D; --wa-out: #5BC96B; --wa-out-teks: #0A0A0A; --wa-hijau: #06C755; --wa-luar: rgba(255, 255, 255, .62);
   --wa-text: #FAFAFA; --wa-meta: rgba(255, 255, 255, .62); --wa-chip: #32353D; --wa-field: #26282D; --wa-line: rgba(255, 255, 255, .1);
-  --wa-logo-a: rgba(255, 255, 255, .035); --wa-logo-b: rgba(255, 255, 255, .02);
-}
-/* Wallpaper: pola logo Visual Production (assets/img/chat-wall.png sebagai mask) diwarnai gradien tipis — diam saat pesan digulir */
-.chat::before {
-  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background: linear-gradient(170deg, var(--wa-logo-a), var(--wa-logo-b) 75%);
-  -webkit-mask: url(../img/chat-wall.png) 0 0 / 220px 220px repeat; mask: url(../img/chat-wall.png) 0 0 / 220px 220px repeat;
 }
 .chat__head, .chat__form { position: relative; z-index: 1; }
 
