@@ -1,5 +1,5 @@
-/* Chat grup tim — tombol bulat di pojok kanan bawah → panel chat ala WhatsApp (api/chat.php).
-   Gelembung bertanda ekor, nama pengirim berwarna di atas gelembung, tanggal, "sedang mengetik…", hapus pesan sendiri.
+/* Chat grup tim — tombol bulat di pojok kanan bawah → panel chat ala LINE (api/chat.php).
+   Foto & nama pengirim di atas gelembung, jam + "Dibaca N" di samping gelembung, tanggal, "sedang mengetik…", hapus pesan sendiri.
    Realtime lewat polling ringan: ±1,5 detik selama panel terbuka, 10 detik saat tertutup (lencana belum dibaca),
    berhenti saat tab tidak terlihat. Dipasang untuk area admin/karyawan/magang (includes/layout.php). */
 (function () {
@@ -17,7 +17,7 @@
     ids: {},             // id → true (anti dobel)
     last: 0, ts: '', bacaKirim: 0, lagi: false, lamaMuat: false,
     timer: null, jalan: false, ketikAt: 0, baruBawah: 0, belum: 0,
-    dibaca: [0, 0]       // [dibaca sebagian s.d. id, dibaca semua s.d. id] → centang
+    dibaca: []           // id pesan terakhir yang dibaca tiap anggota lain → "Dibaca N"
   };
 
   /* ---------- Kerangka ---------- */
@@ -93,16 +93,15 @@
   function inisial(nama) {
     return panggilan(nama).charAt(0).toUpperCase();
   }
-  /** Centang ala WhatsApp: ✓ terkirim · ✓✓ abu-abu dibaca sebagian · ✓✓ biru dibaca semua anggota */
-  function centang(id) {
-    var semua = id <= st.dibaca[1], ada = id <= st.dibaca[0];
-    var ket = semua ? 'Dibaca semua' : ada ? 'Dibaca sebagian anggota' : 'Terkirim';
-    return '<i class="cm__cek ' + (ada || semua ? 'ri-check-double-line' : 'ri-check-line') + (semua ? ' is-semua' : '') + '" role="img" aria-label="' + ket + '" title="' + ket + '"></i>';
+  /** "Dibaca N" ala LINE: jumlah anggota lain yang sudah membaca sampai pesan ini (kosong bila belum ada) */
+  function dibaca(id) {
+    var n = st.dibaca.filter(function (x) { return x >= id; }).length;
+    return n ? 'Dibaca ' + n : '';
   }
   function setDibaca(d) {
-    if (!d || (d[0] === st.dibaca[0] && d[1] === st.dibaca[1])) return;
+    if (!d || d.join() === st.dibaca.join()) return;
     st.dibaca = d;
-    list.querySelectorAll('.cm--out[data-id] .cm__cek').forEach(function (i) { i.outerHTML = centang(Number(i.closest('.cm').dataset.id)); });
+    list.querySelectorAll('.cm--out[data-id] .cm__baca').forEach(function (x) { x.textContent = dibaca(Number(x.closest('.cm').dataset.id)); });
   }
 
   /* ---------- Gelembung ---------- */
@@ -115,16 +114,16 @@
       (m.id ? '' : ' cm--pending') + (m.gagal ? ' cm--fail' : '') + (pop ? ' cm--pop' : '');
     if (m.id) el.dataset.id = m.id;
     if (m.cid) el.dataset.cid = m.cid;
-    var nama = !keluar && pertama ? '<span class="cm__name" style="--h:' + hue(m.uid) + '">' + esc(m.nama) + '</span>' : '';
+    var nama = !keluar && pertama ? '<span class="cm__name">' + esc(m.nama) + '</span>' : '';
     var isi = m.hapus
       ? '<span class="cm__txt"><i class="ri-forbid-line" aria-hidden="true"></i> Pesan ini dihapus</span>'
       : '<span class="cm__txt">' + teks(m.isi) + '</span>';
     var tanda = keluar && !m.hapus
-      ? (m.gagal ? '<i class="ri-error-warning-fill" aria-hidden="true"></i>' : m.id ? centang(m.id) : '<i class="ri-time-line" aria-hidden="true"></i>')
+      ? (m.gagal ? '<i class="ri-error-warning-fill" aria-hidden="true"></i>' : m.id ? '<span class="cm__baca">' + dibaca(m.id) + '</span>' : '<i class="ri-time-line" aria-hidden="true"></i>')
       : '';
     var ava = !keluar && pertama
       ? '<span class="cm__ava" style="--h:' + hue(m.uid) + '" aria-hidden="true">' + (m.foto ? '<img src="' + esc(m.foto) + '" alt="" loading="lazy">' : esc(inisial(m.nama))) + '</span>' : '';
-    el.innerHTML = ava + '<div class="cm__bub">' + nama + isi + '<span class="cm__meta"><time>' + jam(m.t) + '</time>' + tanda + '</span></div>' +
+    el.innerHTML = ava + nama + '<div class="cm__row"><div class="cm__bub">' + isi + '</div><span class="cm__meta">' + tanda + '<time>' + jam(m.t) + '</time></span></div>' +
       (m.gagal ? '<button type="button" class="cm__act cm__retry">Gagal terkirim · ketuk untuk kirim ulang</button>' : '') +
       (keluar && m.id && !m.hapus ? '<button type="button" class="cm__act cm__del">Hapus pesan</button>' : '');
     if (pop) el.addEventListener('animationend', function () { el.classList.remove('cm--pop'); }, { once: true });
@@ -317,7 +316,7 @@
       st.msgs.forEach(function (m) { st.ids[m.id] = true; if (m.id > st.last) st.last = m.id; });
       st.bacaKirim = d.baca || 0;
       st.siap = true;
-      st.dibaca = d.dibaca || [0, 0];
+      st.dibaca = d.dibaca || [];
       setSub(null, d.online || []);
       var garis = renderSemua(st.bacaKirim);
       if (garis) garis.scrollIntoView({ block: 'center' }); else keBawah(false);

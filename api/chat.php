@@ -36,13 +36,9 @@ function chat_online_ping(PDO $pdo, int $uid): void
 const CHAT_ONLINE_SQL = "COALESCE((SELECT json_agg(u.name::text ORDER BY u.name) FROM chat_baca b JOIN users u ON u.id = b.user_id
                           WHERE b.online_at > LOCALTIMESTAMP(0) - INTERVAL '70 seconds' AND u.aktif = 1), '[]'::json)";
 
-/**
- * SQL (1 parameter: id saya): [maks, min] pesan terakhir yang dibaca anggota LAIN yang aktif → centang di gelembung sendiri.
- * id ≤ maks = sudah dibaca sebagian (✓✓ abu-abu), id ≤ min = dibaca semua anggota (✓✓ biru).
- */
-const CHAT_DIBACA_SQL = "(SELECT json_build_array(COALESCE(max(b.last_id), 0), COALESCE(min(COALESCE(b.last_id, 0)), 0))
-                          FROM users u LEFT JOIN chat_baca b ON b.user_id = u.id
-                          WHERE u.aktif = 1 AND NOT (u.role = 'karyawan' AND u.tipe = 'guru') AND u.id <> ?)";
+/** SQL (1 parameter: id saya): id pesan terakhir yang dibaca tiap anggota LAIN yang aktif → "Dibaca N" di pesan sendiri */
+const CHAT_DIBACA_SQL = "COALESCE((SELECT json_agg(b.last_id) FROM chat_baca b JOIN users u ON u.id = b.user_id
+                          WHERE u.aktif = 1 AND NOT (u.role = 'karyawan' AND u.tipe = 'guru') AND u.id <> ? AND b.last_id > 0), '[]'::json)";
 
 function chat_rows(array $rows): array
 {
@@ -81,7 +77,7 @@ try {
             $r = $st->fetch();
             json_response(['ok' => true, 'me' => $me, 'items' => $items, 'baca' => (int)$r['baca'],
                 'anggota' => (int)$r['anggota'], 'online' => json_decode((string)$r['online'], true) ?: [],
-                'dibaca' => json_decode((string)$r['dibaca'], true) ?: [0, 0], 'now' => $r['now'], 'lagi' => count($items) === 60]);
+                'dibaca' => json_decode((string)$r['dibaca'], true) ?: [], 'now' => $r['now'], 'lagi' => count($items) === 60]);
         }
 
         $before = filter_var($_GET['before'] ?? null, FILTER_VALIDATE_INT);
@@ -119,7 +115,7 @@ try {
             'isi' => (string)$r['isi'], 't' => (string)$r['t'], 'hapus' => (bool)$r['hapus'],
         ], $j['items'] ?? []);
         json_response(['ok' => true, 'items' => $items, 'hapus' => array_map('intval', $j['hapus'] ?? []),
-            'ketik' => $j['ketik'] ?? [], 'online' => $j['online'] ?? [], 'dibaca' => $j['dibaca'] ?? [0, 0], 'now' => $j['now'] ?? $ts]);
+            'ketik' => $j['ketik'] ?? [], 'online' => $j['online'] ?? [], 'dibaca' => $j['dibaca'] ?? [], 'now' => $j['now'] ?? $ts]);
     }
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_error('Metode tidak diizinkan.', 405);
