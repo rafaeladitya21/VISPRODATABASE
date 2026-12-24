@@ -7,7 +7,12 @@
   var HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   var bulanIn = $('#as-bulan'), userIn = $('#as-user');
   if (!bulanIn) return;
-  bulanIn.value = String(D.today || '').slice(0, 7) || new Date().toISOString().slice(0, 7);
+  var batchIn = $('#in-batch');
+  function aturBulan() {   // batch yang sudah selesai → bulan terakhirnya
+    var akhir = batchIn.selectedOptions[0].dataset.akhir;
+    bulanIn.value = (akhir && akhir < D.today ? akhir : D.today).slice(0, 7);
+  }
+  aturBulan();
   var data = null, seq = 0;
 
   function pct(v) { return v === null || v === undefined ? '—' : String(v).replace('.', ',') + '%'; }
@@ -205,10 +210,10 @@
   function load() {
     var s = ++seq;
     $('#as-kpis').classList.add('is-loading');
-    MH.api('api/absensi.php?statistik=1&bulan=' + encodeURIComponent(bulanIn.value) + (userIn.value ? '&user_id=' + userIn.value : ''))
+    MH.api('api/absensi.php?statistik=1&bulan=' + encodeURIComponent(bulanIn.value) + (batchIn.value ? '&batch=' + batchIn.value : '') + (userIn.value ? '&user_id=' + userIn.value : ''))
       .then(function (d) {
         if (s !== seq) return;
-        // Pilihan anak magang: diisi sekali dari respons pertama
+        // Pilihan anak magang: diisi sekali per batch
         if (userIn.options.length === 1) userIn.insertAdjacentHTML('beforeend', (d.interns || []).map(function (i) {
           return '<option value="' + i.id + '">' + esc(i.name) + (i.aktif ? '' : ' (selesai)') + '</option>';
         }).join(''));
@@ -219,6 +224,7 @@
   }
   bulanIn.addEventListener('change', function () { if (bulanIn.value) load(); });
   userIn.addEventListener('change', load);
+  batchIn.addEventListener('change', function () { userIn.length = 1; aturBulan(); load(); });
   var rt = null;
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
   load();

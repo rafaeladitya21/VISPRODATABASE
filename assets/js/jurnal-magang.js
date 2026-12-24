@@ -4,7 +4,7 @@
   var $ = MH.$, $$ = MH.$$, esc = MH.esc;
   var st = { page: 1, pages: 1, belum: '0', items: [], byId: {} };
   var el = {
-    user: $('#jm-user'), from: $('#jm-from'), to: $('#jm-to'), unseen: $('#jm-unseen'), err: $('#jm-error'),
+    batch: $('#in-batch'), user: $('#jm-user'), from: $('#jm-from'), to: $('#jm-to'), unseen: $('#jm-unseen'), err: $('#jm-error'),
     belum: $('#jm-belum'), feed: $('#jm-feed'), more: $('#jm-more'), moreBtn: $('#jm-more-btn'),
     cal: $('#jm-cal'), range: $('#jm-range')
   };
@@ -19,6 +19,7 @@
   function query() {
     var q = 'page=' + st.page;
     if (st.belum === '1') q += '&belum=1';
+    if (el.batch.value) q += '&batch=' + el.batch.value;
     if (el.user.value) q += '&user_id=' + el.user.value;
     if (el.from.value) q += '&from=' + el.from.value;
     if (el.to.value) q += '&to=' + el.to.value;
@@ -28,7 +29,8 @@
   function load(append) {
     el.err.hidden = true;
     if (!append) st.page = 1;
-    return MH.api('api/jurnalmagang.php?' + query()).then(function (d) { render(d, append); })
+    var batch = el.batch.value;
+    return MH.api('api/jurnalmagang.php?' + query()).then(function (d) { if (batch === el.batch.value) render(d, append); })
       .catch(function (e) { el.err.innerHTML = '<div class="card">' + MH.errorHtml(e.message) + '</div>'; el.err.hidden = false; });
   }
 
@@ -41,6 +43,7 @@
 
     var b = d.belum;
     el.belum.innerHTML = !b.workday ? 'Hari ini bukan hari kerja.'
+      : !b.n ? 'Tidak ada anak magang yang sedang aktif hari ini.'
       : b.items.length ? 'Belum mengisi hari ini: ' + b.items.map(function (i) { return '<strong>' + esc(i.name) + '</strong>'; }).join(', ')
       : 'Semua anak magang sudah mengisi jurnal hari ini.';
 
@@ -168,6 +171,7 @@
     });
   });
   el.user.addEventListener('change', function () { load(false); });
+  el.batch.addEventListener('change', function () { el.user.length = 1; load(false); });
   [el.from, el.to].forEach(function (x) {
     x.addEventListener('change', function () { el.cal.classList.toggle('is-on', !!(el.from.value || el.to.value)); load(false); });
   });

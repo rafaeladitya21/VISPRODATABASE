@@ -1,7 +1,7 @@
 <?php
 /**
  * Cetak rekap absensi anak magang (A4) — tombol PDF di halaman Absensi → dialog cetak → Simpan sebagai PDF.
- *   absensi-cetak.php?bulan=2026-11[&user_id=][&status=]   atau   ?tanggal=2026-11-05
+ *   absensi-cetak.php?bulan=2026-11[&batch=][&user_id=][&status=]   atau   ?tanggal=2026-11-05
  */
 declare(strict_types=1);
 require __DIR__ . '/includes/auth-check.php';
@@ -15,6 +15,7 @@ try {
     exit('Gagal mengakses database.');
 }
 $judul = $d['from'] === $d['to'] ? tgl_id($d['from']) : $d['bulan_label'];
+if ($d['batch']) $judul .= ' · Batch ' . $d['batch'];
 $dot = fn(?string $hm) => $hm ? str_replace(':', '.', $hm) : '—';
 ?>
 <!doctype html>

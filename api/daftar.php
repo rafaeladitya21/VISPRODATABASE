@@ -125,12 +125,13 @@ try {
     try {
         $st = db()->prepare("INSERT INTO users (name, email, password_hash, must_change_password, role, jabatan, tipe, gaji_pokok, aktif,
                                                 whatsapp, darurat_wa, darurat_nama, alamat, role_kerja, bank, no_rekening, atas_nama, daftar_at, daftar_ip,
-                                                sekolah, kelas, magang_mulai, magang_selesai, jam_masuk, jam_pulang, guru_id)
-                             VALUES (?, ?, ?, 0, 'karyawan', ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, LOCALTIMESTAMP(0), ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
+                                                sekolah, kelas, magang_mulai, magang_selesai, jam_masuk, jam_pulang, guru_id, batch)
+                             VALUES (?, ?, ?, 0, 'karyawan', ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, LOCALTIMESTAMP(0), ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
         $st->execute([$name, $email, password_hash($pass, PASSWORD_DEFAULT), null, $tipe,
                       $wa, $darWa, $darNama, $alamat, $role, $bank, $noRek, $noRek !== null ? ($atas ?? $name) : null, $ip,
                       $magang['sekolah'] ?? null, $magang['kelas'] ?? null, $magang['mulai'] ?? null, $magang['selesai'] ?? null,
-                      $magang ? '08:00' : null, $magang ? '16:00' : null, $magang ? guru_by_sekolah($magang['sekolah']) : null]);
+                      $magang ? '08:00' : null, $magang ? '16:00' : null, $magang ? guru_by_sekolah($magang['sekolah']) : null,
+                      $magang ? batch_otomatis($magang['mulai']) : null]);
     } catch (PDOException $e) {
         if (is_unique_violation($e)) json_error('Email ini sudah terdaftar. Coba kirim lagi.', 409);
         throw $e;

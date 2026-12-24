@@ -38,7 +38,7 @@ require_once __DIR__ . '/../includes/pin.php';
 function staff_list(): array
 {
     $rows = db()->query("SELECT u.id, u.name, u.email, u.jabatan, u.tipe, u.gaji_pokok, u.aktif, u.foto,
-            u.divisi, u.magang_mulai, u.magang_selesai, u.jam_masuk, u.jam_pulang, u.mentor_id, m.name AS mentor_name,
+            u.batch, u.divisi, u.magang_mulai, u.magang_selesai, u.jam_masuk, u.jam_pulang, u.mentor_id, m.name AS mentor_name,
             u.alamat, u.darurat_wa, u.darurat_nama, u.role_kerja, u.bank, u.no_rekening, u.atas_nama, u.daftar_at, u.form_update_at,
             u.whatsapp, u.sekolah, u.panggilan, u.kelas, u.kota_sekolah, u.logo_sekolah, u.guru_id, g.name AS guru_name, g.whatsapp AS guru_wa,
             (SELECT COUNT(*) FROM users x WHERE x.tipe = 'intern' AND x.aktif = 1
@@ -68,6 +68,7 @@ function staff_list(): array
         'daftar_at' => $r['daftar_at'], 'pendaftar' => $r['daftar_at'] !== null && !(int)$r['aktif'],   // dari form, belum diaktifkan
         'tarif_khusus' => (object)($khusus[(int)$r['id']] ?? []),   // {tarif_output_id: {fee, tampil}}
         // Anak magang
+        'batch' => $r['batch'] === null ? null : (int)$r['batch'],
         'divisi' => $r['divisi'], 'magang_mulai' => $r['magang_mulai'], 'magang_selesai' => $r['magang_selesai'],
         'jam_masuk' => $r['jam_masuk'] ? substr($r['jam_masuk'], 0, 5) : null, 'jam_pulang' => $r['jam_pulang'] ? substr($r['jam_pulang'], 0, 5) : null,
         'mentor_id' => $r['mentor_id'] === null ? null : (int)$r['mentor_id'], 'mentor' => $r['mentor_name'],
@@ -175,7 +176,7 @@ function staff_input(array $in, bool $create): array
 
     // Anak magang: divisi, periode (wajib), jam kerja, mentor (admin / in-house aktif). Tanpa gaji & tarif.
     $intern = ['divisi' => null, 'mulai' => null, 'selesai' => null, 'jam_masuk' => null, 'jam_pulang' => null, 'mentor_id' => null,
-               'guru_id' => null, 'kelas' => null, 'intern_sekolah' => null];
+               'guru_id' => null, 'kelas' => null, 'intern_sekolah' => null, 'batch' => null];
     if ($tipe === 'intern') {
         $date = fn($v) => is_string($v) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1]) ? $v : null;
         $time = fn($v, $def) => is_string($v) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v) ? $v : ($v === null || $v === '' ? $def : false);
@@ -185,6 +186,14 @@ function staff_input(array $in, bool $create): array
         $selesai = $date($in['magang_selesai'] ?? null);
         if (!$mulai || !$selesai) json_error('Isi tanggal mulai dan selesai magang.', 422);
         if ($selesai < $mulai) json_error('Tanggal selesai magang harus sesudah tanggal mulai.', 422);
+        // Batch kosong: akun lama tetap di batch-nya, akun baru ditentukan otomatis dari tanggal mulai
+        $batch = trim((string)($in['batch'] ?? ''));
+        if ($batch !== '' && (!ctype_digit($batch) || (int)$batch < 1 || (int)$batch > 999)) json_error('Batch harus angka 1–999.', 422);
+        if ($batch === '' && !$create) {
+            $st = db()->prepare("SELECT batch FROM users WHERE id = ? AND tipe = 'intern'");
+            $st->execute([(int)($in['id'] ?? 0)]);
+            $batch = (string)($st->fetchColumn() ?: '');
+        }
         $jm = $time($in['jam_masuk'] ?? null, '08:00');
         $jp = $time($in['jam_pulang'] ?? null, '16:00');
         if ($jm === false || $jp === false) json_error('Format jam tidak valid (JJ:MM).', 422);
@@ -214,7 +223,8 @@ function staff_input(array $in, bool $create): array
         if ($guruId === null) json_error('Pilih guru pendamping (atau isi asal sekolah yang sama dengan satu akun guru).', 422);
         $intern = ['divisi' => $divisi === '' ? null : $divisi, 'mulai' => $mulai, 'selesai' => $selesai,
                    'jam_masuk' => $jm, 'jam_pulang' => $jp, 'mentor_id' => $mentor,
-                   'guru_id' => $guruId, 'kelas' => $kelas === '' ? null : $kelas, 'intern_sekolah' => $iSekolah === '' ? null : $iSekolah];
+                   'guru_id' => $guruId, 'kelas' => $kelas === '' ? null : $kelas, 'intern_sekolah' => $iSekolah === '' ? null : $iSekolah,
+                   'batch' => $batch === '' ? batch_otomatis($mulai) : (int)$batch];
     }
     // No. WhatsApp: semua tipe akun (guru, juga crew yang dikirimi info job lewat Fonnte)
     $wa = trim((string)($in['whatsapp'] ?? ''));
@@ -330,12 +340,12 @@ try {
             $st = db()->prepare("INSERT INTO users (name, email, password_hash, must_change_password, role, jabatan, tipe, gaji_pokok, aktif,
                                                     divisi, magang_mulai, magang_selesai, jam_masuk, jam_pulang, mentor_id,
                                                     guru_id, kelas, whatsapp, sekolah, panggilan, kota_sekolah,
-                                                    role_kerja, bank, no_rekening, atas_nama, alamat, darurat_wa, darurat_nama)
-                                 VALUES (?, ?, ?, 0, 'karyawan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
+                                                    role_kerja, bank, no_rekening, atas_nama, alamat, darurat_wa, darurat_nama, batch)
+                                 VALUES (?, ?, ?, 0, 'karyawan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
             $st->execute([$d['name'], $d['email'], password_hash($d['password'], PASSWORD_DEFAULT), $d['jabatan'], $d['tipe'], $d['gaji_pokok'], $d['aktif'],
                            $d['divisi'], $d['mulai'], $d['selesai'], $d['jam_masuk'], $d['jam_pulang'], $d['mentor_id'],
                            $d['guru_id'], $d['kelas'], $d['whatsapp'], $d['sekolah'], $d['panggilan'], $d['kota_sekolah'],
-                           $d['role_kerja'], $d['bank'], $d['no_rekening'], $d['atas_nama'], $d['alamat'], $d['darurat_wa'], $d['darurat_nama']]);
+                           $d['role_kerja'], $d['bank'], $d['no_rekening'], $d['atas_nama'], $d['alamat'], $d['darurat_wa'], $d['darurat_nama'], $d['batch']]);
         } catch (PDOException $e) {
             if (is_unique_violation($e)) json_error('Email sudah dipakai akun lain.', 409);
             throw $e;
@@ -364,11 +374,11 @@ try {
             db()->prepare('UPDATE users SET name = ?, email = ?, jabatan = ?, tipe = ?, gaji_pokok = ?, aktif = ?,
                              divisi = ?, magang_mulai = ?, magang_selesai = ?, jam_masuk = ?, jam_pulang = ?, mentor_id = ?,
                              guru_id = ?, kelas = ?, whatsapp = ?, sekolah = ?, panggilan = ?, kota_sekolah = ?,
-                             role_kerja = ?, bank = ?, no_rekening = ?, atas_nama = ?, alamat = ?, darurat_wa = ?, darurat_nama = ? WHERE id = ?')
+                             role_kerja = ?, bank = ?, no_rekening = ?, atas_nama = ?, alamat = ?, darurat_wa = ?, darurat_nama = ?, batch = COALESCE(?, batch) WHERE id = ?')
                 ->execute([$d['name'], $d['email'], $d['jabatan'], $d['tipe'], $d['gaji_pokok'], $d['aktif'],
                            $d['divisi'], $d['mulai'], $d['selesai'], $d['jam_masuk'], $d['jam_pulang'], $d['mentor_id'],
                            $d['guru_id'], $d['kelas'], $d['whatsapp'], $d['sekolah'], $d['panggilan'], $d['kota_sekolah'],
-                           $d['role_kerja'], $d['bank'], $d['no_rekening'], $d['atas_nama'], $d['alamat'], $d['darurat_wa'], $d['darurat_nama'], $id]);
+                           $d['role_kerja'], $d['bank'], $d['no_rekening'], $d['atas_nama'], $d['alamat'], $d['darurat_wa'], $d['darurat_nama'], $d['batch'], $id]);
             // Bukan guru lagi → lepaskan siswa yang tadinya dibimbing
             if ($d['tipe'] !== 'guru') {
                 db()->prepare('UPDATE users SET guru_id = NULL WHERE guru_id = ?')->execute([$id]);

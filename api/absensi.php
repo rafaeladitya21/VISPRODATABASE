@@ -1,10 +1,10 @@
 <?php
 /**
  * API Absensi — ADMIN
- *   GET  ?bulan=YYYY-MM | ?tanggal=YYYY-MM-DD  [&user_id=] [&status=] [&lokasi_id=]
+ *   GET  ?bulan=YYYY-MM | ?tanggal=YYYY-MM-DD  [&batch=] [&user_id=] [&status=] [&lokasi_id=]
  *        → baris absen per hari kerja (hari lewat tanpa catatan = Alpa) + lokasi masuk/pulang + rekap bulanan,
  *          percobaan ditolak (di luar radius), daftar kantor & radius. Penanda "Mencurigakan" hanya peringatan.
- *   GET  ?statistik=1&bulan=YYYY-MM[&user_id=]    → statistik & data grafik (includes/magang.php absensi_statistik)
+ *   GET  ?statistik=1&bulan=YYYY-MM[&batch=][&user_id=] → statistik & data grafik (includes/magang.php absensi_statistik)
  *   GET  ...&export=csv                         → unduh CSV (dibuka di Excel)
  *   POST {aksi:'koreksi', user_id, tanggal, status:'auto'|'izin'|'sakit'|'alpa', jam_masuk?, jam_pulang?, alasan}
  *        → ubah / buat catatan absen. auto = status dari jam masuk (Tepat waktu / Terlambat).
@@ -18,13 +18,13 @@ require_once __DIR__ . '/../includes/magang.php';
 
 function csv_out(array $d): never
 {
-    $fn = 'absensi-' . ($d['from'] === $d['to'] ? $d['from'] : $d['bulan']) . '.csv';
+    $fn = 'absensi-' . ($d['batch'] ? 'batch-' . $d['batch'] . '-' : '') . ($d['from'] === $d['to'] ? $d['from'] : $d['bulan']) . '.csv';
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $fn . '"');
     header('Cache-Control: no-store');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");   // BOM → Excel membaca UTF-8
-    fputcsv($out, ['Rekap ' . $d['bulan_label']], ';');
+    fputcsv($out, ['Rekap ' . $d['bulan_label'] . ($d['batch'] ? ' · Batch ' . $d['batch'] : '')], ';');
     fputcsv($out, ['Nama', 'Divisi', 'Hadir', 'Ngejob', 'Terlambat', 'Izin', 'Sakit', 'Alpa'], ';');
     foreach ($d['rekap'] as $r) fputcsv($out, [$r['name'], $r['divisi'], $r['hadir'], $r['job'], $r['terlambat'], $r['izin'], $r['sakit'], $r['alpa']], ';');
     fputcsv($out, [], ';');
@@ -53,7 +53,7 @@ try {
     // Statistik & grafik (bagian Statistik di halaman Absensi): ?statistik=1&bulan=YYYY-MM[&user_id=]
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['statistik'])) {
         [, , $bulan] = absensi_range($_GET);
-        json_response(['ok' => true] + absensi_statistik($bulan, (int)($_GET['user_id'] ?? 0)));
+        json_response(['ok' => true] + absensi_statistik($bulan, (int)($_GET['user_id'] ?? 0), max(0, (int)($_GET['batch'] ?? 0))));
     }
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $d = absensi_data($_GET);

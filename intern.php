@@ -8,6 +8,11 @@
 declare(strict_types=1);
 require __DIR__ . '/includes/auth-check.php';
 require __DIR__ . '/includes/layout.php';
+require_once __DIR__ . '/includes/magang.php';
+
+// Batch (angkatan): satu pilihan di atas halaman menyaring rekap, statistik, catatan harian, dan jurnal sekaligus
+$batches = batch_list();
+$batchAktif = batch_default($batches);
 
 layout_start('Intern', 'intern');
 ?>
@@ -26,9 +31,19 @@ layout_start('Intern', 'intern');
   </div>
 </header>
 
-<div class="seg seg--count in-tabs fbu" role="tablist" aria-label="Halaman Intern" id="in-tabs" data-tabs-content="#in-absensi, #in-jurnal">
+<div class="in-bar fbu">
+<div class="seg seg--count in-tabs" role="tablist" aria-label="Halaman Intern" id="in-tabs" data-tabs-content="#in-absensi, #in-jurnal">
   <button type="button" class="seg__btn is-active" role="tab" id="in-tab-absensi" aria-selected="true" aria-controls="in-absensi" data-in-tab="absensi">Absensi</button>
   <button type="button" class="seg__btn" role="tab" id="in-tab-jurnal" aria-selected="false" aria-controls="in-jurnal" data-in-tab="jurnal">Jurnal <small class="num" id="in-unseen" hidden>0</small></button>
+</div>
+<label class="in-batch"><span class="sr-only">Batch anak magang</span>
+  <select class="input ab-select" id="in-batch">
+    <?php foreach ($batches as $b): ?>
+    <option value="<?= $b['batch'] ?>" data-akhir="<?= e((string)$b['selesai']) ?>"<?= $b['batch'] === $batchAktif ? ' selected' : '' ?>>Batch <?= $b['batch'] ?> · <?= $b['n'] ?> orang<?= $b['aktif'] ? '' : ($b['mulai'] > date('Y-m-d') ? ' (belum mulai)' : ($b['selesai'] < date('Y-m-d') ? ' (selesai)' : ' (nonaktif)')) ?></option>
+    <?php endforeach; ?>
+    <option value="">Semua batch</option>
+  </select>
+</label>
 </div>
 
 <div class="in-pane" id="in-absensi" role="tabpanel" aria-labelledby="in-tab-absensi">

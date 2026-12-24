@@ -214,6 +214,10 @@ layout_start('Akun Karyawan', 'akun-karyawan');
             <label class="field__label" for="st-mentor">Mentor</label>
             <select class="input" id="st-mentor" name="mentor_id"></select>
           </div>
+          <div class="field">
+            <label class="field__label" for="st-batch">Batch</label>
+            <input class="input" id="st-batch" name="batch" type="number" min="1" max="999" inputmode="numeric" placeholder="Otomatis dari tanggal mulai">
+          </div>
         </div>
       </fieldset>
 

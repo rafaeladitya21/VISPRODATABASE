@@ -1354,6 +1354,12 @@ const MH_MIGRATIONS = [
     59 => <<<'SQL'
         ALTER TABLE chat_baca ADD COLUMN IF NOT EXISTS online_at TIMESTAMP(0) NULL;
         SQL,
+
+    // Angkatan (batch) anak magang: intern yang sudah ada = Batch 1; berikutnya diisi otomatis (batch_otomatis) atau di form akun
+    60 => <<<'SQL'
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS batch SMALLINT NULL CHECK (batch BETWEEN 1 AND 999);
+        UPDATE users SET batch = 1 WHERE tipe = 'intern' AND batch IS NULL;
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */

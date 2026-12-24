@@ -1,7 +1,7 @@
 <?php
 /**
  * API Jurnal Magang — ADMIN
- *   GET  [?user_id=][&from=YYYY-MM-DD][&to=YYYY-MM-DD][&belum=1][&page=N]   (belum=1 → hanya yang belum dilihat)
+ *   GET  [?batch=][&user_id=][&from=YYYY-MM-DD][&to=YYYY-MM-DD][&belum=1][&page=N]   (belum=1 → hanya yang belum dilihat)
  *        → daftar jurnal semua anak magang (terbaru di atas, 10 per halaman) + ringkasan
  *          "belum mengisi jurnal hari ini" + jumlah yang belum dilihat
  *   GET  ?id=12            → detail jurnal; menandai dilihat_at (pertama kali dibuka)
@@ -18,6 +18,7 @@ function jm_list(array $q): array
 {
     $where = ["u.tipe = 'intern'"];
     $args = [];
+    if (!empty($q['batch'])) { $where[] = 'u.batch = ?'; $args[] = (int)$q['batch']; }
     if (!empty($q['user_id'])) { $where[] = 'j.user_id = ?'; $args[] = (int)$q['user_id']; }
     if (!empty($q['belum'])) $where[] = 'j.dilihat_at IS NULL';   // hanya yang belum dilihat
     $date = fn($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : null;
@@ -41,15 +42,18 @@ function jm_list(array $q): array
 }
 
 /** Anak magang aktif (dalam periode, hari kerja) yang belum mengisi jurnal hari ini */
-function jm_belum(): array
+function jm_belum(int $batch): array
 {
     $today = server_now()['tanggal'];
-    if (!is_workday($today)) return ['today' => $today, 'workday' => false, 'items' => []];
+    if (!is_workday($today)) return ['today' => $today, 'workday' => false, 'n' => 0, 'items' => []];
     $out = [];
-    foreach (interns_all(true) as $i) {
-        if (in_periode($i, $today) && !jurnal_get($i['id'], $today)) $out[] = ['id' => $i['id'], 'name' => $i['name'], 'divisi' => $i['divisi']];
+    $n = 0;   // anak magang aktif yang sedang dalam periode
+    foreach (interns_all(true, $batch) as $i) {
+        if (!in_periode($i, $today)) continue;
+        $n++;
+        if (!jurnal_get($i['id'], $today)) $out[] = ['id' => $i['id'], 'name' => $i['name'], 'divisi' => $i['divisi']];
     }
-    return ['today' => $today, 'workday' => true, 'items' => $out];
+    return ['today' => $today, 'workday' => true, 'n' => $n, 'items' => $out];
 }
 
 function jm_detail(int $id, bool $markSeen): array
@@ -66,9 +70,11 @@ function jm_detail(int $id, bool $markSeen): array
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         if (isset($_GET['id'])) json_response(['ok' => true, 'jurnal' => jm_detail((int)$_GET['id'], true)]);
-        $unseen = (int)db()->query("SELECT COUNT(*) FROM jurnal j JOIN users u ON u.id = j.user_id WHERE u.tipe = 'intern' AND j.dilihat_at IS NULL")->fetchColumn();
-        json_response(['ok' => true, 'list' => jm_list($_GET), 'belum' => jm_belum(), 'unseen' => $unseen,
-                       'interns' => array_map(fn($i) => ['id' => $i['id'], 'name' => $i['name']], interns_all(false))]);
+        $batch = max(0, (int)($_GET['batch'] ?? 0));
+        $unseen = (int)db()->query("SELECT COUNT(*) FROM jurnal j JOIN users u ON u.id = j.user_id WHERE u.tipe = 'intern' AND j.dilihat_at IS NULL"
+            . ($batch ? ' AND u.batch = ' . $batch : ''))->fetchColumn();
+        json_response(['ok' => true, 'list' => jm_list($_GET), 'belum' => jm_belum($batch), 'unseen' => $unseen,
+                       'interns' => array_map(fn($i) => ['id' => $i['id'], 'name' => $i['name']], interns_all(false, $batch))]);
     }
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_error('Metode tidak diizinkan.', 405);

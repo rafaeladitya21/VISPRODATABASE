@@ -157,12 +157,36 @@ function intern_row(int $userId): ?array
     ];
 }
 
-/** Semua intern aktif (untuk filter & ringkasan admin) */
-function interns_all(bool $activeOnly = true): array
+/** Semua intern aktif (untuk filter & ringkasan admin); $batch > 0 → hanya angkatan itu */
+function interns_all(bool $activeOnly = true, int $batch = 0): array
 {
     $rows = db()->query("SELECT id FROM users WHERE role = 'karyawan' AND tipe = 'intern'"
-        . ($activeOnly ? ' AND aktif = 1' : '') . ' ORDER BY name')->fetchAll();
+        . ($activeOnly ? ' AND aktif = 1' : '') . ($batch > 0 ? ' AND batch = ' . $batch : '') . ' ORDER BY name')->fetchAll();
     return array_values(array_filter(array_map(fn($r) => intern_row((int)$r['id']), $rows)));
+}
+
+/** Daftar batch anak magang, terbaru di atas: [batch, n, aktif, mulai, selesai] */
+function batch_list(): array
+{
+    return array_map(fn($r) => ['batch' => (int)$r['batch'], 'n' => (int)$r['n'], 'aktif' => (int)$r['aktif'], 'mulai' => $r['mulai'], 'selesai' => $r['selesai']],
+        db()->query("SELECT batch, COUNT(*) AS n, COUNT(*) FILTER (WHERE aktif = 1) AS aktif, MIN(magang_mulai) AS mulai, MAX(magang_selesai) AS selesai
+                     FROM users WHERE role = 'karyawan' AND tipe = 'intern' AND batch IS NOT NULL GROUP BY batch ORDER BY batch DESC")->fetchAll());
+}
+
+/** Batch yang tampil pertama di halaman Intern: terbaru yang punya akun aktif → terbaru yang sudah mulai → terbaru */
+function batch_default(array $list): int
+{
+    foreach ($list as $b) if ($b['aktif']) return $b['batch'];
+    foreach ($list as $b) if ($b['mulai'] && $b['mulai'] <= date('Y-m-d')) return $b['batch'];
+    return $list[0]['batch'] ?? 0;
+}
+
+/** Batch untuk intern baru: ikut batch terakhir selama masuk sebelum batch itu selesai, sesudahnya = batch baru */
+function batch_otomatis(string $mulai): int
+{
+    $akhir = batch_list()[0] ?? null;
+    if (!$akhir) return 1;
+    return $akhir['selesai'] && $mulai > $akhir['selesai'] ? $akhir['batch'] + 1 : $akhir['batch'];
 }
 
 function in_periode(array $intern, string $ymd): bool
@@ -605,8 +629,10 @@ function absensi_data(array $q): array
     $uid = (int)($q['user_id'] ?? 0);
     $status = (string)($q['status'] ?? '');
     $lokasiId = (int)($q['lokasi_id'] ?? 0);
-    $interns = interns_all(false);
-    $ditolak = absen_ditolak_list($from, $to, $uid);
+    $batch = max(0, (int)($q['batch'] ?? 0));
+    $interns = interns_all(false, $batch);
+    $ids = array_column($interns, 'id');
+    $ditolak = array_values(array_filter(absen_ditolak_list($from, $to, $uid), fn($d) => !$batch || in_array($d['user_id'], $ids, true)));
     $rows = [];
     $rekap = [];
     $rekapTotal = [];
@@ -666,7 +692,7 @@ function absensi_data(array $q): array
     }
     usort($rows, fn($a, $b) => [$b['tanggal'], $a['name']] <=> [$a['tanggal'], $b['name']]);
     return [
-        'from' => $from, 'to' => $to, 'bulan' => $bulan, 'bulan_label' => periode_label($bulan), 'alpa_mulai' => alpa_mulai(),
+        'from' => $from, 'to' => $to, 'bulan' => $bulan, 'bulan_label' => periode_label($bulan), 'batch' => $batch, 'alpa_mulai' => alpa_mulai(),
         'rows' => $rows, 'rekap' => $rekap, 'rekap_total' => $rekapTotal,
         'rekap_bulan_opsi' => rekap_bulan_opsi($mulaiMin ?? null),
         'ditolak' => array_values(array_filter($ditolak, fn($d) => !$lokasiId || $d['lokasi_id'] === $lokasiId)),
@@ -683,12 +709,12 @@ function absensi_data(array $q): array
  *   Tepat waktu       = hadir / (hadir + terlambat)  (hari job tidak dihitung — tidak absen kantor)
  * → kpi, harian (kurva bulan terpilih), tren (6 bulan s.d. bulan terpilih), per_intern, jam_masuk (histogram 15 menit).
  */
-function absensi_statistik(string $bulan, int $uid = 0): array
+function absensi_statistik(string $bulan, int $uid = 0, int $batch = 0): array
 {
     $from = $bulan . '-01';
     $to = date('Y-m-t', strtotime($from));
     $today = date('Y-m-d');
-    $semua = interns_all(false);
+    $semua = interns_all(false, $batch);
     $interns = array_values(array_filter($semua, fn($i) => !$uid || $i['id'] === $uid));
     $nol = ['hadir' => 0, 'job' => 0, 'terlambat' => 0, 'izin' => 0, 'sakit' => 0, 'alpa' => 0];
     $pct = fn(int $a, int $b) => $b > 0 ? round($a * 100 / $b, 1) : null;

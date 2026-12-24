@@ -72,7 +72,7 @@
   }
   function card(k) {
     var intern = k.tipe === 'intern', guru = k.tipe === 'guru';
-    var peran = intern ? [k.divisi || 'Intern', k.kelas].filter(Boolean).join(' · ')
+    var peran = intern ? [k.divisi || 'Intern', k.kelas, k.batch ? 'Batch ' + k.batch : ''].filter(Boolean).join(' · ')
       : guru ? (k.sekolah || 'Guru pendamping') : peranKerja(k);
     var facts = [], meta = [];
     if (k.tipe === 'inhouse') { facts.push(fakta('Gaji pokok', '<span class="num">' + MH.rupiah(k.gaji_pokok) + '</span>')); facts.push(fakta('Job', '<span class="num">' + k.jobs + '</span>')); }
@@ -407,6 +407,7 @@
     syncBankLogo();
     if (k && k.tipe === 'inhouse' && k.gaji_pokok) MH.setMoney(f.gaji_pokok, k.gaji_pokok); else f.gaji_pokok.value = '';
     f.divisi.value = k && k.divisi ? k.divisi : '';
+    f.batch.value = k && k.batch ? k.batch : '';
     f.magang_mulai.value = k && k.magang_mulai ? k.magang_mulai : '';
     f.magang_selesai.value = k && k.magang_selesai ? k.magang_selesai : '';
     f.jam_masuk.value = k && k.jam_masuk ? k.jam_masuk : '08:00';
@@ -649,6 +650,7 @@
       atas_nama: tipe === 'intern' || tipe === 'guru' ? '' : f.atas_nama.value
     };
     if (tipe === 'intern') {
+      data.batch = f.batch.value;
       data.divisi = f.divisi.value;
       data.magang_mulai = f.magang_mulai.value;
       data.magang_selesai = f.magang_selesai.value;

@@ -15,8 +15,14 @@
     modal: $('#ab-modal'), form: $('#ab-form'), who: $('#ab-who'), st: $('#ab-st'), jm: $('#ab-jm'), jp: $('#ab-jp'),
     alasan: $('#ab-alasan'), preview: $('#ab-preview'), formErr: $('#ab-form-error'), save: $('#ab-save'), del: $('#ab-del')
   };
-  el.bulan.value = D.today.slice(0, 7);
-  el.tgl.value = D.today;
+  el.batch = $('#in-batch');
+  /** Batch yang sudah selesai dibuka di bulan terakhirnya, bukan bulan ini yang kosong */
+  function aturTanggal() {
+    var akhir = el.batch.selectedOptions[0].dataset.akhir, t = akhir && akhir < D.today ? akhir : D.today;
+    el.bulan.value = t.slice(0, 7);
+    el.tgl.value = t;
+  }
+  aturTanggal();
   el.rekapPilih = $('#ab-rekap-pilih');
 
   /* Kartu rekap: "Sejak awal masuk" (total) atau satu bulan tertentu — dihitung server (rekap_total[].bulanan) */
@@ -64,6 +70,7 @@
 
   function query() {
     var q = st.mode === 'tanggal' ? 'tanggal=' + el.tgl.value : 'bulan=' + el.bulan.value;
+    if (el.batch.value) q += '&batch=' + el.batch.value;
     if (el.user.value) q += '&user_id=' + el.user.value;
     if (el.status.value) q += '&status=' + el.status.value;
     if (el.kantor.value) q += '&lokasi_id=' + el.kantor.value;
@@ -103,7 +110,11 @@
     el.err.hidden = true;
     el.csv.href = 'api/absensi.php?export=csv&' + query();
     el.pdf.href = 'absensi-cetak.php?' + query();
-    return MH.api('api/absensi.php?' + query()).then(function (d) { st.data = d; render(d); })
+    var batch = el.batch.value;
+    return MH.api('api/absensi.php?' + query()).then(function (d) {
+      if (batch !== el.batch.value) return;   // batch sudah diganti selama memuat
+      st.data = d; render(d);
+    })
       .catch(function (e) { el.err.innerHTML = '<div class="card">' + MH.errorHtml(e.message) + '</div>'; el.err.hidden = false; });
   }
 
@@ -255,6 +266,12 @@
       el.tglWrap.hidden = st.mode !== 'tanggal';
       load();
     });
+  });
+  el.batch.addEventListener('change', function () {
+    el.user.length = 1;   // daftar nama diisi ulang sesuai batch
+    el.rekapPilih.value = '';
+    aturTanggal();
+    load();
   });
   [el.bulan, el.tgl, el.user, el.status, el.kantor].forEach(function (x) { x.addEventListener('change', load); });
 
