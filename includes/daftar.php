@@ -20,6 +20,9 @@ const DAFTAR_JABATAN = ['Crew', 'Staff', 'Koordinator', 'PIC', 'Kepala Divisi'];
 const DAFTAR_BANK = ['BCA', 'BRI', 'BNI', 'Mandiri', 'BSI', 'Bank Jatim', 'CIMB Niaga', 'Permata', 'BTN', 'Danamon',
                      'SeaBank', 'Bank Jago', 'blu by BCA', 'DANA', 'GoPay', 'OVO', 'ShopeePay'];
 
+/** Bank yang paling banyak dipakai tim → langsung terlihat di form; sisanya di balik tombol "Bank lain" */
+const DAFTAR_BANK_UTAMA = ['BCA', 'BRI', 'Mandiri', 'SeaBank', 'DANA'];
+
 /** Logo berupa ikon tanpa tulisan → nama bank tetap ditampilkan di bawah logo */
 const DAFTAR_BANK_IKON = ['DANA'];
 

@@ -4157,7 +4157,10 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 .dft .dft__form { margin-top: 22px; }
 .dft-step, .dft-grup { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .dft-step .check { margin: -4px 0 0; }
-.dft-step select + .input { margin-top: 8px; }
+.dft .bk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bk-opt[hidden] { display: none; }
+.bk-opt--lain { font: inherit; background: var(--soft); border-style: dashed; border-color: var(--dash); }
+.bk-grid + .input { margin-top: 10px; }
 .pilih { min-width: 0; margin: 0; padding: 0; border: 0; }
 .pilih legend { margin-bottom: 8px; padding: 0; }
 .pilih__list { display: flex; flex-wrap: wrap; gap: 8px; }

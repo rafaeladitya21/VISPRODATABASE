@@ -118,15 +118,21 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
               </div>
             </div>
             <div class="dft-grup" id="d-rek-set">
-              <div class="field">
-                <label class="field__label" for="d-bank-pilih">Bank / e-wallet untuk gaji</label>
-                <select class="input input--lg" id="d-bank-pilih" name="bank_pilih">
-                  <option value="">Pilih bank</option>
-                  <?php foreach (DAFTAR_BANK as $b) echo '<option>' . e($b) . '</option>'; ?>
-                  <option value="lain">Lainnya…</option>
-                </select>
+              <fieldset class="field pilih">
+                <legend class="field__label">Bank / e-wallet untuk gaji</legend>
+                <div class="bk-grid" id="d-bank-grid">
+<?php foreach ([...DAFTAR_BANK_UTAMA, ...array_diff(DAFTAR_BANK, DAFTAR_BANK_UTAMA)] as $b): $logo = bank_logo($b); $ikon = in_array($b, DAFTAR_BANK_IKON, true); ?>
+                  <label class="bk-opt<?= $logo && !$ikon ? ' bk-opt--logo' : '' ?>" title="<?= e($b) ?>"<?= in_array($b, DAFTAR_BANK_UTAMA, true) ? '' : ' data-lain hidden' ?>>
+                    <input type="radio" name="bank_pilih" value="<?= e($b) ?>">
+                    <?php if ($logo): ?><span class="bk-logo" aria-hidden="true"><img src="<?= asset($logo) ?>" alt="" width="84" height="36"></span><?php endif; ?>
+                    <span class="<?= $logo && !$ikon ? 'sr-only' : 'bk-name' ?>"><?= e($b) ?></span>
+                  </label>
+<?php endforeach; ?>
+                  <label class="bk-opt" data-lain hidden><input type="radio" name="bank_pilih" value="lain"><span class="bk-name">Tidak ada di sini</span></label>
+                  <button type="button" class="bk-opt bk-opt--lain" id="d-bank-lain"><span class="bk-name">Bank lain</span></button>
+                </div>
                 <input class="input input--lg" id="d-bank" name="bank" maxlength="60" placeholder="Tulis nama bank / e-wallet" aria-label="Nama bank / e-wallet lainnya" hidden>
-              </div>
+              </fieldset>
               <div class="field">
                 <label class="field__label" for="d-rek">Nomor rekening</label>
                 <input class="input input--lg" id="d-rek" name="no_rekening" inputmode="numeric" autocomplete="off" maxlength="34" required>
@@ -340,7 +346,17 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
 
     /* ---------- Pilih bank dari daftar; "Lainnya" → ketik sendiri. Atas nama hanya bila rekening milik orang lain ---------- */
     var beda = document.getElementById('d-beda');
+    function semuaBank() {
+      form.querySelectorAll('#d-bank-grid [data-lain]').forEach(function (el) { el.hidden = false; });
+      document.getElementById('d-bank-lain').hidden = true;
+    }
+    document.getElementById('d-bank-lain').addEventListener('click', function () {
+      semuaBank();
+      form.querySelector('#d-bank-grid [data-lain] input').focus({ preventScroll: true });   // fokus tidak hilang bersama tombolnya
+    });
     function syncBank(focus) {
+      var dipilih = form.querySelector('input[name="bank_pilih"]:checked');
+      if (dipilih && dipilih.closest('[data-lain]')) semuaBank();   // draf: bank terpilih harus terlihat
       var b = f.bank_pilih.value, lain = b === 'lain';
       f.bank.hidden = !lain;
       if (!lain) f.bank.value = b;
@@ -397,7 +413,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
         var n = FIELD_BY_MSG[i][1];
         if (n === 'foto') return fotoIn;
         if (n === 'role_kerja' && f.role_kerja.hidden) return f.role_pilih[0];
-        if (n === 'bank' && f.bank.hidden) return f.bank_pilih;
+        if (n === 'bank' && f.bank.hidden) return f.bank_pilih[0];
         return f[n];
       }
       return null;
@@ -424,7 +440,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
           if (!v('magang_selesai')) return salah('Isi tanggal selesai magang.', f.magang_selesai);
           if (v('magang_selesai') < v('magang_mulai')) return salah('Tanggal selesai harus sesudah tanggal mulai.', f.magang_selesai);
         } else {
-          if (!f.bank_pilih.value) return salah('Pilih bank / e-wallet.', f.bank_pilih);
+          if (!f.bank_pilih.value) return salah('Pilih bank / e-wallet.', f.bank_pilih[0]);
           if (!v('bank')) return salah('Tulis nama bank / e-wallet.', f.bank);
           if (!/^\d{5,30}$/.test(rekening())) return salah('Nomor rekening hanya angka (5–30 digit).', f.no_rekening);
           if (beda.checked && !v('atas_nama')) return salah('Isi nama pemilik rekening.', f.atas_nama);
