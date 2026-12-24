@@ -128,7 +128,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
                     <span class="<?= $logo && !$ikon ? 'sr-only' : 'bk-name' ?>"><?= e($b) ?></span>
                   </label>
 <?php endforeach; ?>
-                  <label class="bk-opt" data-lain hidden><input type="radio" name="bank_pilih" value="lain"><span class="bk-name">Tidak ada di sini</span></label>
+                  <label class="bk-opt" data-lain hidden><input type="radio" name="bank_pilih" value="lain"><span class="bk-name">Tulis sendiri</span></label>
                   <button type="button" class="bk-opt bk-opt--lain" id="d-bank-lain"><span class="bk-name">Bank lain</span></button>
                 </div>
                 <input class="input input--lg" id="d-bank" name="bank" maxlength="60" placeholder="Tulis nama bank / e-wallet" aria-label="Nama bank / e-wallet lainnya" hidden>
@@ -346,17 +346,28 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
 
     /* ---------- Pilih bank dari daftar; "Lainnya" → ketik sendiri. Atas nama hanya bila rekening milik orang lain ---------- */
     var beda = document.getElementById('d-beda');
-    function semuaBank() {
-      form.querySelectorAll('#d-bank-grid [data-lain]').forEach(function (el) { el.hidden = false; });
-      document.getElementById('d-bank-lain').hidden = true;
+    // Ringkas = 6 kotak: bank utama + "Bank lain"; bank terpilih dari daftar panjang menggantikan bank utama terakhir
+    var bankGrid = document.getElementById('d-bank-grid'), bankLain = document.getElementById('d-bank-lain'), bankTekan = false;
+    function aturBank(semua) {
+      var r = form.querySelector('input[name="bank_pilih"]:checked'), pilihan = r && r.closest('[data-lain]');
+      bankGrid.querySelectorAll('[data-lain]').forEach(function (el) { el.hidden = !semua && el !== pilihan; });
+      var utama = bankGrid.querySelectorAll('label:not([data-lain])');
+      utama[utama.length - 1].hidden = !semua && !!pilihan;
+      bankLain.hidden = semua;
     }
-    document.getElementById('d-bank-lain').addEventListener('click', function () {
-      semuaBank();
-      form.querySelector('#d-bank-grid [data-lain] input').focus({ preventScroll: true });   // fokus tidak hilang bersama tombolnya
+    bankLain.addEventListener('click', function () {
+      aturBank(true);
+      (form.querySelector('input[name="bank_pilih"]:checked') || bankGrid.querySelector('input')).focus({ preventScroll: true });   // fokus tidak hilang bersama tombolnya
+    });
+    // Ditekan → daftar menutup. Dengan panah keyboard tetap terbuka supaya semua bank bisa dilewati
+    bankGrid.addEventListener('pointerdown', function () { bankTekan = true; });
+    bankGrid.addEventListener('keydown', function () { bankTekan = false; });
+    bankGrid.addEventListener('click', function (e) {
+      if (e.target.name !== 'bank_pilih' || !bankTekan || !bankLain.hidden) return;
+      aturBank(false);
+      bankGrid.closest('fieldset').scrollIntoView({ block: 'nearest' });
     });
     function syncBank(focus) {
-      var dipilih = form.querySelector('input[name="bank_pilih"]:checked');
-      if (dipilih && dipilih.closest('[data-lain]')) semuaBank();   // draf: bank terpilih harus terlihat
       var b = f.bank_pilih.value, lain = b === 'lain';
       f.bank.hidden = !lain;
       if (!lain) f.bank.value = b;
@@ -397,6 +408,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       syncSekolah();
       f.bank_pilih.value = d.bank_pilih || (d.bank ? 'lain' : '');
       syncBank(false);
+      aturBank(false);   // draf: bank terpilih harus terlihat
       beda.checked = !!d.atas_nama;
       syncAtas(false);
       syncTipe();
