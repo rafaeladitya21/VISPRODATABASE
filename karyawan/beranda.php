@@ -56,12 +56,18 @@ function juta(int $n): string
 }
 function time_dot(?string $hm): string { return $hm ? str_replace(':', '.', $hm) : '—'; }
 
+$natal = tema_natal($user);   // tema musiman per akun (includes/tema.php)
+
 layout_start('Beranda', 'k-beranda');
 ?>
 <header class="kb-hello fbu">
   <p class="kb-hello__date"><?= e(tgl_id($today)) ?></p>
-  <h1 class="page-head__title"><?= e(sapaan((int)date('G')) . ', ' . first_name($me['name'])) ?></h1>
+  <h1 class="page-head__title"><?= e(($natal ? 'Selamat Natal' : sapaan((int)date('G'))) . ', ' . first_name($me['name'])) ?></h1>
   <?php if ($pesan !== ''): ?><p class="kb-hello__quote"><?= e($pesan) ?></p><?php endif; ?>
+  <?php if ($natal): ?>
+  <button type="button" class="nl-kado" id="nl-kado"><i class="ri-gift-2-line" aria-hidden="true"></i>Buka kado</button>
+  <p class="nl-pesan" id="nl-pesan" tabindex="-1" hidden>Semoga Natalmu hangat dan penuh sukacita bersama keluarga. Salam dari Visual Production.</p>
+  <?php endif; ?>
 </header>
 
 <!-- Check-in di lokasi event (hanya muncul di hari event) — assets/js/k-checkin.js · api/checkin.php -->

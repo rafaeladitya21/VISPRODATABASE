@@ -1,0 +1,112 @@
+/* =========================================================
+   Tema Natal — hanya dimuat untuk akun di includes/tema.php (TEMA_NATAL_USERS)
+   Hijau pinus = permukaan gelap · merah = yang perlu dilihat dulu · emas = aksen kecil
+   ========================================================= */
+@media screen {
+.tema-natal {
+  --pinus: #0F3B2D; --pinus-2: #0A2A20; --pinus-3: #1D5E48;
+  --merah: #B4232F; --merah-2: #8E1824; --emas: #F5C95C; --salju: #F4F9F7;
+  --bg: #E9F1EE; --line: #D3E0DB; --line-2: #DEE9E4; --soft: #F3F8F6;
+  background-color: var(--bg);
+}
+:root[data-theme="dark"] .tema-natal { --bg: #0A1713; --white: #11221C; --soft: #162B24; --line: #22392F; --line-2: #1D322A; }
+
+/* Salju di belakang kartu: tidak pernah menutupi tulisan */
+.nl-salju { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+
+/* --- Sidebar & menu bawah --- */
+.tema-natal .sidebar { background: linear-gradient(180deg, #0F3B2D, #0A2A20); }
+.tema-natal .sidebar :is(.sidebar__label, .sidebar__who small) { color: #9DBDB0; }
+.tema-natal .sidebar__link { color: #C4D8D0; }
+.tema-natal .sidebar .sidebar__link.is-active { color: #FFFFFF; background: var(--merah); }
+.tema-natal .sidebar__link:not(.is-disabled, .is-active):hover { background: rgba(255, 255, 255, .1); }
+.tema-natal .sidebar__info { color: #B5CCC2; border-color: rgba(255, 255, 255, .2); }
+.tema-natal .sidebar__user { position: relative; border-color: rgba(255, 255, 255, .18); }
+.tema-natal .sidebar__user::before {   /* topi Santa di foto profil */
+  content: ''; position: absolute; left: 3px; top: -8px; z-index: 1; width: 36px; height: 27px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath fill='%23C22F3B' d='M8 23C9 10 18 3 27 5c5 1 8 5 9 10l-6-3c2 4 3 7 3 11z'/%3E%3Crect x='4' y='20' width='32' height='8' rx='4' fill='%23fff'/%3E%3Ccircle cx='36' cy='16' r='4' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: rotate(-14deg); transform-origin: 40% 90%; animation: nl-topi 3.2s ease-in-out infinite;
+}
+@keyframes nl-topi { 0%, 100% { transform: rotate(-17deg); } 50% { transform: rotate(-6deg) translateY(-1px); } }
+.nl-salju-sisi { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.tema-natal .sidebar { isolation: isolate; }
+.tema-natal .sidebar__nav { display: flex; flex-direction: column; }
+.nl-gantung { position: relative; flex: 1 1 0; min-height: 0; margin-top: 10px; overflow: hidden; }   /* layar pendek: mengecil sendiri, menu tetap utuh */
+.nl-gantung span {
+  position: absolute; top: 0; width: 1.5px; background: linear-gradient(transparent, #E9B949 30%);
+  transform-origin: 50% 0; animation: nl-ayun var(--lama) ease-in-out var(--mulai) infinite alternate;
+}
+.nl-gantung img { position: absolute; left: 50%; top: calc(100% - 3px); height: auto; max-width: none; transform: translateX(-50%); }
+@keyframes nl-ayun { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.tema-natal .tabbar__item.is-active { color: var(--merah); }
+.tema-natal .tabbar__item.is-active .icon { color: #FFFFFF; background: var(--merah); }
+:root[data-theme="dark"] .tema-natal .tabbar__item.is-active { color: #FFFFFF; }
+.tema-natal .topbar__mark { background: var(--pinus); }
+.tema-natal .chat-fab, :root[data-theme="dark"] .tema-natal .chat-fab { color: #FFFFFF; background: var(--merah); }
+
+/* --- Hiasan cemara (menggantung dari header) --- */
+.nl-cemara {
+  position: relative; z-index: 2; height: 124px; margin: -24px -32px -22px; pointer-events: none;
+  background: url("../img/natal/cemara.webp") center top / auto 100% repeat-x; filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .22));
+}
+.nl-cemara canvas { display: block; width: 100%; height: 100%; }
+.nl-cemara.is-hidup { background: none; filter: none; }   /* versi bergerak (WebGL) menggantikan gambar diam */
+.tema-natal:not(:has(.kb-hello)) .nl-cemara { height: 96px; margin-bottom: 14px; }   /* halaman tanpa banner: judul tidak tertimpa */
+.nl-kredit { margin: 28px 0 0; font-size: 11.5px; color: var(--muted); }
+.nl-kredit a { color: inherit; }
+
+/* --- Sapaan --- */
+.tema-natal .kb-hello {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  min-height: 340px; padding: 60px 32px 30px; color: #FFFFFF; border-radius: 18px;
+  background: linear-gradient(90deg, rgba(6, 14, 30, .86), rgba(6, 14, 30, .5) 45%, rgba(6, 14, 30, 0) 72%), url("../img/natal/rumah.webp") 50% 57% / cover #0A1428;
+}
+.nl-salju-hero { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 34%, #000 52%); mask-image: linear-gradient(90deg, transparent 34%, #000 52%); }   /* tidak turun di atas tulisan */
+.tema-natal .kb-hello > :not(canvas) { max-width: min(46%, 460px); }
+.tema-natal .kb-hello__date { color: #D3DDEC; }
+.tema-natal .kb-hello .page-head__title { font-size: 36px; color: #FFFFFF; }
+.tema-natal .kb-hello__quote { color: #E3E9F2; }
+.nl-kado {
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; margin-top: 16px; padding: 0 18px;
+  font: 700 14px var(--font-body); color: #33230A; background: var(--emas); border: 0; border-radius: 999px; cursor: pointer;
+}
+.nl-kado i { font-size: 18px; font-weight: 400; }
+.nl-kado:hover { background: #FFDB7D; }
+.nl-kado:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+.nl-pesan { margin-top: 14px; font-size: 15px; font-weight: 600; line-height: 1.5; color: #FFE7A8; animation: nl-muncul .5s var(--ease-out); }
+.nl-pesan:focus { outline: none; }
+.nl-kado[hidden], .nl-pesan[hidden] { display: none; }
+@keyframes nl-muncul { from { opacity: 0; transform: translateY(10px); } }
+
+/* --- Kartu --- */
+.tema-natal .kb-next { position: relative; overflow: hidden; background: linear-gradient(150deg, #B4232F, #8E1824); }
+.tema-natal .kb-next :is(.kb-next__label, .kb-next__empty, dt) { color: #F8D5D7; }
+.tema-natal .kb-next__actions { position: relative; z-index: 1; }
+.tema-natal .kb-next .btn--light { color: #8E1824; background: #FFFFFF; }
+.tema-natal .kb-next .btn--ghost-dark { color: #FFFFFF; border-color: rgba(255, 255, 255, .45); }
+.tema-natal :is(.kpi--dark, .ks-sum__grand, .agenda__head) { background: var(--pinus); border-color: var(--pinus); }
+.tema-natal .kpi--dark :is(.kpi__label, .kpi__sub) { color: #B9D3C8; }
+.tema-natal .upc__item.is-solid .upc__date { color: #FFFFFF; background: var(--pinus); border-color: var(--pinus); }
+.tema-natal .upc__item.is-solid .upc__date span { color: #B9D3C8; }
+.tema-natal .kb-chart__bar { background: var(--pinus-3); }
+.tema-natal .kb-chart__col.is-est .kb-chart__bar, .tema-natal .kb-legend-est { background: var(--soft); border-color: var(--merah); }
+.tema-natal .kb-chart__legend .legend__dot--1 { background: var(--pinus-3); }
+}
+
+@media screen and (max-width: 900px) {
+  .nl-cemara { height: 96px; margin: -18px -16px -20px; }
+  .tema-natal:not(:has(.kb-hello)) .nl-cemara { height: 80px; margin-bottom: 12px; }
+}
+@media screen and (max-width: 640px) {
+  /* HP: tulisan di langit malam, rumah di bawahnya */
+  .tema-natal.area-karyawan .kb-hello {
+    justify-content: flex-start; min-height: 0; padding: 44px 20px 218px;
+    background: linear-gradient(180deg, #07101F 72px, rgba(7, 16, 31, .55) 150px, rgba(7, 16, 31, 0) 215px), url("../img/natal/rumah.webp") 78% 100% / auto 310px no-repeat #07101F;
+  }
+  .tema-natal .kb-hello > :not(canvas) { max-width: 100%; }
+  .tema-natal.area-karyawan .kb-hello .page-head__title { font-size: 27px; }
+  .nl-salju-hero { -webkit-mask-image: linear-gradient(0deg, #000 190px, transparent 230px); mask-image: linear-gradient(0deg, #000 190px, transparent 230px); }
+}
+@media (prefers-reduced-motion: reduce) { .nl-pesan, .nl-gantung span, .tema-natal .sidebar__user::before { animation: none; } }
+@media print { .nl-cemara, .nl-kredit, .nl-salju, .nl-salju-hero, .nl-salju-sisi, .nl-gantung, .nl-kado, .nl-pesan { display: none; } }

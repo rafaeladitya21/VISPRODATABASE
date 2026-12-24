@@ -11,6 +11,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/sidebar.php';
 require_once __DIR__ . '/calc.php';
+require_once __DIR__ . '/tema.php';
 
 function layout_start(string $title, string $active): void
 {
@@ -44,9 +45,12 @@ function layout_start(string $title, string $active): void
   <link rel="stylesheet" href="<?= asset('assets/css/select.css') ?>">
   <link rel="stylesheet" href="<?= asset('assets/css/datepicker.css') ?>">
   <link rel="stylesheet" href="<?= asset('assets/css/timepicker.css') ?>">
+  <?php $natal = tema_natal($user); if ($natal): ?>
+  <link rel="stylesheet" href="<?= asset('assets/css/natal.css') ?>">
+  <?php endif; ?>
 </head>
 <?php $area = user_area($user); ?>
-<body class="app-body area-<?= e((string)$area) ?>">
+<body class="app-body area-<?= e((string)$area) ?><?= $natal ? ' tema-natal' : '' ?>">
   <div class="app">
     <?php render_sidebar($active, $user); ?>
     <?php if (in_array($area, ['karyawan', 'magang'], true)) render_tabbar($area, $active); ?>
@@ -91,6 +95,7 @@ function layout_start(string $title, string $active): void
           </button>
         </form>
       </div>
+      <?php if ($natal) natal_hiasan(); ?>
     <?php
 }
 
@@ -120,6 +125,7 @@ function layout_end(array $scripts = [], array $data = []): void
     // Data awal untuk JS (mis. daftar pos transport)
     $data += ['transport' => TRANSPORT_ITEMS, 'crew_roles' => CREW_ROLES, 'payment' => payment_methods_flat()];
     ?>
+      <?php if (tema_natal($GLOBALS['user'] ?? null)) natal_kredit(); ?>
     </main>
   </div>
   <script>window.MH_DATA = <?= json_encode($data, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
@@ -134,6 +140,9 @@ function layout_end(array $scripts = [], array $data = []): void
   <?php if (in_array(user_area($GLOBALS['user'] ?? null), ['admin', 'karyawan', 'magang'], true)): ?>
   <script src="<?= asset('assets/js/notif.js') ?>"></script><?php /* lonceng + bunyi "ting" saat diplot ke event */ ?>
   <script src="<?= asset('assets/js/chat.js') ?>" defer></script><?php /* chat grup tim (pojok kanan bawah) → api/chat.php */ ?>
+  <?php endif; ?>
+  <?php if (tema_natal($GLOBALS['user'] ?? null)): ?>
+  <script src="<?= asset('assets/js/natal.js') ?>" defer></script>
   <?php endif; ?>
   <?php foreach ($scripts as $s): ?>
   <script src="<?= asset('assets/js/' . $s) ?>"></script>
