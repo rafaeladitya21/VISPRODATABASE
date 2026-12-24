@@ -72,7 +72,9 @@ layout_start('Dashboard', 'ringkasan');
 
 <!-- Baris 2: kiri = Perlu perhatian + Menunggu persetujuan (bertumpuk); kanan = KPI anak magang (tanpa fitur Intern:
      Perlu perhatian & Menunggu persetujuan berdampingan seperti semula). Semua terlihat tanpa menggulir jauh. -->
-<?php $kpiMagang = fitur_on($user, 'intern'); ?>
+<?php // Kartu KPI hanya ada selama ada akun anak magang yang aktif (batch selesai & nonaktif → hilang)
+$kpiMagang = fitur_on($user, 'intern')
+    && (bool)db()->query("SELECT EXISTS (SELECT 1 FROM users WHERE role = 'karyawan' AND tipe = 'intern' AND aktif = 1)")->fetchColumn(); ?>
 <div class="dash-focus dash-focus--even">
   <?php if ($kpiMagang): ?><div class="dash-stack"><?php endif; ?>
   <section class="card fbu" aria-labelledby="pf-title">
