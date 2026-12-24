@@ -5,7 +5,7 @@
  * - Admin membuka/menutup form di Akun Karyawan → tombol "Form Pendaftaran". Link berisi kode acak
  *   (pengaturan.daftar_token); kosong = form ditutup. "Ganti link" membuat kode baru → link lama mati.
  * - Karyawan mengisi: nama lengkap, No. WhatsApp, email (Gmail), role, jabatan, In-house/Freelance,
- *   bank + nomor rekening + atas nama, dan kata sandi sendiri.
+ *   bank + nomor rekening + atas nama. Tanpa kata sandi (login lewat Google dengan email itu).
  * - Hasilnya langsung menjadi akun di Akun Karyawan, tetapi NONAKTIF (daftar_at terisi, kartu "Pendaftar baru")
  *   sampai Admin memeriksa, mengisi gaji pokok (in-house), lalu mencentang "Akun aktif".
  * - Pembatasan: maks. DAFTAR_MAKS_PER_JAM pendaftaran per IP per jam + field jebakan (honeypot) untuk bot.

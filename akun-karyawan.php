@@ -314,7 +314,7 @@ layout_start('Akun Karyawan', 'akun-karyawan');
     <header class="mform__head">
       <div class="mform__heading">
         <h2 class="mform__title" id="dl-title">Form Pendaftaran Karyawan</h2>
-        <p class="mform__sub">Bagikan link ini ke karyawan. Karyawan baru masuk sebagai <strong>Pendaftar baru</strong> (belum bisa login sampai Anda aktifkan). Karyawan yang sudah punya akun (Gmail atau nama sama) cukup diperbarui datanya: WA, nomor darurat, alamat, role, rekening. Job, slip, kata sandi, dan status akunnya tetap.</p>
+        <p class="mform__sub">Bagikan link ini ke karyawan. Karyawan baru masuk sebagai <strong>Pendaftar baru</strong> (belum bisa login sampai Anda aktifkan). Karyawan yang sudah punya akun (Gmail atau nama sama) cukup diperbarui datanya: WA, nomor darurat, alamat, role, rekening. Job, slip, dan status akunnya tetap.</p>
       </div>
       <button class="mform__close" type="button" data-close aria-label="Tutup">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -328,7 +328,7 @@ layout_start('Akun Karyawan', 'akun-karyawan');
           <input class="input" id="dl-link" readonly>
           <button type="button" class="btn btn--primary" id="dl-copy">Salin</button>
         </div>
-        <p class="field__hint">Isi form: nama lengkap, No. telepon/WhatsApp, nomor darurat, Gmail, alamat rumah, role, In-house/Freelance, rekening, dan kata sandi.</p>
+        <p class="field__hint">Isi form: nama lengkap, No. telepon/WhatsApp, nomor darurat, Gmail, alamat rumah, role, In-house/Freelance/Intern, dan rekening. Masuknya nanti lewat Google memakai Gmail itu.</p>
       </div>
       <div class="dl-actions">
         <button type="button" class="btn btn--primary" id="dl-buka">Buka form</button>

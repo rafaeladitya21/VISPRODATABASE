@@ -91,7 +91,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
           <div class="field">
             <label class="field__label" for="d-email">Gmail</label>
             <input class="input input--lg" id="d-email" name="email" type="email" inputmode="email" maxlength="190" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" required placeholder="nama@gmail.com">
-            <p class="field__hint">Dipakai untuk masuk ke Management Hub.</p>
+            <p class="field__hint">Dipakai untuk masuk lewat tombol "Masuk dengan Google". Pastikan akun Google ini aktif di HP kamu.</p>
           </div>
           <div class="field">
             <label class="field__label" for="d-alamat">Alamat rumah</label>
@@ -173,18 +173,6 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
             </div>
           </fieldset>
 
-          <div class="dft__grid">
-            <div class="field">
-              <label class="field__label" for="d-pass">Buat kata sandi</label>
-              <input class="input input--lg" id="d-pass" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required placeholder="Minimal 8 karakter">
-            </div>
-            <div class="field">
-              <label class="field__label" for="d-pass2">Ulangi kata sandi</label>
-              <input class="input input--lg" id="d-pass2" name="password2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
-            </div>
-          </div>
-          <label class="check" for="d-show"><input type="checkbox" id="d-show"><span>Tampilkan kata sandi</span></label>
-
           <!-- Jebakan bot: tersembunyi dari manusia -->
           <div class="dft__hp" aria-hidden="true">
             <label for="d-situs">Situs</label><input id="d-situs" name="situs" tabindex="-1" autocomplete="off">
@@ -202,10 +190,10 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       <div class="window__body dft__body" id="dft-done" hidden>
         <h1 class="dft__title" tabindex="-1" id="dft-done-title">Terima kasih!</h1>
         <p class="dft__lead" id="dft-done-baru">Data <strong data-done-name></strong> sudah masuk. Admin akan memeriksa dan mengaktifkan akun kamu.
-          Setelah aktif, masuk di <a href="login.php">halaman login</a> memakai Gmail dan kata sandi yang tadi kamu buat.</p>
+          Setelah aktif, buka <a href="login.php">halaman login</a> lalu tekan <strong>Masuk dengan Google</strong> memakai Gmail yang tadi kamu isi.</p>
         <p class="dft__lead" id="dft-done-update" hidden>Data akun <strong data-done-name></strong> sudah diperbarui (foto profil ikut diganti bila kamu memilih foto). Riwayat job dan slip gaji tetap aman.
-          Kata sandi <strong>tidak berubah</strong> — tetap masuk di <a href="login.php">halaman login</a> dengan
-          <span id="dft-done-email">email</span> dan kata sandi lama kamu.</p>
+          Cara masuk <strong>tidak berubah</strong>: buka <a href="login.php">halaman login</a> lalu tekan Masuk dengan Google memakai
+          <span id="dft-done-email">email</span>.</p>
       </div>
 <?php endif; ?>
     </div>
@@ -252,7 +240,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       if (w) w.querySelectorAll('.dft-err').forEach(function (el) { el.remove(); });
     });
 
-    /* ---------- Draf otomatis: isian tidak hilang bila HP me-reload halaman (tanpa kata sandi) ---------- */
+    /* ---------- Draf otomatis: isian tidak hilang bila HP me-reload halaman ---------- */
     var DRAFT_KEY = 'mh-daftar-draft', DRAFT_FIELDS = ['name', 'whatsapp', 'darurat_wa', 'darurat_nama', 'email', 'alamat', 'role_kerja', 'bank', 'no_rekening', 'atas_nama',
                                                        'sekolah', 'kelas', 'magang_mulai', 'magang_selesai'];
     function store() { try { return window.localStorage; } catch (e) { return null; } }
@@ -332,9 +320,6 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       queueDraft();
     });
     form.addEventListener('input', queueDraft);
-    document.getElementById('d-show').addEventListener('change', function (e) {
-      f.password.type = f.password2.type = e.target.checked ? 'text' : 'password';
-    });
 
     /* Pulihkan draf */
     (function () {
@@ -353,7 +338,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     // Pesan server → isian yang dimaksud
     var FIELD_BY_MSG = [[/email|gmail/i, 'email'], [/darurat/i, 'darurat_wa'], [/telepon|whatsapp/i, 'whatsapp'], [/alamat/i, 'alamat'], [/rekening/i, 'no_rekening'], [/sekolah/i, 'sekolah'], [/kelas/i, 'kelas'],
                         [/selesai magang/i, 'magang_selesai'], [/mulai magang/i, 'magang_mulai'],
-                        [/bank/i, 'bank'], [/role/i, 'role_kerja'], [/sandi/i, 'password'], [/nama lengkap/i, 'name'], [/foto/i, 'foto']];
+                        [/bank/i, 'bank'], [/role/i, 'role_kerja'], [/nama lengkap/i, 'name'], [/foto/i, 'foto']];
     function fieldFor(msg) {
       for (var i = 0; i < FIELD_BY_MSG.length; i++) if (FIELD_BY_MSG[i][0].test(msg)) {
         var n = FIELD_BY_MSG[i][1];
@@ -393,10 +378,8 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
         rek = v('no_rekening').replace(/[\s.\-]/g, '');
         if (!/^\d{5,30}$/.test(rek)) return fail('Nomor rekening hanya angka (5–30 digit).', f.no_rekening);
       }
-      if (f.password.value.length < 8) return fail('Kata sandi minimal 8 karakter.', f.password);
-      if (f.password.value !== f.password2.value) return fail('Ulangi kata sandi tidak sama.', f.password2);
       var data = { k: form.dataset.k, tipe: tipe, foto: foto };
-      ['name', 'whatsapp', 'darurat_wa', 'darurat_nama', 'email', 'alamat', 'role_kerja', 'bank', 'atas_nama', 'password', 'password2', 'situs']
+      ['name', 'whatsapp', 'darurat_wa', 'darurat_nama', 'email', 'alamat', 'role_kerja', 'bank', 'atas_nama', 'situs']
         .forEach(function (n) { data[n] = f[n].value; });
       if (intern) {
         data.bank = ''; data.atas_nama = '';   // intern tanpa rekening

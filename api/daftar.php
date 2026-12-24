@@ -1,17 +1,17 @@
 <?php
 /**
  * API form pendaftaran karyawan — PUBLIK (tanpa login), dijaga kode link (lihat includes/daftar.php).
- *   POST {k, name, whatsapp, darurat_wa, darurat_nama, email, alamat, role_kerja, tipe (inhouse|freelance|intern), bank, no_rekening, atas_nama, foto?, password, password2, situs}
+ *   POST {k, name, whatsapp, darurat_wa, darurat_nama, email, alamat, role_kerja, tipe (inhouse|freelance|intern), bank, no_rekening, atas_nama, foto?, situs}
  *        foto = data URL opsional, sudah diperkecil di browser (≤ 80 KB) → foto profil akun (user_foto)
  *        → email / nama sudah ada (akun karyawan) : akun itu DIPERBARUI (WA, alamat, role, rekening; jabatan diatur Admin) — job, slip,
- *          riwayat tetap; nama, email login, kata sandi, tipe, gaji & status aktif tidak diubah.
+ *          riwayat tetap; nama, email login, tipe, gaji & status aktif tidak diubah.
  *        → selain itu: akun karyawan baru, NONAKTIF sampai Admin mengaktifkan di Akun Karyawan.
+ *          Tanpa kata sandi: login hanya lewat Google dengan email yang didaftarkan.
  * "situs" = field jebakan yang tersembunyi dari manusia; terisi → dianggap bot (dibalas sukses palsu).
  */
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/daftar.php';
-require_once __DIR__ . '/../includes/sandi.php';
 require_once __DIR__ . '/../includes/karyawan.php';
 require_once __DIR__ . '/../includes/loginlog.php';
 require_once __DIR__ . '/../includes/guru.php';
@@ -35,7 +35,6 @@ try {
     $darNama = trim(preg_replace('/\s+/u', ' ', (string)($in['darurat_nama'] ?? '')));
     $role = trim(preg_replace('/\s+/u', ' ', (string)($in['role_kerja'] ?? '')));
     $tipe = (string)($in['tipe'] ?? '');
-    $pass = (string)($in['password'] ?? '');
 
     if ($name === '' || mb_strlen($name) > 150) json_error('Isi nama lengkap (maks. 150 karakter).', 422);
     if (!preg_match('/^\+?[0-9 ()-]{8,20}$/', $wa) || strlen(preg_replace('/\D+/', '', $wa)) < 8) {
@@ -70,9 +69,6 @@ try {
     [$bank, $noRek, $atas] = $rek;
     $foto = daftar_foto_parse($in['foto'] ?? '');
     if (is_string($foto)) json_error($foto, 422);
-    if (strlen($pass) < 8) json_error('Kata sandi minimal 8 karakter.', 422);
-    if (strlen($pass) > 72) json_error('Kata sandi maksimal 72 karakter.', 422);
-    if ($pass !== (string)($in['password2'] ?? '')) json_error('Ulangi kata sandi tidak sama.', 422);
 
     // Batas per IP per jam: pendaftaran baru + pembaruan (dicatat di log_aktivitas dengan ip)
     $ip = loginlog_ip();
@@ -127,7 +123,8 @@ try {
                                                 whatsapp, darurat_wa, darurat_nama, alamat, role_kerja, bank, no_rekening, atas_nama, daftar_at, daftar_ip,
                                                 sekolah, kelas, magang_mulai, magang_selesai, jam_masuk, jam_pulang, guru_id, batch)
                              VALUES (?, ?, ?, 0, 'karyawan', ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, LOCALTIMESTAMP(0), ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
-        $st->execute([$name, $email, password_hash($pass, PASSWORD_DEFAULT), null, $tipe,
+        // password_hash wajib terisi di tabel: diisi acak & tidak disimpan di mana pun (login hanya lewat Google)
+        $st->execute([$name, $email, password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT), null, $tipe,
                       $wa, $darWa, $darNama, $alamat, $role, $bank, $noRek, $noRek !== null ? ($atas ?? $name) : null, $ip,
                       $magang['sekolah'] ?? null, $magang['kelas'] ?? null, $magang['mulai'] ?? null, $magang['selesai'] ?? null,
                       $magang ? '08:00' : null, $magang ? '16:00' : null, $magang ? guru_by_sekolah($magang['sekolah']) : null,
@@ -137,7 +134,6 @@ try {
         throw $e;
     }
     $id = (int)$st->fetchColumn();
-    sandi_simpan($id, $pass, 'dibuat', null);
     crew_link_user($id);
     if ($foto) daftar_foto_simpan($id, $foto);
     log_activity($id, 'daftar', 'users', $id, ['ip' => $ip, 'tipe' => $tipe, 'role' => $role]);
