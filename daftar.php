@@ -88,16 +88,19 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
           </div>
 
           <div class="dft-step" data-step="2" hidden>
-            <div class="field">
-              <label class="field__label" for="d-role" id="d-role-label">Role</label>
-              <input class="input input--lg" id="d-role" name="role_kerja" list="d-role-list" maxlength="60" autocapitalize="words" required placeholder="mis. Videographer">
-              <datalist id="d-role-list"><?php foreach (DAFTAR_ROLE as $r) echo '<option value="' . e($r) . '">'; ?></datalist>
-            </div>
+            <fieldset class="field pilih">
+              <legend class="field__label">Role</legend>
+              <div class="pilih__list">
+                <?php foreach (DAFTAR_ROLE as $r): ?><label class="pilih__opt"><input type="radio" name="role_pilih" value="<?= e($r) ?>"><span><?= e($r) ?></span></label><?php endforeach; ?>
+                <label class="pilih__opt"><input type="radio" name="role_pilih" value="lain"><span>Lainnya</span></label>
+              </div>
+              <input class="input input--lg" id="d-role" name="role_kerja" maxlength="60" autocapitalize="words" placeholder="Tulis role kamu" aria-label="Role lainnya" hidden>
+            </fieldset>
             <div class="dft-grup" id="d-magang" hidden>
               <div class="field">
                 <label class="field__label" for="d-sekolah">Asal sekolah / kampus</label>
-                <input class="input input--lg" id="d-sekolah" name="sekolah" list="d-sekolah-list" maxlength="150" autocapitalize="words" placeholder="mis. SMKN 2 Singosari">
-                <datalist id="d-sekolah-list"><?php foreach ($sekolahList as $s) echo '<option value="' . e($s) . '">'; ?></datalist>
+                <input class="input input--lg" id="d-sekolah" name="sekolah" maxlength="150" autocapitalize="words" placeholder="mis. SMKN 2 Singosari">
+                <?php if ($sekolahList): ?><div class="pilih__list"><?php foreach ($sekolahList as $s): ?><button type="button" class="pilih__opt" data-sekolah="<?= e($s) ?>"><?= e($s) ?></button><?php endforeach; ?></div><?php endif; ?>
               </div>
               <div class="field">
                 <label class="field__label" for="d-kelas">Kelas / jurusan</label>
@@ -315,6 +318,26 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     });
     fotoDel.addEventListener('click', function () { setFoto(''); fotoMsg(FOTO_HINT); queueDraft(); });
 
+    /* ---------- Role: tombol pilihan; "Lainnya" → ketik sendiri ---------- */
+    function rolePilih() { var r = form.querySelector('input[name="role_pilih"]:checked'); return r ? r.value : ''; }
+    function syncRole(focus) {
+      var r = rolePilih(), lain = r === 'lain';
+      f.role_kerja.hidden = !lain;
+      if (!lain) f.role_kerja.value = r;
+      if (lain && focus) f.role_kerja.focus();
+    }
+    // Sekolah yang sudah dikenal: sekali tekan mengisi kolomnya
+    function syncSekolah() {
+      form.querySelectorAll('[data-sekolah]').forEach(function (b) { b.classList.toggle('is-on', b.dataset.sekolah === f.sekolah.value.trim()); });
+    }
+    form.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sekolah]');
+      if (!b) return;
+      f.sekolah.value = b.dataset.sekolah;
+      f.sekolah.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    f.sekolah.addEventListener('input', syncSekolah);
+
     /* ---------- Pilih bank dari daftar; "Lainnya" → ketik sendiri. Atas nama hanya bila rekening milik orang lain ---------- */
     var beda = document.getElementById('d-beda');
     function syncBank(focus) {
@@ -337,6 +360,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     }
     form.addEventListener('change', function (e) {
       if (e.target.name === 'tipe') syncTipe();
+      if (e.target.name === 'role_pilih') { if (e.target.value === 'lain') f.role_kerja.value = ''; syncRole(true); }
       if (e.target.name === 'bank_pilih') { if (e.target.value === 'lain') f.bank.value = ''; syncBank(true); }
       queueDraft();
     });
@@ -349,6 +373,12 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       if (!d || typeof d !== 'object') return;
       DRAFT_FIELDS.forEach(function (n) { if (typeof d[n] === 'string') f[n].value = d[n]; });
       form.querySelectorAll('input[name="tipe"]').forEach(function (r) { r.checked = r.value === d.tipe; });
+      if (d.role_kerja) {
+        var cocok = Array.prototype.filter.call(form.querySelectorAll('input[name="role_pilih"]'), function (r) { return r.value === d.role_kerja; })[0];
+        (cocok || form.querySelector('input[name="role_pilih"][value="lain"]')).checked = true;
+        syncRole(false);
+      }
+      syncSekolah();
       f.bank_pilih.value = d.bank_pilih || (d.bank ? 'lain' : '');
       syncBank(false);
       beda.checked = !!d.atas_nama;
@@ -366,6 +396,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       for (var i = 0; i < FIELD_BY_MSG.length; i++) if (FIELD_BY_MSG[i][0].test(msg)) {
         var n = FIELD_BY_MSG[i][1];
         if (n === 'foto') return fotoIn;
+        if (n === 'role_kerja' && f.role_kerja.hidden) return f.role_pilih[0];
         if (n === 'bank' && f.bank.hidden) return f.bank_pilih;
         return f[n];
       }
@@ -384,7 +415,8 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
         if (angka('whatsapp').length < 8) return salah('Isi nomor WhatsApp yang benar (min. 8 angka).', f.whatsapp);
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return salah('Isi alamat Gmail yang benar.', f.email);
       } else if (n === 2) {
-        if (!v('role_kerja')) return salah('Isi role kamu (mis. Videographer).', f.role_kerja);
+        if (!rolePilih()) return salah('Pilih role kamu.', f.role_pilih[0]);
+        if (!v('role_kerja')) return salah('Tulis role kamu.', f.role_kerja);
         if (intern) {
           if (!v('sekolah')) return salah('Isi asal sekolah / kampus.', f.sekolah);
           if (!v('kelas')) return salah('Isi kelas / jurusan.', f.kelas);

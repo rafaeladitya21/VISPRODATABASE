@@ -4158,6 +4158,21 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 .dft-step, .dft-grup { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .dft-step .check { margin: -4px 0 0; }
 .dft-step select + .input { margin-top: 8px; }
+.pilih { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pilih legend { margin-bottom: 8px; padding: 0; }
+.pilih__list { display: flex; flex-wrap: wrap; gap: 8px; }
+.pilih__opt {
+  position: relative; display: inline-flex; align-items: center; min-height: 42px; padding: 0 15px;
+  font: 600 14px/1.2 var(--font-body); color: var(--text-2); text-align: left;
+  background: var(--white); border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.pilih__opt:hover { border-color: var(--ink); color: var(--ink); }
+.pilih__opt input { position: absolute; opacity: 0; pointer-events: none; }
+.pilih__opt.is-on, .pilih__opt:has(input:checked) { color: var(--white); background: var(--ink); border-color: var(--ink); }
+.pilih__opt:focus-visible, .pilih__opt:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pilih .pilih__list + .input { margin-top: 10px; }
+.field > .input + .pilih__list { margin-top: 8px; }
 .dft-foto__body .field__hint:empty { display: none; }
 .dft-nav { display: flex; gap: 10px; margin-top: 6px; }
 .dft-nav .btn--primary { flex: 1; }
