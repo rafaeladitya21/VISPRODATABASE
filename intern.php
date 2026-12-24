@@ -16,6 +16,11 @@ $batchAktif = batch_default($batches);
 $arsip = array_values(array_filter($batches, 'batch_arsip'));
 $berjalan = array_values(array_filter($batches, fn($b) => !batch_arsip($b)));
 $kosong = !in_array($batchAktif, array_column($batches, 'batch'), true);   // batch berikutnya, belum ada orangnya
+$orangArsip = [];   // [batch => [[name, foto], …]] untuk kartu Arsip di halaman kosong
+if ($kosong && $arsip) {
+    foreach (db()->query("SELECT batch, name, foto FROM users WHERE role = 'karyawan' AND tipe = 'intern' AND batch IS NOT NULL ORDER BY name") as $r) $orangArsip[(int)$r['batch']][] = $r;
+}
+$inisial = fn(string $n) => mb_strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/u', trim($n)), 0, 2))));
 
 layout_start('Intern', 'intern');
 ?>
@@ -34,7 +39,7 @@ layout_start('Intern', 'intern');
   </div>
 </header>
 
-<div class="in-bar fbu">
+<div class="in-bar fbu" id="in-bar">
 <div class="seg seg--count in-tabs" role="tablist" aria-label="Halaman Intern" id="in-tabs" data-tabs-content="#in-absensi, #in-jurnal">
   <button type="button" class="seg__btn is-active" role="tab" id="in-tab-absensi" aria-selected="true" aria-controls="in-absensi" data-in-tab="absensi">Absensi</button>
   <button type="button" class="seg__btn" role="tab" id="in-tab-jurnal" aria-selected="false" aria-controls="in-jurnal" data-in-tab="jurnal">Jurnal <small class="num" id="in-unseen" hidden>0</small></button>
@@ -60,14 +65,44 @@ layout_start('Intern', 'intern');
 </div>
 
 <?php if ($kosong): ?>
-<section class="card in-kosong fbu" id="in-kosong">
-  <h2 class="card__title">Belum ada anak magang Batch <?= $batchAktif ?></h2>
-  <p class="card__sub">Absensi dan jurnal tampil di sini setelah akunnya ditambahkan.<?= $arsip ? ' Data batch sebelumnya tersimpan di Arsip.' : '' ?></p>
-  <div class="in-kosong__act">
-    <a class="btn btn--primary" href="akun-karyawan.php">Tambah di Akun Karyawan</a>
-    <?php if ($arsip): ?><button class="btn btn--secondary" type="button" id="in-buka-arsip" data-batch="<?= $arsip[0]['batch'] ?>">Buka arsip Batch <?= $arsip[0]['batch'] ?></button><?php endif; ?>
-  </div>
-</section>
+<div class="in-kosong fbu" id="in-kosong">
+  <section class="in-kosong__hero" aria-labelledby="in-kosong-title">
+    <div class="in-kosong__teks">
+      <h2 id="in-kosong-title">Batch <?= $batchAktif ?> masih kosong</h2>
+      <p>Rekap absen dan jurnal muncul di sini begitu anak magang pertama masuk.</p>
+      <a class="btn btn--primary" href="akun-karyawan.php">Tambah anak magang</a>
+    </div>
+    <!-- Bayangan daftar rekap: gambaran isi halaman ini nanti -->
+    <div class="in-ghost" aria-hidden="true">
+      <?php for ($i = 0; $i < 3; $i++): ?>
+      <div class="in-ghost__row"><i class="in-ghost__ring"></i><span class="in-ghost__nama"><i></i><i></i></span><span class="in-ghost__angka"><i></i><i></i><i></i><i></i></span></div>
+      <?php endfor; ?>
+    </div>
+  </section>
+
+  <?php if ($arsip): ?>
+  <section class="in-arsip" aria-labelledby="in-arsip-title">
+    <h2 class="ab-sec__title" id="in-arsip-title">Arsip</h2>
+    <div class="in-arsip__list">
+      <?php foreach ($arsip as $b): $orang = $orangArsip[$b['batch']] ?? []; ?>
+      <button type="button" class="in-arsip__item" data-buka-batch="<?= $b['batch'] ?>">
+        <span class="in-arsip__foto" aria-hidden="true">
+          <?php foreach (array_slice($orang, 0, 4) as $o): ?>
+          <span class="ab-ava"><?php if ($o['foto']): ?><img src="<?= e($o['foto']) ?>" alt=""><?php else: ?><?= e($inisial($o['name'])) ?><?php endif; ?></span>
+          <?php endforeach; ?>
+        </span>
+        <span class="in-arsip__info">
+          <strong>Batch <?= $b['batch'] ?></strong>
+          <small><?= e(implode(', ', array_column($orang, 'name'))) ?></small>
+        </span>
+        <span class="in-arsip__tgl num"><?= e(tgl_id($b['mulai'], false)) ?> – <?= e(tgl_id($b['selesai'], false)) ?></span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+      <?php endforeach; ?>
+    </div>
+  </section>
+  <?php endif; ?>
+</div>
 <?php endif; ?>
 
 <div class="in-pane" id="in-absensi" role="tabpanel" aria-labelledby="in-tab-absensi">

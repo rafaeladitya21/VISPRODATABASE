@@ -22,7 +22,8 @@
     aktif = name;
     var k0 = kosong();
     if (kartuKosong) kartuKosong.hidden = !k0;
-    tabs.hidden = k0;
+    document.getElementById('in-bar').hidden = k0;
+    document.getElementById('in-sub').hidden = k0;
     tabs.querySelectorAll('[data-in-tab]').forEach(function (b) {
       var on = b.dataset.inTab === name;
       b.classList.toggle('is-active', on);
@@ -50,10 +51,12 @@
     n.focus(); pilih(n.dataset.inTab);
   });
   batch.addEventListener('change', function () { pilih(aktif, false); });
-  var bukaArsip = document.getElementById('in-buka-arsip');
-  if (bukaArsip) bukaArsip.addEventListener('click', function () {
-    batch.value = bukaArsip.dataset.batch;
-    batch.dispatchEvent(new Event('change', { bubbles: true }));
+  document.querySelectorAll('[data-buka-batch]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      batch.value = b.dataset.bukaBatch;
+      batch.dispatchEvent(new Event('change', { bubbles: true }));
+      window.scrollTo(0, 0);
+    });
   });
   window.addEventListener('hashchange', function () { pilih(location.hash.slice(1), false); });
 
