@@ -174,7 +174,7 @@ if (so_filled($tx['pic']) || so_filled($tx['whatsapp'])) {
 <?php
   // Kop + pita dipakai di kedua lembar
   $kop = function () use ($noSurat) { ?>
-    <img class="wm" src="<?= asset('assets/img/logo-mark.png') ?>" alt="" aria-hidden="true">
+    <img class="wm" src="<?= asset('assets/img/logo/logo-mark.png') ?>" alt="" aria-hidden="true">
     <svg class="band band--top" viewBox="0 0 215 7" preserveAspectRatio="none" aria-hidden="true">
       <polygon points="0,0 215,0 215,2.2 140,2.2 133,5.6 0,5.6" fill="#0A0A0A"/>
       <polygon points="0,5.6 133,5.6 140,2.2 215,2.2 215,3.4 140.6,3.4 133.6,7 0,7" fill="#9E9E9E"/>
@@ -184,7 +184,7 @@ if (so_filled($tx['pic']) || so_filled($tx['whatsapp'])) {
       <polygon points="0,8 0,5.8 75,5.8 82,2 215,2 215,8" fill="#0A0A0A"/>
     </svg>
     <header class="kop">
-      <img class="kop__logo" src="<?= asset('assets/img/logo.png') ?>" alt="Visual Production">
+      <img class="kop__logo" src="<?= asset('assets/img/logo/logo.png') ?>" alt="Visual Production">
       <div class="kop__meta">
         No. Surat<strong><?= e($noSurat) ?></strong>
         Terbit: <?= e(tgl_id(date('Y-m-d'), false)) ?>

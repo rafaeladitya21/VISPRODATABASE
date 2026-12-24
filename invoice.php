@@ -242,14 +242,14 @@ $pekerjaan = 'Jasa produksi visual untuk ' . $event
   </div>
 
   <main class="sheet">
-    <img class="wm" src="<?= asset('assets/img/logo-mark.png') ?>" alt="" aria-hidden="true">
+    <img class="wm" src="<?= asset('assets/img/logo/logo-mark.png') ?>" alt="" aria-hidden="true">
     <?php if ($lunas): ?><div class="stamp" aria-hidden="true">LUNAS</div><?php endif; ?>
 
     <!-- Header -->
     <header>
       <div class="head">
         <div>
-          <img class="head__logo" src="<?= asset('assets/img/logo.png') ?>" alt="Visual Production">
+          <img class="head__logo" src="<?= asset('assets/img/logo/logo.png') ?>" alt="Visual Production">
           <p class="head__tag">Jasa Produksi Visual · Live Streaming · Dokumentasi Event</p>
         </div>
         <h1 class="head__title">INVOICE</h1>

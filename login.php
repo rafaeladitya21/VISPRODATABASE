@@ -37,7 +37,7 @@ $loginErr = mb_substr(trim((string)($_GET['err'] ?? '')), 0, 200);
       <canvas class="matrix matrix--brand" data-matrix aria-hidden="true"></canvas>
 
       <div class="fbu" style="--d:650ms">
-        <img class="login__logo" src="assets/img/logo.png" alt="Visual Production">
+        <img class="login__logo" src="assets/img/logo/logo.png" alt="Visual Production">
         <span class="login__wordmark" hidden>Visual Production.id</span>
       </div>
 

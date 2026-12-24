@@ -51,7 +51,7 @@ $dot = fn(?string $hm) => $hm ? str_replace(':', '.', $hm) : '—';
 <body>
   <div class="toolbar"><span>Pilih <strong>Simpan sebagai PDF</strong> di dialog cetak.</span><button type="button" onclick="window.print()">Cetak / Simpan PDF</button></div>
   <main class="sheet">
-    <header class="kop"><img src="assets/img/logo.png" alt=""><strong>Absensi Anak Magang</strong></header>
+    <header class="kop"><img src="assets/img/logo/logo.png" alt=""><strong>Absensi Anak Magang</strong></header>
     <h1><?= e($judul) ?></h1>
     <p class="sub">Jam absen tercatat dari jam server. Hari kerja yang lewat tanpa absen dihitung Alpa, kecuali hari job di jadwal (Ngejob).</p>
 

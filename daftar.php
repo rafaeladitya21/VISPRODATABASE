@@ -38,7 +38,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
 <body class="dft-page">
   <main class="dft">
     <header class="dft__head">
-      <img class="dft__logo" src="assets/img/logo.png" alt="Visual Production">
+      <img class="dft__logo" src="assets/img/logo/logo.png" alt="Visual Production">
     </header>
 
     <div class="window dft__window">

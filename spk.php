@@ -313,7 +313,7 @@ $sec = 0; // penomoran bagian otomatis
   </div>
 
   <main class="sheet">
-    <img class="wm" src="<?= asset('assets/img/logo-mark.png') ?>" alt="" aria-hidden="true">
+    <img class="wm" src="<?= asset('assets/img/logo/logo-mark.png') ?>" alt="" aria-hidden="true">
     <!-- Pita diagonal atas: hitam + abu-abu, patah di kanan -->
     <svg class="band band--top" viewBox="0 0 215 7" preserveAspectRatio="none" aria-hidden="true">
       <polygon points="0,0 215,0 215,2.2 140,2.2 133,5.6 0,5.6" fill="#0A0A0A"/>
@@ -322,7 +322,7 @@ $sec = 0; // penomoran bagian otomatis
     <!-- Kop -->
     <header class="kop">
       <div class="kop__brand">
-        <img class="kop__logo" src="<?= asset('assets/img/logo.png') ?>" alt="Visual Production">
+        <img class="kop__logo" src="<?= asset('assets/img/logo/logo.png') ?>" alt="Visual Production">
       </div>
       <div class="kop__meta">
         No. SPK<strong><?= e($spkNo) ?></strong>
@@ -493,14 +493,14 @@ $sec = 0; // penomoran bagian otomatis
                   'Jib / Crane' => '#EA580C', 'PTZ' => '#7C3AED', 'Gimbal' => '#0891B2', 'Drone' => '#DC2626'];   // = assets/js/plot-kamera.js ?>
   <!-- Lembar 2: Plotting Kamera Live Cam — gambar denah 3D dibuat di browser (perender di luar layar) lalu ditempel -->
   <main class="sheet sheet--plot">
-    <img class="wm" src="<?= asset('assets/img/logo-mark.png') ?>" alt="" aria-hidden="true">
+    <img class="wm" src="<?= asset('assets/img/logo/logo-mark.png') ?>" alt="" aria-hidden="true">
     <svg class="band band--top" viewBox="0 0 215 7" preserveAspectRatio="none" aria-hidden="true">
       <polygon points="0,0 215,0 215,2.2 140,2.2 133,5.6 0,5.6" fill="#0A0A0A"/>
       <polygon points="0,5.6 133,5.6 140,2.2 215,2.2 215,3.4 140.6,3.4 133.6,7 0,7" fill="#9E9E9E"/>
     </svg>
     <header class="kop">
       <div class="kop__brand">
-        <img class="kop__logo" src="<?= asset('assets/img/logo.png') ?>" alt="Visual Production">
+        <img class="kop__logo" src="<?= asset('assets/img/logo/logo.png') ?>" alt="Visual Production">
       </div>
       <div class="kop__meta">
         No. SPK<strong><?= e($spkNo) ?></strong>

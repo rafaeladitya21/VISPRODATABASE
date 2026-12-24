@@ -39,7 +39,7 @@
   box.innerHTML =
     '<header class="chat__head">' +
       '<button type="button" class="chat__hbtn chat__back" data-chat-x aria-label="Tutup chat"><i class="ri-arrow-left-line" aria-hidden="true"></i></button>' +
-      '<span class="chat__ava" aria-hidden="true"><img src="assets/img/logo-mark.png" alt=""></span>' +
+      '<span class="chat__ava" aria-hidden="true"><img src="assets/img/logo/logo-mark.png" alt=""></span>' +
       '<span class="chat__ttl"><strong>Tim Visual Production</strong><small class="chat__sub" id="chat-sub">Grup tim</small></span>' +
       '<button type="button" class="chat__hbtn chat__close" data-chat-x aria-label="Tutup chat"><i class="ri-close-line" aria-hidden="true"></i></button>' +
     '</header>' +

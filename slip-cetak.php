@@ -114,7 +114,7 @@ $autoPrint = empty($_GET['noprint']);
   <main class="sheet">
     <header class="kop">
       <div class="kop__brand">
-        <img class="kop__logo" src="assets/img/logo.png" alt="">
+        <img class="kop__logo" src="assets/img/logo/logo.png" alt="">
         <div><p class="brand">Visual Production.id</p><p class="kop__sub">Slip gaji karyawan</p></div>
       </div>
       <div class="kop__meta"><strong class="num"><?= e($no) ?></strong>Periode <?= e($s['periode_label']) ?></div>

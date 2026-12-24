@@ -106,7 +106,7 @@ slip-cetak.php       Cetak slip gaji (PDF)
 tools/               test-slip.php, test-slip-db.php, migrate-from-mysql.php
 includes/            db.php, migrate.php, auth-check.php, layout.php, sidebar.php, calc.php, tx.php,
                      karyawan.php, slip.php
-assets/              css/style.css, js/*.js, img/logo.png, fonts/Satoshi-Bold.woff2
+assets/              css/style.css, js/*.js, img/logo/logo.png, fonts/Satoshi-Bold.woff2
 storage/sessions/    file session PHP (diblokir dari web)
 database.sql         struktur + seed data
 ```

@@ -59,7 +59,7 @@ function layout_start(string $title, string $active): void
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
         </button>
         <a class="topbar__brand" href="<?= e(home_path($user)) ?>" aria-label="Beranda">
-          <span class="topbar__mark"><img src="assets/img/logo-mark.png" alt=""></span>
+          <span class="topbar__mark"><img src="assets/img/logo/logo-mark.png" alt=""></span>
           <span class="topbar__title"><?= e($title) ?></span>
         </a>
         <?php if (in_array(user_area($user), ['admin', 'karyawan', 'magang'], true)): ?>

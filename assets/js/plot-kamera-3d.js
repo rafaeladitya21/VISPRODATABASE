@@ -768,7 +768,7 @@ function init() {
 
   /** Videotron kiri-kanan (layar 4 × 3 m di model panggung, X ±10,87…14,87, Y 3,63…6,63, muka Z 6,98) → logo Visual Production */
   function addVideotron() {
-    const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL('../img/' + n, import.meta.url).href; });
+    const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL('../img/logo/' + n, import.meta.url).href; });
     load('logo-mark.png').then(mark => {
       const c = document.createElement('canvas');
       c.width = 1206; c.height = 900;   // rasio layar 4,02 × 3 m
@@ -797,7 +797,7 @@ function init() {
 
   /** Logo Visual Production rebah di lantai kiri & kanan FOH (gelap, opacity 50%), terbaca dari arah penonton */
   function addFloorLogos() {
-    const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL('../img/' + n, import.meta.url).href; });
+    const load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL('../img/logo/' + n, import.meta.url).href; });
     Promise.all([load('logo-mark.png'), load('logo.png')]).then(([mark, word]) => {
       const c = document.createElement('canvas');
       c.width = 2048; c.height = 1400;

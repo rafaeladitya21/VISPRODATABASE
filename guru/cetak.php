@@ -77,7 +77,7 @@ $tglPendek = fn(?string $s) => $s ? tgl_id($s, false) : '—';
   <?php foreach ($d['rows'] as $r): $s = $r['siswa']; $k = $r['rekap']; ?>
   <main class="sheet">
     <header class="kop">
-      <img src="assets/img/logo.png" alt="Visual Production">
+      <img src="assets/img/logo/logo.png" alt="Visual Production">
       <div><strong>Laporan Praktik Kerja Lapangan</strong><span>Visual Production<?= $sekolah !== '' ? ' · ' . e($sekolah) : '' ?></span></div>
     </header>
     <h1><?= e($s['name']) ?></h1>

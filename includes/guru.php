@@ -97,7 +97,7 @@ function logo_sekolah_save(int $userId, ?array $logo): void
  * Kunci = nama sekolah dinormalisasi (lihat logo_sekolah_key): "SMK Negeri 2 Singosari" = "SMKN 2 Singosari".
  */
 const LOGO_SEKOLAH_BAWAAN = [
-    'smkn2singosari' => 'assets/img/smk2sgs.png',
+    'smkn2singosari' => 'assets/img/sekolah/smkn2-singosari.png',
 ];
 
 function logo_sekolah_key(?string $sekolah): string
