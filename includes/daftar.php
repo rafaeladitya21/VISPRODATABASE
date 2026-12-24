@@ -14,8 +14,8 @@ declare(strict_types=1);
 
 const DAFTAR_MAKS_PER_JAM = 5;
 /** Saran pilihan (boleh diketik bebas) */
-const DAFTAR_ROLE = ['Photographer', 'Videographer', 'Editor', 'Drone Pilot', 'Pilot FPV', 'Livecam Operator',
-                     'Campers', 'Visual Jockey', 'Operator', 'PIC'];
+const DAFTAR_ROLE = ['Photographer', 'Videographer', 'Editor', 'Visual Jockey', 'Drone Pilot', 'Pilot FPV',
+                     'Livecam Operator', 'Campers', 'Operator', 'PIC'];
 const DAFTAR_JABATAN = ['Crew', 'Staff', 'Koordinator', 'PIC', 'Kepala Divisi'];
 const DAFTAR_BANK = ['BCA', 'BRI', 'BNI', 'Mandiri', 'BSI', 'Bank Jatim', 'CIMB Niaga', 'Permata', 'BTN', 'Danamon',
                      'SeaBank', 'Bank Jago', 'blu by BCA', 'DANA', 'GoPay', 'OVO', 'ShopeePay'];

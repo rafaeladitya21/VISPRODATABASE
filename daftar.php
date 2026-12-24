@@ -90,9 +90,13 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
           <div class="dft-step" data-step="2" hidden>
             <fieldset class="field pilih">
               <legend class="field__label">Role</legend>
-              <div class="pilih__list">
-                <?php foreach (DAFTAR_ROLE as $r): ?><label class="pilih__opt"><input type="radio" name="role_pilih" value="<?= e($r) ?>"><span><?= e($r) ?></span></label><?php endforeach; ?>
-                <label class="pilih__opt"><input type="radio" name="role_pilih" value="lain"><span>Lainnya</span></label>
+              <div class="rolebar" id="d-rolebar">
+                <button type="button" class="rolebar__nav" data-geser="-1" aria-label="Role sebelumnya" tabindex="-1" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+                <div class="rolebar__track">
+                  <?php foreach (DAFTAR_ROLE as $r): ?><label class="pilih__opt"><input type="radio" name="role_pilih" value="<?= e($r) ?>"><span><?= e($r) ?></span></label><?php endforeach; ?>
+                  <label class="pilih__opt"><input type="radio" name="role_pilih" value="lain"><span>Lainnya</span></label>
+                </div>
+                <button type="button" class="rolebar__nav rolebar__nav--kanan" data-geser="1" aria-label="Role berikutnya" tabindex="-1" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
               </div>
               <input class="input input--lg" id="d-role" name="role_kerja" maxlength="60" autocapitalize="words" placeholder="Tulis role kamu" aria-label="Role lainnya" hidden>
             </fieldset>
@@ -226,6 +230,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     function pindah(n) {
       clearErrors();
       buka(n);
+      if (n === 2) { tampilRole('auto'); panahRole(); }   // baru bisa diukur setelah langkahnya tampil
       window.scrollTo(0, 0);
       document.getElementById('dft-judul').focus({ preventScroll: true });
     }
@@ -332,6 +337,25 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       if (!lain) f.role_kerja.value = r;
       if (lain && focus) f.role_kerja.focus();
     }
+    // Nav bar role: satu baris yang bisa digeser; panah muncul bila masih ada role di sisi itu
+    var roleBar = document.getElementById('d-rolebar'), roleTrack = roleBar.querySelector('.rolebar__track');
+    var halus = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    function panahRole() {
+      var maks = roleTrack.scrollWidth - roleTrack.clientWidth;
+      roleBar.querySelector('[data-geser="-1"]').hidden = roleTrack.scrollLeft < 4;
+      roleBar.querySelector('[data-geser="1"]').hidden = roleTrack.scrollLeft > maks - 4;
+    }
+    function tampilRole(gerak) {   // role terpilih digeser ke tengah
+      var r = form.querySelector('input[name="role_pilih"]:checked'), o = r && r.closest('label');
+      if (o) roleTrack.scrollTo({ left: o.offsetLeft - (roleTrack.clientWidth - o.offsetWidth) / 2, behavior: gerak });
+    }
+    roleTrack.addEventListener('scroll', panahRole, { passive: true });
+    roleBar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-geser]');
+      if (b) roleTrack.scrollBy({ left: b.dataset.geser * roleTrack.clientWidth * 0.7, behavior: halus });
+    });
+    window.addEventListener('resize', panahRole);
+
     // Sekolah yang sudah dikenal: sekali tekan mengisi kolomnya
     function syncSekolah() {
       form.querySelectorAll('[data-sekolah]').forEach(function (b) { b.classList.toggle('is-on', b.dataset.sekolah === f.sekolah.value.trim()); });
@@ -387,7 +411,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     }
     form.addEventListener('change', function (e) {
       if (e.target.name === 'tipe') syncTipe();
-      if (e.target.name === 'role_pilih') { if (e.target.value === 'lain') f.role_kerja.value = ''; syncRole(true); }
+      if (e.target.name === 'role_pilih') { if (e.target.value === 'lain') f.role_kerja.value = ''; syncRole(true); tampilRole(halus); }
       if (e.target.name === 'bank_pilih') { if (e.target.value === 'lain') f.bank.value = ''; syncBank(true); }
       queueDraft();
     });

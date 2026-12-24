@@ -4174,6 +4174,21 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 .pilih__opt input { position: absolute; opacity: 0; pointer-events: none; }
 .pilih__opt.is-on, .pilih__opt:has(input:checked) { color: var(--white); background: var(--ink); border-color: var(--ink); }
 .pilih__opt:focus-visible, .pilih__opt:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Role: nav bar satu baris yang bisa digeser */
+.rolebar { position: relative; overflow: hidden; border-radius: 12px; background: var(--line-2); }
+.rolebar__track { position: relative; display: flex; gap: 2px; padding: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.rolebar__track::-webkit-scrollbar { display: none; }
+.rolebar .pilih__opt { flex: none; min-height: 42px; padding: 0 14px; white-space: nowrap; background: none; border-color: transparent; border-radius: 9px; }
+.rolebar .pilih__opt:has(input:checked) { background: var(--ink); border-color: var(--ink); }
+.rolebar .pilih__opt:has(input:focus-visible) { outline-offset: -4px; }
+.rolebar .pilih__opt:has(input:checked:focus-visible) { outline-color: var(--white); }
+.rolebar__nav {
+  position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: flex-start; width: 52px; padding: 0 8px;
+  color: var(--ink); background: linear-gradient(90deg, var(--line-2) 55%, transparent); border: 0; cursor: pointer;
+}
+.rolebar__nav .icon { width: 18px; height: 18px; }
+.rolebar__nav--kanan { right: 0; left: auto; justify-content: flex-end; background: linear-gradient(270deg, var(--line-2) 55%, transparent); }
+.pilih .rolebar + .input { margin-top: 10px; }
 .pilih .pilih__list + .input { margin-top: 10px; }
 .field > .input + .pilih__list { margin-top: 8px; }
 .dft-foto__body .field__hint:empty { display: none; }
