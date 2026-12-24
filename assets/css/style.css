@@ -5139,6 +5139,9 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 /* Halaman Intern (intern.php): tab Absensi ↔ Jurnal */
 .in-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: -8px 0 22px; }
 .in-batch .ab-select { min-width: 210px; }
+.in-batch { margin-left: auto; }
+.in-kosong { padding: 56px 24px; text-align: center; }
+.in-kosong__act { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
 @media (max-width: 640px) { .in-batch, .in-batch .ab-select { width: 100%; } }
 .in-jurnal { max-width: 880px; }
 .in-jurnal__sub { margin: 0 0 14px 96px; }

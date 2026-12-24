@@ -13,6 +13,9 @@ require_once __DIR__ . '/includes/magang.php';
 // Batch (angkatan): satu pilihan di atas halaman menyaring rekap, statistik, catatan harian, dan jurnal sekaligus
 $batches = batch_list();
 $batchAktif = batch_default($batches);
+$arsip = array_values(array_filter($batches, 'batch_arsip'));
+$berjalan = array_values(array_filter($batches, fn($b) => !batch_arsip($b)));
+$kosong = !in_array($batchAktif, array_column($batches, 'batch'), true);   // batch berikutnya, belum ada orangnya
 
 layout_start('Intern', 'intern');
 ?>
@@ -38,13 +41,34 @@ layout_start('Intern', 'intern');
 </div>
 <label class="in-batch"><span class="sr-only">Batch anak magang</span>
   <select class="input ab-select" id="in-batch">
-    <?php foreach ($batches as $b): ?>
-    <option value="<?= $b['batch'] ?>" data-akhir="<?= e((string)$b['selesai']) ?>"<?= $b['batch'] === $batchAktif ? ' selected' : '' ?>>Batch <?= $b['batch'] ?> · <?= $b['n'] ?> orang<?= $b['aktif'] ? '' : ($b['mulai'] > date('Y-m-d') ? ' (belum mulai)' : ($b['selesai'] < date('Y-m-d') ? ' (selesai)' : ' (nonaktif)')) ?></option>
+    <?php if ($kosong): ?>
+    <option value="<?= $batchAktif ?>" data-kosong selected>Batch <?= $batchAktif ?> · belum ada</option>
+    <?php endif; ?>
+    <?php foreach ($berjalan as $b): ?>
+    <option value="<?= $b['batch'] ?>" data-akhir="<?= e((string)$b['selesai']) ?>"<?= $b['batch'] === $batchAktif ? ' selected' : '' ?>>Batch <?= $b['batch'] ?> · <?= $b['n'] ?> orang<?= $b['aktif'] ? '' : ($b['mulai'] > date('Y-m-d') ? ' (belum mulai)' : ' (nonaktif)') ?></option>
     <?php endforeach; ?>
-    <option value="">Semua batch</option>
+    <?php if ($arsip): ?>
+    <optgroup label="Arsip">
+      <?php foreach ($arsip as $b): ?>
+      <option value="<?= $b['batch'] ?>" data-akhir="<?= e((string)$b['selesai']) ?>">Arsip Batch <?= $b['batch'] ?> · <?= $b['n'] ?> orang</option>
+      <?php endforeach; ?>
+      <option value="">Semua batch</option>
+    </optgroup>
+    <?php endif; ?>
   </select>
 </label>
 </div>
+
+<?php if ($kosong): ?>
+<section class="card in-kosong fbu" id="in-kosong">
+  <h2 class="card__title">Belum ada anak magang Batch <?= $batchAktif ?></h2>
+  <p class="card__sub">Absensi dan jurnal tampil di sini setelah akunnya ditambahkan.<?= $arsip ? ' Data batch sebelumnya tersimpan di Arsip.' : '' ?></p>
+  <div class="in-kosong__act">
+    <a class="btn btn--primary" href="akun-karyawan.php">Tambah di Akun Karyawan</a>
+    <?php if ($arsip): ?><button class="btn btn--secondary" type="button" id="in-buka-arsip" data-batch="<?= $arsip[0]['batch'] ?>">Buka arsip Batch <?= $arsip[0]['batch'] ?></button><?php endif; ?>
+  </div>
+</section>
+<?php endif; ?>
 
 <div class="in-pane" id="in-absensi" role="tabpanel" aria-labelledby="in-tab-absensi">
 <!-- Ringkasan per anak magang -->

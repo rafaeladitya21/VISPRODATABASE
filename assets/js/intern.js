@@ -12,16 +12,25 @@
     jurnal: 'Jurnal harian anak magang — beri komentar, tandai dilihat.'
   };
 
+  // Batch berikutnya yang belum ada orangnya → hanya kartu "Belum ada anak magang", tanpa tab & isi
+  var batch = document.getElementById('in-batch'), kartuKosong = document.getElementById('in-kosong');
+  var aktif = 'absensi';
+  function kosong() { return !!kartuKosong && batch.selectedOptions[0].hasAttribute('data-kosong'); }
+
   function pilih(name, push) {
     if (!panes[name]) name = 'absensi';
+    aktif = name;
+    var k0 = kosong();
+    if (kartuKosong) kartuKosong.hidden = !k0;
+    tabs.hidden = k0;
     tabs.querySelectorAll('[data-in-tab]').forEach(function (b) {
       var on = b.dataset.inTab === name;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
     });
-    Object.keys(panes).forEach(function (k) { panes[k].hidden = k !== name; });
-    if (actions) actions.hidden = name !== 'absensi';
+    Object.keys(panes).forEach(function (k) { panes[k].hidden = k0 || k !== name; });
+    if (actions) actions.hidden = k0 || name !== 'absensi';
     document.getElementById('in-sub').textContent = SUB[name];
     if (push !== false && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     // Grafik absensi diukur dari lebar kontainer → gambar ulang setelah tab tampil
@@ -39,6 +48,12 @@
     if (i < 0) return;
     var n = btns[(i + (e.key === 'ArrowRight' ? 1 : btns.length - 1)) % btns.length];
     n.focus(); pilih(n.dataset.inTab);
+  });
+  batch.addEventListener('change', function () { pilih(aktif, false); });
+  var bukaArsip = document.getElementById('in-buka-arsip');
+  if (bukaArsip) bukaArsip.addEventListener('click', function () {
+    batch.value = bukaArsip.dataset.batch;
+    batch.dispatchEvent(new Event('change', { bubbles: true }));
   });
   window.addEventListener('hashchange', function () { pilih(location.hash.slice(1), false); });
 

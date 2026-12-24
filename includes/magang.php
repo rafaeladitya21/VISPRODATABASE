@@ -173,12 +173,21 @@ function batch_list(): array
                      FROM users WHERE role = 'karyawan' AND tipe = 'intern' AND batch IS NOT NULL GROUP BY batch ORDER BY batch DESC")->fetchAll());
 }
 
-/** Batch yang tampil pertama di halaman Intern: terbaru yang punya akun aktif → terbaru yang sudah mulai → terbaru */
+/** Arsip: periode batch sudah lewat dan semua akunnya nonaktif */
+function batch_arsip(array $b): bool
+{
+    return !$b['aktif'] && $b['selesai'] && $b['selesai'] < date('Y-m-d');
+}
+
+/**
+ * Batch yang tampil pertama di halaman Intern: terbaru yang punya akun aktif → terbaru yang belum jadi arsip.
+ * Semua sudah arsip → nomor batch berikutnya yang masih kosong (halaman kosong sampai ada anak magang baru).
+ */
 function batch_default(array $list): int
 {
     foreach ($list as $b) if ($b['aktif']) return $b['batch'];
-    foreach ($list as $b) if ($b['mulai'] && $b['mulai'] <= date('Y-m-d')) return $b['batch'];
-    return $list[0]['batch'] ?? 0;
+    foreach ($list as $b) if (!batch_arsip($b)) return $b['batch'];
+    return ($list[0]['batch'] ?? 0) + 1;
 }
 
 /** Batch untuk intern baru: ikut batch terakhir selama masuk sebelum batch itu selesai, sesudahnya = batch baru */
