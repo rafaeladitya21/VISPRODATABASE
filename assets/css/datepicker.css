@@ -20,6 +20,7 @@ input.cdate-native {
   -webkit-tap-highlight-color: transparent;
 }
 .cdate.input { display: flex; min-width: 190px; }
+.field > .cdate.input { width: 100%; min-width: min(190px, 100%); }   /* di form: tidak pernah lebih lebar dari kolomnya (dulu menimpa kolom sebelah) */
 .cdate__ico { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .cdate__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cdate[data-empty="true"] .cdate__text { color: var(--placeholder); }

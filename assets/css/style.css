@@ -2417,7 +2417,7 @@ select.input option { color: var(--ink); }
 .ks-chip__name { font-weight: 600; }
 .ks-chip small { font-size: 12px; color: var(--muted); }
 
-.ks-form { display: grid; grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1.1fr) 88px; gap: 12px; align-items: end; }
+.ks-form { display: grid; grid-template-columns: 212px minmax(0, 1fr) minmax(0, 1.1fr) 88px; gap: 12px; align-items: end; }
 .ks-form__foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ks-form #sl-form-error { grid-column: 1 / -1; }
 .ks-preview { font-size: 13px; color: var(--muted); }
