@@ -253,7 +253,7 @@ layout_start('Production Plan', 'transaksi');
             <label class="field__label" for="f-pic">PIC Event</label>
             <div class="combo crew-who">
               <span class="crew__av crew-who__av" id="f-pic-av" hidden aria-hidden="true"></span>
-              <input class="input" id="f-pic" data-f="pic" maxlength="150" placeholder="Cari nama karyawan…"
+              <input class="input" id="f-pic" data-f="pic" maxlength="150" placeholder="Cari nama admin / karyawan…"
                      autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
               <span class="crew-tag" id="f-pic-tag" hidden></span>
             </div>
@@ -580,5 +580,5 @@ layout_start('Production Plan', 'transaksi');
 <?php
 $inventory = array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'category' => $r['category'], 'qty' => (int)$r['qty']],
     db()->query('SELECT id, name, category, qty FROM inventory_items ORDER BY category, name')->fetchAll());
-layout_end(['dresscode.js', 'plot-kamera.js', 'transaksi.js'],['crew_accounts' => crew_accounts(), 'radius_event' => radius_intern(), 'inventory' => $inventory]);
+layout_end(['dresscode.js', 'plot-kamera.js', 'transaksi.js'],['crew_accounts' => crew_accounts(), 'pic_accounts' => pic_accounts(), 'radius_event' => radius_intern(), 'inventory' => $inventory]);
 ?>

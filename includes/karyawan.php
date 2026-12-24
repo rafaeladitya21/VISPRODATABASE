@@ -84,6 +84,15 @@ function karyawan_name_map(): array
     return $map;
 }
 
+/** Pilihan PIC Event di form Transaksi: Admin / Super Admin aktif (paling atas) + semua akun crew aktif */
+function pic_accounts(): array
+{
+    $admin = db()->query("SELECT id, name, jabatan FROM users WHERE role = 'admin' AND aktif = 1 ORDER BY name")->fetchAll();
+    return array_merge(array_map(fn($r) => [
+        'id' => (int)$r['id'], 'name' => $r['name'], 'tipe' => 'admin', 'jabatan' => $r['jabatan'], 'divisi' => null,
+    ], $admin), crew_accounts());
+}
+
 /** Semua akun crew aktif untuk combobox Nama Crew di form Transaksi */
 function crew_accounts(): array
 {
