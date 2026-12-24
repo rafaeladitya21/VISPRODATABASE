@@ -42,11 +42,6 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     </header>
 
     <div class="window dft__window">
-      <div class="window__bar">
-        <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="window__name">Pendaftaran Karyawan</span>
-      </div>
-
 <?php if (!$buka): ?>
       <div class="window__body dft__body">
         <h1 class="dft__title">Form belum dibuka</h1>
@@ -54,124 +49,119 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       </div>
 <?php else: ?>
       <div class="window__body dft__body" id="dft-view">
-        <h1 class="dft__title">Data karyawan</h1>
-        <p class="dft__lead">Isi data diri kamu dengan benar. Sudah punya akun? Tetap isi saja — data akun kamu diperbarui, riwayat job tidak hilang.</p>
+        <div class="dft-steps">
+          <span id="dft-ke">Langkah 1 dari 3</span>
+          <span class="dft-steps__bar" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span>
+        </div>
+        <h1 class="dft__title" id="dft-judul" tabindex="-1">Data diri</h1>
 
         <form class="dft__form" id="dft-form" novalidate data-k="<?= e($k) ?>">
-          <div class="dft-foto">
-            <span class="dft-foto__ava" id="d-foto-prev" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
-            <div class="dft-foto__body">
-              <span class="field__label">Foto profil <span class="dft-opsional">(opsional)</span></span>
-              <div class="dft-foto__btns">
-                <label class="btn btn--secondary" for="d-foto" id="d-foto-btn">Pilih foto</label>
-                <input class="sr-only" id="d-foto" type="file" accept="image/jpeg,image/png,image/webp">
-                <button type="button" class="btn btn--secondary" id="d-foto-del" hidden>Hapus</button>
-              </div>
-              <p class="field__hint" id="d-foto-hint">Wajah terlihat jelas. Foto otomatis diperkecil.</p>
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="field__label" for="d-name">Nama lengkap</label>
-            <input class="input input--lg" id="d-name" name="name" maxlength="150" autocomplete="name" autocapitalize="words" required placeholder="Sesuai KTP">
-          </div>
-          <div class="field">
-            <label class="field__label" for="d-wa">Nomor telepon / WhatsApp</label>
-            <input class="input input--lg" id="d-wa" name="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required placeholder="0812xxxxxxxx">
-          </div>
-          <div class="field">
-            <label class="field__label" for="d-darurat">Nomor darurat</label>
-            <input class="input input--lg" id="d-darurat" name="darurat_wa" type="tel" inputmode="tel" maxlength="20" autocomplete="off" required placeholder="0812xxxxxxxx">
-            <p class="field__hint">Keluarga / kerabat yang bisa dihubungi kalau terjadi sesuatu saat kerja. Bukan nomor kamu sendiri.</p>
-          </div>
-          <div class="field">
-            <label class="field__label" for="d-darurat-nama">Nama &amp; hubungan kontak darurat</label>
-            <input class="input input--lg" id="d-darurat-nama" name="darurat_nama" maxlength="100" autocapitalize="words" required placeholder="mis. Ibu – Siti Aminah">
-          </div>
-          <div class="field">
-            <label class="field__label" for="d-email">Gmail</label>
-            <input class="input input--lg" id="d-email" name="email" type="email" inputmode="email" maxlength="190" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" required placeholder="nama@gmail.com">
-            <p class="field__hint">Dipakai untuk masuk lewat tombol "Masuk dengan Google". Pastikan akun Google ini aktif di HP kamu.</p>
-          </div>
-          <div class="field">
-            <label class="field__label" for="d-alamat">Alamat rumah</label>
-            <textarea class="input" id="d-alamat" name="alamat" rows="3" maxlength="300" autocomplete="street-address" required placeholder="Jalan, RT/RW, kelurahan, kecamatan, kota"></textarea>
-          </div>
-
-          <fieldset class="mtipe">
-            <legend class="field__label">Status kerja</legend>
-            <label class="mtipe__opt">
-              <input type="radio" name="tipe" value="inhouse" required>
-              <span class="mtipe__txt"><strong>In-house</strong><small>Karyawan tetap</small></span>
-            </label>
-            <label class="mtipe__opt">
-              <input type="radio" name="tipe" value="freelance">
-              <span class="mtipe__txt"><strong>Freelance</strong><small>Dibayar per job</small></span>
-            </label>
-            <label class="mtipe__opt">
-              <input type="radio" name="tipe" value="intern">
-              <span class="mtipe__txt"><strong>Intern</strong><small>Magang / PKL</small></span>
-            </label>
-          </fieldset>
-
-          <fieldset class="dft__set" id="d-magang" hidden>
-            <legend class="field__label">Data magang</legend>
+          <div class="dft-step" data-step="1">
+            <fieldset class="mtipe">
+              <legend class="field__label">Kamu mendaftar sebagai</legend>
+              <label class="mtipe__opt">
+                <input type="radio" name="tipe" value="inhouse" required>
+                <span class="mtipe__txt"><strong>In-house</strong><small>Karyawan tetap</small></span>
+              </label>
+              <label class="mtipe__opt">
+                <input type="radio" name="tipe" value="freelance">
+                <span class="mtipe__txt"><strong>Freelance</strong><small>Dibayar per job</small></span>
+              </label>
+              <label class="mtipe__opt">
+                <input type="radio" name="tipe" value="intern">
+                <span class="mtipe__txt"><strong>Intern</strong><small>Magang / PKL</small></span>
+              </label>
+            </fieldset>
             <div class="field">
-              <label class="field__label dft__sublabel" for="d-sekolah">Asal sekolah / kampus</label>
-              <input class="input input--lg" id="d-sekolah" name="sekolah" list="d-sekolah-list" maxlength="150" autocapitalize="words" placeholder="mis. SMKN 2 Singosari">
-              <datalist id="d-sekolah-list"><?php foreach ($sekolahList as $s) echo '<option value="' . e($s) . '">'; ?></datalist>
+              <label class="field__label" for="d-name">Nama lengkap</label>
+              <input class="input input--lg" id="d-name" name="name" maxlength="150" autocomplete="name" autocapitalize="words" required>
             </div>
             <div class="field">
-              <label class="field__label dft__sublabel" for="d-kelas">Kelas / jurusan</label>
-              <input class="input input--lg" id="d-kelas" name="kelas" maxlength="100" placeholder="mis. XII Multimedia">
+              <label class="field__label" for="d-wa">Nomor WhatsApp</label>
+              <input class="input input--lg" id="d-wa" name="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required placeholder="0812xxxxxxxx">
             </div>
-            <div class="dft__grid dft__grid--2">
+            <div class="field">
+              <label class="field__label" for="d-email">Gmail</label>
+              <input class="input input--lg" id="d-email" name="email" type="email" inputmode="email" maxlength="190" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" required placeholder="nama@gmail.com">
+              <p class="field__hint">Dipakai untuk masuk dengan Google, jadi pastikan benar.</p>
+            </div>
+          </div>
+
+          <div class="dft-step" data-step="2" hidden>
+            <div class="field">
+              <label class="field__label" for="d-role" id="d-role-label">Role</label>
+              <input class="input input--lg" id="d-role" name="role_kerja" list="d-role-list" maxlength="60" autocapitalize="words" required placeholder="mis. Videographer">
+              <datalist id="d-role-list"><?php foreach (DAFTAR_ROLE as $r) echo '<option value="' . e($r) . '">'; ?></datalist>
+            </div>
+            <div class="dft-grup" id="d-magang" hidden>
               <div class="field">
-                <label class="field__label dft__sublabel" for="d-mulai">Mulai magang</label>
-                <input class="input input--lg" id="d-mulai" name="magang_mulai" type="date">
+                <label class="field__label" for="d-sekolah">Asal sekolah / kampus</label>
+                <input class="input input--lg" id="d-sekolah" name="sekolah" list="d-sekolah-list" maxlength="150" autocapitalize="words" placeholder="mis. SMKN 2 Singosari">
+                <datalist id="d-sekolah-list"><?php foreach ($sekolahList as $s) echo '<option value="' . e($s) . '">'; ?></datalist>
               </div>
               <div class="field">
-                <label class="field__label dft__sublabel" for="d-selesai">Selesai magang</label>
-                <input class="input input--lg" id="d-selesai" name="magang_selesai" type="date">
+                <label class="field__label" for="d-kelas">Kelas / jurusan</label>
+                <input class="input input--lg" id="d-kelas" name="kelas" maxlength="100" placeholder="mis. XII Multimedia">
+              </div>
+              <div class="dft__grid dft__grid--2">
+                <div class="field">
+                  <label class="field__label" for="d-mulai">Mulai magang</label>
+                  <input class="input input--lg" id="d-mulai" name="magang_mulai" type="date">
+                </div>
+                <div class="field">
+                  <label class="field__label" for="d-selesai">Selesai magang</label>
+                  <input class="input input--lg" id="d-selesai" name="magang_selesai" type="date">
+                </div>
               </div>
             </div>
-          </fieldset>
-
-          <div class="field">
-            <label class="field__label" for="d-role">Role</label>
-            <input class="input input--lg" id="d-role" name="role_kerja" list="d-role-list" maxlength="60" autocapitalize="words" required placeholder="mis. Videographer">
-            <datalist id="d-role-list"><?php foreach (DAFTAR_ROLE as $r) echo '<option value="' . e($r) . '">'; ?></datalist>
+            <div class="dft-grup" id="d-rek-set">
+              <div class="field">
+                <label class="field__label" for="d-bank-pilih">Bank / e-wallet untuk gaji</label>
+                <select class="input input--lg" id="d-bank-pilih" name="bank_pilih">
+                  <option value="">Pilih bank</option>
+                  <?php foreach (DAFTAR_BANK as $b) echo '<option>' . e($b) . '</option>'; ?>
+                  <option value="lain">Lainnya…</option>
+                </select>
+                <input class="input input--lg" id="d-bank" name="bank" maxlength="60" placeholder="Tulis nama bank / e-wallet" aria-label="Nama bank / e-wallet lainnya" hidden>
+              </div>
+              <div class="field">
+                <label class="field__label" for="d-rek">Nomor rekening</label>
+                <input class="input input--lg" id="d-rek" name="no_rekening" inputmode="numeric" autocomplete="off" maxlength="34" required>
+              </div>
+              <label class="check" for="d-beda"><input type="checkbox" id="d-beda"><span>Rekening atas nama orang lain</span></label>
+              <div class="field" id="d-atas-wrap" hidden>
+                <label class="field__label" for="d-atas">Nama pemilik rekening</label>
+                <input class="input input--lg" id="d-atas" name="atas_nama" maxlength="150" autocapitalize="words">
+              </div>
+            </div>
           </div>
 
-          <fieldset class="dft__set" id="d-rek-set">
-            <legend class="field__label">Rekening untuk transfer gaji</legend>
-            <div class="field" role="radiogroup" aria-labelledby="d-bank-label">
-              <span class="field__label dft__sublabel" id="d-bank-label">Bank / e-wallet</span>
-              <div class="bk-grid">
-<?php foreach (DAFTAR_BANK as $b): $logo = bank_logo($b); $ikon = in_array($b, DAFTAR_BANK_IKON, true); ?>
-                <label class="bk-opt<?= $logo && !$ikon ? ' bk-opt--logo' : '' ?>" title="<?= e($b) ?>">
-                  <input type="radio" name="bank_pilih" value="<?= e($b) ?>">
-                  <span class="bk-logo<?= $logo ? '' : ' bk-logo--txt' ?>" aria-hidden="true"><?= $logo ? '<img src="' . asset($logo) . '" alt="" width="84" height="36">' : e(mb_strtoupper(mb_substr(preg_replace('/^Bank\s+/i', '', $b), 0, 3))) ?></span>
-                  <span class="<?= $logo && !$ikon ? 'sr-only' : 'bk-name' ?>"><?= e($b) ?></span>
-                </label>
-<?php endforeach; ?>
-                <label class="bk-opt">
-                  <input type="radio" name="bank_pilih" value="">
-                  <span class="bk-logo bk-logo--txt" aria-hidden="true">+</span>
-                  <span class="bk-name">Lainnya</span>
-                </label>
+          <div class="dft-step" data-step="3" hidden>
+            <div class="field">
+              <label class="field__label" for="d-alamat">Alamat rumah</label>
+              <textarea class="input" id="d-alamat" name="alamat" rows="2" maxlength="300" autocomplete="street-address" required placeholder="Jalan, RT/RW, kelurahan, kecamatan, kota"></textarea>
+            </div>
+            <div class="field">
+              <label class="field__label" for="d-darurat-nama">Keluarga yang bisa dihubungi saat darurat</label>
+              <input class="input input--lg" id="d-darurat-nama" name="darurat_nama" maxlength="100" autocapitalize="words" required placeholder="mis. Ibu – Siti Aminah">
+            </div>
+            <div class="field">
+              <label class="field__label" for="d-darurat">Nomor WhatsApp keluarga</label>
+              <input class="input input--lg" id="d-darurat" name="darurat_wa" type="tel" inputmode="tel" maxlength="20" autocomplete="off" required placeholder="0812xxxxxxxx">
+            </div>
+            <div class="dft-foto">
+              <span class="dft-foto__ava" id="d-foto-prev" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+              <div class="dft-foto__body">
+                <span class="field__label">Foto profil <span class="dft-opsional">(boleh nanti)</span></span>
+                <div class="dft-foto__btns">
+                  <label class="btn btn--secondary" for="d-foto" id="d-foto-btn">Pilih foto</label>
+                  <input class="sr-only" id="d-foto" type="file" accept="image/jpeg,image/png,image/webp">
+                  <button type="button" class="btn btn--secondary" id="d-foto-del" hidden>Hapus</button>
+                </div>
+                <p class="field__hint" id="d-foto-hint"></p>
               </div>
-              <input class="input input--lg" id="d-bank" name="bank" maxlength="60" placeholder="Tulis nama bank / e-wallet" aria-label="Nama bank / e-wallet lainnya" hidden>
             </div>
-            <div class="field">
-              <label class="field__label dft__sublabel" for="d-rek">Nomor rekening</label>
-              <input class="input input--lg" id="d-rek" name="no_rekening" inputmode="numeric" autocomplete="off" maxlength="34" required placeholder="1234567890">
-            </div>
-            <div class="field">
-              <label class="field__label dft__sublabel" for="d-atas">Atas nama</label>
-              <input class="input input--lg" id="d-atas" name="atas_nama" maxlength="150" autocapitalize="words" placeholder="Boleh kosong">
-            </div>
-          </fieldset>
+          </div>
 
           <!-- Jebakan bot: tersembunyi dari manusia -->
           <div class="dft__hp" aria-hidden="true">
@@ -180,10 +170,13 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
 
           <p class="field__error" id="dft-error" role="alert" hidden><?= $err ?><span id="dft-error-text"></span></p>
 
-          <button class="btn btn--primary btn--lg btn--block" type="submit" id="dft-submit">
-            <span class="spinner btn__spinner" aria-hidden="true"></span>
-            <span class="btn__label">Kirim Data</span>
-          </button>
+          <div class="dft-nav">
+            <button class="btn btn--secondary btn--lg" type="button" id="dft-back" hidden>Kembali</button>
+            <button class="btn btn--primary btn--lg" type="submit" id="dft-submit">
+              <span class="spinner btn__spinner" aria-hidden="true"></span>
+              <span class="btn__label" id="dft-submit-label">Lanjut</span>
+            </button>
+          </div>
         </form>
       </div>
 
@@ -207,6 +200,28 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     var btn = document.getElementById('dft-submit'), box = document.getElementById('dft-error'), boxText = document.getElementById('dft-error-text');
     var ERR_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.75v3.75M8 11h.01"/></svg>';
 
+    /* ---------- 3 langkah: tombol Lanjut memeriksa langkah ini saja; data dikirim di langkah terakhir ---------- */
+    var langkah = 1, AKHIR = 3;
+    function judul() {
+      return langkah === 1 ? 'Data diri' : langkah === 2 ? (tipeNow() === 'intern' ? 'Data magang' : 'Kerja & rekening') : 'Alamat & kontak darurat';
+    }
+    function buka(n) {
+      langkah = n;
+      form.querySelectorAll('[data-step]').forEach(function (el) { el.hidden = +el.dataset.step !== n; });
+      document.getElementById('dft-ke').textContent = 'Langkah ' + n + ' dari ' + AKHIR;
+      document.querySelectorAll('.dft-steps__bar i').forEach(function (el, i) { el.classList.toggle('is-on', i < n); });
+      document.getElementById('dft-judul').textContent = judul();
+      document.getElementById('dft-back').hidden = n === 1;
+      document.getElementById('dft-submit-label').textContent = n === AKHIR ? 'Kirim Data' : 'Lanjut';
+    }
+    function pindah(n) {
+      clearErrors();
+      buka(n);
+      window.scrollTo(0, 0);
+      document.getElementById('dft-judul').focus({ preventScroll: true });
+    }
+    document.getElementById('dft-back').addEventListener('click', function () { pindah(langkah - 1); });
+
     /* ---------- Pesan error: tepat di bawah isian yang salah (HP: langsung terlihat) ---------- */
     function clearErrors() {
       form.querySelectorAll('.dft-err').forEach(function (el) { el.remove(); });
@@ -215,6 +230,8 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     }
     function fail(msg, input) {
       clearErrors();
+      var di = input && input.closest('[data-step]');
+      if (di && +di.dataset.step !== langkah) buka(+di.dataset.step);   // error dari server bisa untuk langkah sebelumnya
       if (!input) {
         boxText.textContent = msg; box.hidden = false;
         box.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -248,8 +265,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       var s = store(); if (!s) return;
       var d = { foto: foto };
       DRAFT_FIELDS.forEach(function (n) { d[n] = f[n].value; });
-      var t = form.querySelector('input[name="tipe"]:checked'), b = form.querySelector('input[name="bank_pilih"]:checked');
-      d.tipe = t ? t.value : ''; d.bank_pilih = b ? b.value : null;
+      d.tipe = tipeNow(); d.bank_pilih = f.bank_pilih.value;
       try { s.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) { try { delete d.foto; s.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e2) {} }
     }
     function clearDraft() { var s = store(); if (s) try { s.removeItem(DRAFT_KEY); } catch (e) {} }
@@ -299,14 +315,19 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     });
     fotoDel.addEventListener('click', function () { setFoto(''); fotoMsg(FOTO_HINT); queueDraft(); });
 
-    /* ---------- Pilih bank: kotak berlogo → nama bank; "Lainnya" → ketik sendiri ---------- */
+    /* ---------- Pilih bank dari daftar; "Lainnya" → ketik sendiri. Atas nama hanya bila rekening milik orang lain ---------- */
+    var beda = document.getElementById('d-beda');
     function syncBank(focus) {
-      var b = form.querySelector('input[name="bank_pilih"]:checked');
-      var lain = !!b && b.value === '';
+      var b = f.bank_pilih.value, lain = b === 'lain';
       f.bank.hidden = !lain;
-      if (b && !lain) f.bank.value = b.value;
+      if (!lain) f.bank.value = b;
       if (lain && focus) f.bank.focus();
     }
+    function syncAtas(focus) {
+      document.getElementById('d-atas-wrap').hidden = !beda.checked;
+      if (beda.checked && focus) f.atas_nama.focus();
+    }
+    beda.addEventListener('change', function () { if (!beda.checked) f.atas_nama.value = ''; syncAtas(true); });
     // Intern: tampilkan data magang, sembunyikan rekening (magang tanpa gaji)
     function tipeNow() { var t = form.querySelector('input[name="tipe"]:checked'); return t ? t.value : ''; }
     function syncTipe() {
@@ -316,7 +337,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     }
     form.addEventListener('change', function (e) {
       if (e.target.name === 'tipe') syncTipe();
-      if (e.target.name === 'bank_pilih') { if (e.target.value === '') f.bank.value = ''; syncBank(true); }
+      if (e.target.name === 'bank_pilih') { if (e.target.value === 'lain') f.bank.value = ''; syncBank(true); }
       queueDraft();
     });
     form.addEventListener('input', queueDraft);
@@ -328,8 +349,10 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       if (!d || typeof d !== 'object') return;
       DRAFT_FIELDS.forEach(function (n) { if (typeof d[n] === 'string') f[n].value = d[n]; });
       form.querySelectorAll('input[name="tipe"]').forEach(function (r) { r.checked = r.value === d.tipe; });
-      if (typeof d.bank_pilih === 'string') form.querySelectorAll('input[name="bank_pilih"]').forEach(function (r) { r.checked = r.value === d.bank_pilih; });
+      f.bank_pilih.value = d.bank_pilih || (d.bank ? 'lain' : '');
       syncBank(false);
+      beda.checked = !!d.atas_nama;
+      syncAtas(false);
       syncTipe();
       if (d.foto) setFoto(d.foto);
     })();
@@ -343,41 +366,53 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       for (var i = 0; i < FIELD_BY_MSG.length; i++) if (FIELD_BY_MSG[i][0].test(msg)) {
         var n = FIELD_BY_MSG[i][1];
         if (n === 'foto') return fotoIn;
-        if (n === 'bank' && f.bank.hidden) return f.bank_pilih[0];
+        if (n === 'bank' && f.bank.hidden) return f.bank_pilih;
         return f[n];
       }
       return null;
+    }
+    /** Periksa satu langkah; false = ada isian yang salah (pesannya sudah tampil) */
+    function salah(msg, input) { fail(msg, input); return false; }
+    function v(n) { return String(f[n].value || '').trim(); }
+    function angka(n) { return v(n).replace(/\D/g, ''); }
+    function rekening() { return v('no_rekening').replace(/[\s.\-]/g, ''); }
+    function periksa(n) {
+      var intern = tipeNow() === 'intern';
+      if (n === 1) {
+        if (!tipeNow()) return salah('Pilih salah satu: In-house, Freelance, atau Intern.', f.tipe[0]);
+        if (!v('name')) return salah('Isi nama lengkap.', f.name);
+        if (angka('whatsapp').length < 8) return salah('Isi nomor WhatsApp yang benar (min. 8 angka).', f.whatsapp);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return salah('Isi alamat Gmail yang benar.', f.email);
+      } else if (n === 2) {
+        if (!v('role_kerja')) return salah('Isi role kamu (mis. Videographer).', f.role_kerja);
+        if (intern) {
+          if (!v('sekolah')) return salah('Isi asal sekolah / kampus.', f.sekolah);
+          if (!v('kelas')) return salah('Isi kelas / jurusan.', f.kelas);
+          if (!v('magang_mulai')) return salah('Isi tanggal mulai magang.', f.magang_mulai);
+          if (!v('magang_selesai')) return salah('Isi tanggal selesai magang.', f.magang_selesai);
+          if (v('magang_selesai') < v('magang_mulai')) return salah('Tanggal selesai harus sesudah tanggal mulai.', f.magang_selesai);
+        } else {
+          if (!f.bank_pilih.value) return salah('Pilih bank / e-wallet.', f.bank_pilih);
+          if (!v('bank')) return salah('Tulis nama bank / e-wallet.', f.bank);
+          if (!/^\d{5,30}$/.test(rekening())) return salah('Nomor rekening hanya angka (5–30 digit).', f.no_rekening);
+          if (beda.checked && !v('atas_nama')) return salah('Isi nama pemilik rekening.', f.atas_nama);
+        }
+      } else {
+        if (v('alamat').length < 10) return salah('Isi alamat rumah lengkap.', f.alamat);
+        if (!v('darurat_nama')) return salah('Isi nama & hubungannya (mis. Ibu – Siti).', f.darurat_nama);
+        if (angka('darurat_wa').length < 8) return salah('Isi nomor keluarga yang benar (min. 8 angka).', f.darurat_wa);
+        if (angka('darurat_wa') === angka('whatsapp')) return salah('Isi nomor keluarga, bukan nomor kamu sendiri.', f.darurat_wa);
+      }
+      return true;
     }
     var sending = false;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (sending) return;
       clearErrors();
-      var v = function (n) { return String(f[n].value || '').trim(); };
-      if (!v('name')) return fail('Isi nama lengkap.', f.name);
-      if (v('whatsapp').replace(/\D/g, '').length < 8) return fail('Isi nomor telepon / WhatsApp yang benar (min. 8 angka).', f.whatsapp);
-      if (v('darurat_wa').replace(/\D/g, '').length < 8) return fail('Isi nomor darurat yang benar (min. 8 angka).', f.darurat_wa);
-      if (v('darurat_wa').replace(/\D/g, '') === v('whatsapp').replace(/\D/g, '')) return fail('Nomor darurat harus nomor keluarga / kerabat, bukan nomor kamu sendiri.', f.darurat_wa);
-      if (!v('darurat_nama')) return fail('Isi nama & hubungan kontak darurat (mis. Ibu – Siti).', f.darurat_nama);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return fail('Isi alamat Gmail yang benar.', f.email);
-      if (v('alamat').length < 10) return fail('Isi alamat rumah lengkap.', f.alamat);
-      var tipe = tipeNow(), intern = tipe === 'intern';
-      if (!tipe) return fail('Pilih status kerja: In-house, Freelance, atau Intern.', f.tipe[0]);
-      if (intern) {
-        if (!v('sekolah')) return fail('Isi asal sekolah / kampus.', f.sekolah);
-        if (!v('kelas')) return fail('Isi kelas / jurusan.', f.kelas);
-        if (!v('magang_mulai')) return fail('Isi tanggal mulai magang.', f.magang_mulai);
-        if (!v('magang_selesai')) return fail('Isi tanggal selesai magang.', f.magang_selesai);
-        if (v('magang_selesai') < v('magang_mulai')) return fail('Tanggal selesai harus sesudah tanggal mulai.', f.magang_selesai);
-      }
-      if (!v('role_kerja')) return fail('Isi role kamu (mis. Videographer).', f.role_kerja);
-      var rek = '';
-      if (!intern) {
-        if (!form.querySelector('input[name="bank_pilih"]:checked')) return fail('Pilih bank / e-wallet.', f.bank_pilih[0]);
-        if (!v('bank')) return fail('Tulis nama bank / e-wallet.', f.bank);
-        rek = v('no_rekening').replace(/[\s.\-]/g, '');
-        if (!/^\d{5,30}$/.test(rek)) return fail('Nomor rekening hanya angka (5–30 digit).', f.no_rekening);
-      }
+      if (langkah < AKHIR) { if (periksa(langkah)) pindah(langkah + 1); return; }
+      for (var n = 1; n <= AKHIR; n++) if (!periksa(n)) return;
+      var tipe = tipeNow(), intern = tipe === 'intern', rek = intern ? '' : rekening();
       var data = { k: form.dataset.k, tipe: tipe, foto: foto };
       ['name', 'whatsapp', 'darurat_wa', 'darurat_nama', 'email', 'alamat', 'role_kerja', 'bank', 'atas_nama', 'situs']
         .forEach(function (n) { data[n] = f[n].value; });

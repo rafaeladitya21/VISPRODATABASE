@@ -4149,6 +4149,19 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 }
 @media (max-width: 420px) { .dft__grid--2 { grid-template-columns: 1fr; } }
 
+/* Form pendaftaran: 3 langkah pendek */
+.dft-steps { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.dft-steps__bar { display: flex; gap: 5px; }
+.dft-steps__bar i { width: 30px; height: 4px; border-radius: 99px; background: var(--line); transition: background-color .2s ease; }
+.dft-steps__bar i.is-on { background: var(--ink); }
+.dft .dft__form { margin-top: 22px; }
+.dft-step, .dft-grup { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.dft-step .check { margin: -4px 0 0; }
+.dft-step select + .input { margin-top: 8px; }
+.dft-foto__body .field__hint:empty { display: none; }
+.dft-nav { display: flex; gap: 10px; margin-top: 6px; }
+.dft-nav .btn--primary { flex: 1; }
+
 /* Slip Gaji — rekap tahunan */
 .ry-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .ry-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
