@@ -20,9 +20,9 @@ const KAS_COLS = 'id, tanggal, jenis, kategori, nominal, keterangan, no_invoice,
  * Buku kas lengkap = catatan manual (kas_laporan) + baris OTOMATIS dari Transaksi (selain Batal):
  *   masuk  = revenue transaksi ("Revenue Transaksi")
  *   keluar = operasional per pos: transport, crew, sewa alat (+ sisa operasional lain bila ada)
- * SEMENTARA (sejak 29 Des 2026): operasional Production Plan TIDAK ditautkan ke buku kas, supaya tidak mengurangi saldo —
- *   uang keluar dicatat manual di Laporan. Hanya arsip buku 1 (v.01) yang tetap memuatnya, supaya saldo akhirnya tidak berubah.
- *   Menautkan lagi: hapus baris "AND (x.jenis = 'masuk' OR NOT EXISTS …)" di KAS_SEMUA_SQL.
+ * SEMENTARA (sejak 29 Des 2026): keuangan Production Plan (revenue & operasional) TIDAK ditautkan ke buku kas —
+ *   uang masuk & keluar dicatat manual di Laporan. Hanya arsip buku 1 (v.01) yang tetap memuatnya, supaya saldo akhirnya tidak berubah.
+ *   Menautkan lagi: hapus baris "AND NOT EXISTS (… kas_buku …)" pada bagian transactions di KAS_SEMUA_SQL.
  * Bertanggal tanggal event; tanpa tanggal event → tanggal dibuat (sama dengan pengelompokan bulan di Ringkasan).
  * Baris otomatis tidak disimpan di tabel kas — diubah lewat halaman Transaksi.
  * + Biaya tetap: satu pengeluaran per bulan dari biaya_tetap.mulai s/d selesai (maks. bulan berjalan),
@@ -58,7 +58,7 @@ const KAS_SEMUA_SQL = "(
            ('ln', 'keluar', 'Lain-lain', t.total_operational - t.total_transport - t.total_crew - t.total_equipment)
          ) AS x(k, jenis, kategori, nominal)
      WHERE t.status <> 'Batal' AND x.nominal > 0
-       AND (x.jenis = 'masuk' OR NOT EXISTS (SELECT 1 FROM kas_buku kb WHERE kb.mulai_at <= t.created_at))
+       AND NOT EXISTS (SELECT 1 FROM kas_buku kb WHERE kb.mulai_at <= t.created_at)
     UNION ALL
     SELECT 'bt-' || b.id || '-' || to_char(m, 'YYYYMM'), 'tetap',
            (1 + (SELECT COUNT(*) FROM kas_buku kb WHERE date_trunc('month', kb.mulai_at) < m))::int,
