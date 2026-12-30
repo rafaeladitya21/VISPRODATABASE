@@ -1562,12 +1562,13 @@ const MH_MIGRATIONS = [
           ) AS v(tanggal, slot, judul, penjelasan);
         SQL,
 
-    // 65 — Tarif output Jimmy Jib: pemasangan & operator dipisah karena harganya beda. Fee 0 = belum diatur (Pengaturan › Tarif output).
+    // 65 — Tarif output Jimmy Jib: pemasangan & operator dipisah karena harganya beda (bisa diubah di Pengaturan › Tarif output).
     65 => <<<'SQL'
         INSERT INTO tarif_output (tipe, nama, fee_per_hari, satuan, aktif, sort_order)
-        SELECT t.tipe, n.nama, 0, 'hari', 1, (SELECT COALESCE(MAX(sort_order), 0) FROM tarif_output) + n.urut
-          FROM (VALUES ('inhouse'), ('freelance')) AS t(tipe), (VALUES ('PEMASANGAN JIMMY JIB', 1), ('OPERATOR JIMMY JIB', 2)) AS n(nama, urut)
-         WHERE NOT EXISTS (SELECT 1 FROM tarif_output x WHERE x.tipe = t.tipe AND x.nama = n.nama);
+        SELECT v.tipe, v.nama, v.fee, 'hari', 1, (SELECT COALESCE(MAX(sort_order), 0) FROM tarif_output) + v.urut
+          FROM (VALUES ('inhouse', 'PEMASANGAN JIMMY JIB', 100000, 1), ('freelance', 'PEMASANGAN JIMMY JIB', 150000, 1),
+                       ('inhouse', 'OPERATOR JIMMY JIB', 150000, 2), ('freelance', 'OPERATOR JIMMY JIB', 200000, 2)) AS v(tipe, nama, fee, urut)
+         WHERE NOT EXISTS (SELECT 1 FROM tarif_output x WHERE x.tipe = v.tipe AND x.nama = v.nama);
         SQL,
 ];
 
