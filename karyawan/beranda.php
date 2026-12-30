@@ -27,7 +27,7 @@ try {
     $history = slip_history($me['id'], periode_shift($now, -5), $now);
     $pesan = trim(setting('pesan_semangat'));
     $hariIni = server_now()['tanggal'];
-    $jurnalBuka = jurnal_tutup_karyawan($hariIni) === null;   // mulai 1 Januari 2027, Rabu libur
+    $jurnalBuka = jurnal_tutup_karyawan($me['tipe'], $hariIni) === null;   // hanya in-house, mulai 1 Januari 2027, Rabu libur
     $jurnal = $jurnalBuka ? jurnal_get($me['id'], $hariIni) : null;
 
 } catch (PDOException $e) {
@@ -93,7 +93,7 @@ layout_start('Beranda', 'k-beranda');
   </div>
   <form class="kj-form" id="kj-form" novalidate autocomplete="off"<?= $jurnal ? ' hidden' : '' ?>>
     <div class="field">
-      <label class="field__label" for="kj-keg"><?= $me['tipe'] === 'freelance' ? 'Kalau hari ini ada kerjaan, ngapain saja?' : 'Hari ini ngapain & bikin apa saja?' ?></label>
+      <label class="field__label" for="kj-keg">Hari ini ngapain &amp; bikin apa saja?</label>
       <textarea class="input" id="kj-keg" name="kegiatan" rows="3" placeholder="Satu baris satu kegiatan, mis.&#10;Edit teaser wedding Rina&#10;Backup file live cam"><?= e(implode("\n", $jurnal['kegiatan'] ?? [])) ?></textarea>
     </div>
     <div class="kj-baris">

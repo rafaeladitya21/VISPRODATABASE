@@ -1,8 +1,8 @@
 <?php
 /**
- * Jurnal Harian — sheet mingguan semua crew (in-house, intern, freelance): baris = orang, kolom = hari (tanpa Rabu, libur).
+ * Jurnal Harian — sheet mingguan anak in-house & magang: baris = orang, kolom = hari (tanpa Rabu, libur).
  * Isi kotak = kegiatan dari tabel jurnal; klik kotak → jurnal lengkap. Data: api/jurnalharian.php.
- * Pengisian: karyawan/beranda.php (in-house & freelance) dan magang/jurnal.php (intern).
+ * Pengisian: karyawan/beranda.php (in-house) dan magang/jurnal.php (intern).
  */
 declare(strict_types=1);
 require __DIR__ . '/includes/auth-check.php';
@@ -24,9 +24,6 @@ layout_start('Jurnal Harian', 'jurnal-harian');
     <button class="btn-icon sc-nav__btn" type="button" id="jh-next" aria-label="Minggu berikutnya"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     <button class="btn btn--secondary sc-today" type="button" id="jh-today">Minggu ini</button>
   </div>
-  <select class="input tg-select" id="jh-tipe" aria-label="Filter tipe">
-    <option value="">Semua crew</option><option value="inhouse">In-house</option><option value="intern">Intern</option><option value="freelance">Freelance</option>
-  </select>
 </div>
 
 <div id="jh-error" hidden></div>

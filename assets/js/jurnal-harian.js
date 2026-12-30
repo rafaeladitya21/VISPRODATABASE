@@ -1,10 +1,10 @@
-/* Jurnal Harian — sheet mingguan semua crew (api/jurnalharian.php). Klik kotak → jurnal lengkap. */
+/* Jurnal Harian — sheet mingguan anak in-house & magang (api/jurnalharian.php). Klik kotak → jurnal lengkap. */
 (function () {
   'use strict';
   var $ = MH.$, esc = MH.esc, d = null;
-  var TIPE = { inhouse: 'In-house', intern: 'Intern', freelance: 'Freelance' };
+  var TIPE = { inhouse: 'In-house', intern: 'Intern' };
   var STATUS = { belum: 'Belum diisi', izin: 'Izin', sakit: 'Sakit' };
-  var tabel = $('#jh-table'), err = $('#jh-error'), modal = $('#jh-modal'), pilih = $('#jh-tipe');
+  var tabel = $('#jh-table'), err = $('#jh-error'), modal = $('#jh-modal');
 
   function tgl(s) { return new Date(s + 'T00:00:00'); }
   function pendek(s) { var x = tgl(s); return x.getDate() + ' ' + MH.BULAN_PENDEK[x.getMonth()]; }
@@ -20,16 +20,16 @@
       (j.keterangan !== 'selesai' ? '<small class="is-' + j.keterangan + '">' + esc(j.keterangan_label) + '</small>' : '') + '</button></td>';
   }
   function render() {
-    var h = d.hari, orang = d.orang.filter(function (o) { return !pilih.value || o.tipe === pilih.value; });
+    var h = d.hari;
     $('#jh-title').textContent = pendek(h[0]) + (h.length > 1 ? ' – ' + pendek(h[h.length - 1]) : '') + ' ' + tgl(h[h.length - 1]).getFullYear();
     $('#jh-prev').disabled = !d.prev;
     $('#jh-next').disabled = !d.next;
     tabel.innerHTML = '<thead><tr><th scope="col">Nama</th>' + h.map(function (x) {
       return '<th scope="col"' + (x === d.today ? ' class="is-today"' : '') + '>' + MH.HARI[tgl(x).getDay()] + ' <small>' + pendek(x) + '</small></th>';
-    }).join('') + '</tr></thead><tbody>' + (orang.map(function (o) {
+    }).join('') + '</tr></thead><tbody>' + (d.orang.map(function (o) {
       return '<tr><th scope="row"><strong>' + esc(o.name) + '</strong><small>' + esc([TIPE[o.tipe], o.ket].filter(Boolean).join(' · ')) + '</small></th>' +
         h.map(function (x) { return kotak(o, x); }).join('') + '</tr>';
-    }).join('') || '<tr><td class="empty" colspan="' + (h.length + 1) + '">Tidak ada crew di minggu ini.</td></tr>') + '</tbody>';
+    }).join('') || '<tr><td class="empty" colspan="' + (h.length + 1) + '">Belum ada anak in-house atau magang di minggu ini.</td></tr>') + '</tbody>';
   }
   function load(minggu) {
     return MH.api('api/jurnalharian.php' + (minggu ? '?minggu=' + minggu : '')).then(function (x) { d = x; err.hidden = true; render(); })
@@ -38,7 +38,6 @@
   $('#jh-prev').addEventListener('click', function () { load(d.prev); });
   $('#jh-next').addEventListener('click', function () { load(d.next); });
   $('#jh-today').addEventListener('click', function () { load(); });
-  pilih.addEventListener('change', function () { if (d) render(); });
   tabel.addEventListener('click', function (e) {
     var b = e.target.closest('[data-k]');
     if (!b) return;

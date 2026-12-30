@@ -1,4 +1,4 @@
-/* Kartu "Jurnal hari ini" di Beranda karyawan & freelance (api/jurnal.php): satu baris = satu kegiatan. */
+/* Kartu "Jurnal hari ini" di Beranda karyawan in-house (api/jurnal.php): satu baris = satu kegiatan. */
 (function () {
   'use strict';
   var form = document.getElementById('kj-form');

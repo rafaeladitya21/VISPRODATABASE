@@ -1,9 +1,9 @@
 <?php
 /**
- * API Jurnal — ANAK MAGANG, KARYAWAN IN-HOUSE & FREELANCE (hanya jurnal milik sendiri; user_id dari session)
+ * API Jurnal — ANAK MAGANG & KARYAWAN IN-HOUSE (hanya jurnal milik sendiri; user_id dari session)
  *   GET  [?page=N]                                   → jurnal hari ini + penanda minggu + riwayat (5 per halaman)
  *   POST {kegiatan[], keterangan, cerita, links[]}   → simpan jurnal HARI INI (tanggal server, sampai 23.59)
- *        karyawan / freelance: hanya POST → {jurnal} (kartu di Beranda, assets/js/k-jurnal.js)
+ *        in-house: hanya POST → {jurnal} (kartu di Beranda, assets/js/k-jurnal.js)
  * Rabu libur & mulai JURNAL_HARIAN_MULAI: lihat jurnal_tutup() di includes/magang.php.
  * Tanggal dari browser diabaikan: jurnal hari sebelumnya tidak bisa dibuat / diubah. Tidak ada hapus.
  */
@@ -42,7 +42,7 @@ try {
     }
     try {
         $today = server_now()['tanggal'];
-        $j = jurnal_save_today((int)$user['id'], $in, $karyawan ? jurnal_tutup_karyawan($today) : jurnal_tutup($me, $today));
+        $j = jurnal_save_today((int)$user['id'], $in, $karyawan ? jurnal_tutup_karyawan((string)$user['tipe'], $today) : jurnal_tutup($me, $today));
     } catch (DomainException $e) {
         json_error($e->getMessage(), 422);
     }

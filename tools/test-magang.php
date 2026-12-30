@@ -26,10 +26,11 @@ check('Area intern = magang (bukan karyawan / admin)', user_area(['role' => 'kar
 check('Label tipe Intern', tipe_label('intern'), 'Intern');
 check('Intern tidak termasuk tipe bergaji', in_array('intern', TIPE_BERGAJI, true), false);
 
-echo "\nJurnal harian semua crew (mulai 1 Januari 2027, Rabu libur)\n";
-check('31 Des 2026 belum dibuka untuk karyawan', jurnal_tutup_karyawan('2026-12-31') !== null, true);
-check('1 Jan 2027 (Jumat) dibuka', jurnal_tutup_karyawan('2027-01-01'), null);
-check('Rabu 6 Jan 2027 libur', jurnal_tutup_karyawan('2027-01-06') !== null, true);
+echo "\nJurnal harian in-house & magang (mulai 1 Januari 2027, Rabu libur)\n";
+check('31 Des 2026 belum dibuka untuk karyawan', jurnal_tutup_karyawan('inhouse', '2026-12-31') !== null, true);
+check('1 Jan 2027 (Jumat) dibuka', jurnal_tutup_karyawan('inhouse', '2027-01-01'), null);
+check('Rabu 6 Jan 2027 libur', jurnal_tutup_karyawan('inhouse', '2027-01-06') !== null, true);
+check('Freelance tidak ikut jurnal', jurnal_tutup_karyawan('freelance', '2027-01-01') !== null, true);
 $im = ['mulai' => '2026-12-01', 'selesai' => '2027-01-31'];
 check('Intern: Kamis boleh, Rabu libur, di luar periode ditolak', [jurnal_tutup($im, '2027-01-07'), jurnal_tutup($im, '2027-01-06') !== null, jurnal_tutup($im, '2027-02-01') !== null], [null, true, true]);
 

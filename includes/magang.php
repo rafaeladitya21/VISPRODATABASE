@@ -546,7 +546,7 @@ function jurnal_input(array $in): array
     return [$keg, $ket, $cerita === '' ? null : $cerita, $links];
 }
 
-/** Jurnal harian SEMUA crew (in-house, freelance, intern) dimulai tanggal ini; sejak itu hari Rabu libur jurnal. */
+/** Jurnal harian in-house & intern (freelance tidak ikut) dimulai tanggal ini; sejak itu hari Rabu libur jurnal. */
 const JURNAL_HARIAN_MULAI = '2027-01-01';
 
 function jurnal_libur(string $ymd): bool
@@ -561,9 +561,10 @@ function jurnal_tutup(array $intern, string $today): ?string
     return jurnal_libur($today) ? 'Hari Rabu libur, tidak perlu mengisi jurnal.' : null;
 }
 
-/** Alasan jurnal in-house / freelance hari ini tertutup, null = boleh diisi */
-function jurnal_tutup_karyawan(string $today): ?string
+/** Alasan jurnal karyawan hari ini tertutup (hanya in-house yang mengisi), null = boleh diisi */
+function jurnal_tutup_karyawan(string $tipe, string $today): ?string
 {
+    if ($tipe !== 'inhouse') return 'Jurnal harian hanya untuk in-house dan magang.';
     if ($today < JURNAL_HARIAN_MULAI) return 'Jurnal harian dimulai ' . tgl_id(JURNAL_HARIAN_MULAI, false) . '.';
     return jurnal_libur($today) ? 'Hari Rabu libur, tidak perlu mengisi jurnal.' : null;
 }

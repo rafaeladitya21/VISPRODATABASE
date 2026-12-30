@@ -3,7 +3,7 @@
  * API Jurnal Harian — ADMIN, hanya baca (halaman jurnal-harian.php)
  *   GET [?minggu=YYYY-MM-DD] → satu minggu (Sen–Min tanpa Rabu, mulai JURNAL_HARIAN_MULAI):
  *       {today, hari: [tanggal], prev, next, orang: [{id, name, tipe, ket}], kotak: {"uid|tanggal": {jurnal | status}}}
- *   status: izin / sakit (dari absen intern) · belum = in-house & intern yang belum mengisi (freelance tidak wajib tiap hari)
+ *   status: izin / sakit (dari absen intern) · belum = belum mengisi. Hanya in-house & intern; freelance tidak ikut jurnal
  */
 declare(strict_types=1);
 define('API_REQUEST', true);
@@ -22,16 +22,15 @@ try {
     $hari = workdays(max($sen, JURNAL_HARIAN_MULAI), $min);
 
     $st = db()->prepare("SELECT id, name, tipe, jabatan, divisi, magang_mulai, magang_selesai, created_at::date AS dibuat FROM users
-                         WHERE role = 'karyawan' AND tipe <> 'guru'
+                         WHERE role = 'karyawan' AND tipe IN ('inhouse', 'intern')
                            AND ((aktif = 1 AND (tipe <> 'intern' OR (magang_mulai <= ? AND magang_selesai >= ?)))
                                 OR EXISTS (SELECT 1 FROM jurnal j WHERE j.user_id = users.id AND j.tanggal BETWEEN ? AND ?))
-                         ORDER BY CASE tipe WHEN 'inhouse' THEN 1 WHEN 'intern' THEN 2 ELSE 3 END, name");
+                         ORDER BY CASE tipe WHEN 'inhouse' THEN 1 ELSE 2 END, name");
     $st->execute([$min, $hari[0], $hari[0], $min]);
     $rows = $st->fetchAll();
 
     $kotak = [];
     foreach ($rows as $r) {
-        if ($r['tipe'] === 'freelance') continue;
         foreach ($hari as $h) {
             $wajib = $r['tipe'] === 'intern' ? $h >= $r['magang_mulai'] && $h <= $r['magang_selesai'] : $h >= $r['dibuat'];
             if ($h <= $today && $wajib) $kotak[$r['id'] . '|' . $h] = ['status' => 'belum'];
