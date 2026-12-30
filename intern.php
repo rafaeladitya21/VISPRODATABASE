@@ -2,7 +2,7 @@
 /**
  * Intern — admin: satu halaman untuk Absensi & Jurnal anak magang, pindah lewat tab geser (#absensi / #jurnal).
  *   Absensi: rekap, statistik, catatan harian + koreksi (assets/js/absensi.js, absensi-stat.js)
- *   Content Plan: jadwal kerja harian 4 posisi (assets/js/rencana-magang.js, api/rencanamagang.php)
+ *   Planning: tugas harian anak magang & siapa yang sudah selesai (assets/js/rencana-magang.js, api/rencanamagang.php)
  *   Jurnal : linimasa jurnal + komentar (assets/js/jurnal-magang.js)
  * absensi.php & jurnal-magang.php dialihkan ke sini.
  */
@@ -42,7 +42,7 @@ layout_start('Intern', 'intern');
 
 <div class="in-bar fbu" id="in-bar">
 <div class="seg seg--count in-tabs" role="tablist" aria-label="Halaman Intern" id="in-tabs" data-tabs-content="#in-rencana, #in-absensi, #in-jurnal">
-  <button type="button" class="seg__btn" role="tab" id="in-tab-rencana" aria-selected="false" aria-controls="in-rencana" data-in-tab="rencana">Content Plan</button>
+  <button type="button" class="seg__btn" role="tab" id="in-tab-rencana" aria-selected="false" aria-controls="in-rencana" data-in-tab="rencana">Planning</button>
   <button type="button" class="seg__btn is-active" role="tab" id="in-tab-absensi" aria-selected="true" aria-controls="in-absensi" data-in-tab="absensi">Absensi</button>
   <button type="button" class="seg__btn" role="tab" id="in-tab-jurnal" aria-selected="false" aria-controls="in-jurnal" data-in-tab="jurnal">Jurnal <small class="num" id="in-unseen" hidden>0</small></button>
 </div>

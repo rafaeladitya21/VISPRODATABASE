@@ -19,7 +19,7 @@ try {
     $sum = magang_summary($me, $today);
     $riwayatAll = $me['mulai'] ? absen_rows($me, $me['mulai'], $today, $today) : [];
     $jurnalToday = jurnal_get($me['id'], $today);
-    $rencana = rencana_saya($me['id'], $today);   // Content Plan dari Admin (intern.php#rencana)
+    $rencana = rencana_saya($me['id'], $today);   // Planning dari Admin (intern.php#rencana)
     $radius = radius_intern();
     $nextJob = job_berikutnya(jadwal_saya($me['id'], false));   // sumber sama dengan Jadwal Saya
     $pesan = trim(setting('pesan_semangat_intern')) ?: trim(setting('pesan_semangat'));
@@ -146,23 +146,24 @@ layout_start('Beranda & Absen', 'm-beranda');
   </section>
 </div>
 
-<?php if ($rencana && ($rencana['hari_ini'] || $rencana['telat'] || $rencana['berikut'])): $ri = $rencana['hari_ini']; ?>
-<!-- Content Plan: kerjaan hari ini (api/rencanamagang.php · m-beranda.js) -->
+<?php if ($rencana['hari_ini'] || $rencana['telat'] || $rencana['berikut']): $ri = $rencana['hari_ini']; ?>
+<!-- Planning: tugas hari ini (api/rencanamagang.php · m-beranda.js) -->
 <section class="card fbu rc-hari" aria-labelledby="rc-hari-title">
-  <p class="card__sub">Kerjaan hari ini · <?= e($rencana['fokus']) ?><?= $rencana['minggu'] ? ' · Minggu ini: ' . e($rencana['minggu']['judul']) : '' ?></p>
-  <h2 class="card__title" id="rc-hari-title"><?= $ri ? e($ri['judul']) : 'Hari ini tidak ada kerjaan terjadwal' ?></h2>
+  <p class="card__sub">Tugas hari ini<?= $rencana['fokus'] ? ' · Fokusmu: ' . e($rencana['fokus']) : '' ?></p>
+  <h2 class="card__title" id="rc-hari-title"><?= $ri ? e($ri['judul']) : 'Hari ini nggak ada tugas' ?></h2>
   <?php if ($ri): ?>
   <?php if ($ri['penjelasan'] !== ''): ?><p class="rc-penjelasan"><?= e($ri['penjelasan']) ?></p><?php endif; ?>
   <label class="check"><input type="checkbox" data-rencana="<?= (int)$ri['id'] ?>"<?= $ri['selesai_at'] ? ' checked' : '' ?>><span>Sudah selesai</span></label>
+  <p class="card__sub">Centang di hari yang sama, kalau lewat dihitung telat. Sebelum pulang isi jurnal dan masukin link hasilnya.</p>
   <?php endif; ?>
-  <?php if ($rencana['minggu'] && $rencana['minggu']['penjelasan'] !== ''): ?><p class="card__sub"><?= e($rencana['minggu']['penjelasan']) ?></p><?php endif; ?>
   <?php if ($rencana['telat']): ?>
-  <details class="rc-lain"><summary><?= count($rencana['telat']) ?> kerjaan sebelumnya belum selesai</summary>
+  <details class="rc-lain"><summary><?= count($rencana['telat']) ?> tugas sebelumnya belum selesai</summary>
     <?php foreach ($rencana['telat'] as $t): ?><label class="check"><input type="checkbox" data-rencana="<?= (int)$t['id'] ?>"><span><?= e(tgl_id($t['tanggal'], false) . ' · ' . $t['judul']) ?></span></label><?php endforeach; ?>
   </details>
   <?php endif; ?>
-  <?php if ($rencana['berikut']): ?>
-  <details class="rc-lain"><summary>Kerjaan berikutnya</summary>
+  <?php if ($rencana['berikut'] || $rencana['minggu']): ?>
+  <details class="rc-lain"><summary>Minggu ini dan berikutnya</summary>
+    <?php if ($rencana['minggu']): ?><p class="rc-penjelasan"><strong><?= e($rencana['minggu']['judul']) ?>.</strong> <?= e($rencana['minggu']['penjelasan']) ?></p><?php endif; ?>
     <ul><?php foreach ($rencana['berikut'] as $b): ?><li><strong><?= e(tgl_id($b['tanggal'])) ?></strong> · <?= e($b['judul']) ?></li><?php endforeach; ?></ul>
   </details>
   <?php endif; ?>

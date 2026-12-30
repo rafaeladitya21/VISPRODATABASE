@@ -7419,7 +7419,7 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 }
 
 /* ---------------------------------------------------------
-   Content Plan anak magang: tab di intern.php + kartu "Kerjaan hari ini" di Beranda magang (tabel memakai .jh)
+   Planning anak magang: tab di intern.php + kartu "Tugas hari ini" di Beranda magang (tabel memakai .jh)
    --------------------------------------------------------- */
 .rc-tujuan { display: block; width: 100%; margin: 0 0 14px; padding: 14px 16px; font: inherit; font-size: 14px; line-height: 1.5; text-align: left; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .rc-tujuan:hover { border-color: var(--ink); }
@@ -7427,7 +7427,14 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 .rc-tujuan small { display: block; font-size: 13px; color: var(--muted); }
 .jh th .rc-orang { width: 100%; height: 36px; margin-top: 6px; font-size: 13px; }
 .jh-isi strong { font-size: 13px; }
-.jh-isi small.is-selesai { font-weight: 700; color: var(--ink); }
+.jh.rc-tabel tr > td:nth-child(2) { min-width: 300px; width: 46%; }
+.jh.rc-tabel :is(th, td):nth-child(n+3) { min-width: 130px; }
+.jh.rc-tabel tbody tr.is-today > * { background: var(--soft); }
+.jh.rc-tabel .jh-isi small { font-size: 13px; line-height: 1.5; white-space: pre-line; }
+.jh.rc-tabel td .jh-st { font-size: 13px; }
+.jh-st.is-selesai { font-weight: 700; color: var(--ink); }
+.jh-st.is-telat { font-weight: 600; color: var(--text-2); }
+.jh-st.is-bolong { font-weight: 700; color: var(--red); }
 .rc-hari { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
 .rc-penjelasan { max-width: 70ch; margin: 0; font-size: 15px; line-height: 1.65; white-space: pre-line; }
 .rc-lain { font-size: 14px; }

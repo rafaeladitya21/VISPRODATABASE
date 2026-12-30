@@ -1,35 +1,35 @@
-/* Tab Content Plan di halaman Intern (api/rencanamagang.php): baris = 4 posisi, kolom = hari kerja. Klik kotak → lihat / ubah. */
+/* Tab Planning di halaman Intern (api/rencanamagang.php): baris = hari, lalu status tiap anak. Klik tugas → ubah. */
 (function () {
   'use strict';
   var $ = MH.$, esc = MH.esc, d = null, buka = null;
   var tabel = $('#rc-table'), batch = $('#in-batch'), err = $('#rc-error'), tujuan = $('#rc-tujuan');
   var modal = $('#rc-modal'), form = $('#rc-form'), fErr = $('#rc-form-error');
   if (!tabel) return;
+  var STATUS = { selesai: '✓ Selesai', telat: '✓ Telat', bolong: 'Belum selesai', belum: 'Belum', izin: 'Izin', sakit: 'Sakit' };
+  tabel.classList.add('rc-tabel');
 
   function tgl(s) { return new Date(s + 'T00:00:00'); }
   function pendek(s) { var x = tgl(s); return x.getDate() + ' ' + MH.BULAN_PENDEK[x.getMonth()]; }
-  function orang(k) {
-    if (!d.orang.length) return '<small>Nama belum diisi</small>';
-    return '<select class="input rc-orang" data-slot="' + k.slot + '" aria-label="Anak magang untuk ' + esc(k.fokus) + '">' +
-      (k.user_id ? '' : '<option value="">Nama belum diisi</option>') +
-      d.orang.map(function (o) { return '<option value="' + o.id + '"' + (o.id === k.user_id ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select>';
+  function kolom(o) {
+    return '<th scope="col">' + esc(o.name) + '<select class="input rc-orang" data-fokus="' + o.id + '" aria-label="Fokus ' + esc(o.name) + '"><option value="">Fokus belum ada</option>' +
+      Object.keys(d.fokus).map(function (k) { return '<option value="' + k + '"' + (k === o.fokus ? ' selected' : '') + '>' + esc(d.fokus[k]) + '</option>'; }).join('') + '</select></th>';
   }
   function render() {
-    var h = d.hari, t = d.isi['0|' + d.senin];
+    var h = d.hari, kosong = [1, 2, 3, 4];
     $('#rc-title').textContent = pendek(h[0]) + ' – ' + pendek(h[h.length - 1]) + ' ' + tgl(h[h.length - 1]).getFullYear();
     $('#rc-prev').disabled = !d.prev;
-    tujuan.hidden = !d.kursi.length;
-    tujuan.innerHTML = t ? '<strong>Tujuan minggu ini: ' + esc(t.judul) + '</strong><small>' + esc(t.penjelasan) + '</small>' : '+ Tulis tujuan minggu ini';
-    if (!d.kursi.length) { tabel.innerHTML = '<tbody><tr><td class="empty">Batch ini belum punya Content Plan.</td></tr></tbody>'; return; }
-    tabel.innerHTML = '<thead><tr><th scope="col">Posisi</th>' + h.map(function (x) {
-      return '<th scope="col"' + (x === d.today ? ' class="is-today"' : '') + '>' + MH.HARI[tgl(x).getDay()] + ' <small>' + pendek(x) + '</small></th>';
-    }).join('') + '</tr></thead><tbody>' + d.kursi.map(function (k) {
-      return '<tr><th scope="row"><strong>' + esc(k.fokus) + '</strong>' + orang(k) + '</th>' + h.map(function (x) {
-        var i = d.isi[k.slot + '|' + x];
-        return '<td' + (x === d.today ? ' class="is-today"' : '') + '><button type="button" class="jh-isi" data-k="' + k.slot + '|' + x + '">' +
-          (i ? '<strong>' + esc(i.judul) + '</strong>' + (i.penjelasan ? '<small>' + esc(i.penjelasan) + '</small>' : '') + (i.selesai_at ? '<small class="is-selesai">✓ Selesai</small>' : '')
-             : '<small>+ Isi</small>') + '</button></td>';
-      }).join('') + '</tr>';
+    tujuan.hidden = !d.ada;
+    if (!d.ada) { tabel.innerHTML = '<tbody><tr><td class="empty">Batch ini belum punya planning.</td></tr></tbody>'; return; }
+    tujuan.innerHTML = d.tujuan ? '<strong>' + esc(d.tujuan.judul) + '</strong><small>' + esc(d.tujuan.penjelasan) + '</small>' : '+ Tulis tujuan minggu ini';
+    tabel.innerHTML = '<thead><tr><th scope="col">Hari</th><th scope="col">Tugas</th>' + (d.orang.length ? d.orang.map(kolom).join('')
+      : kosong.map(function (n) { return '<th scope="col">Anak ' + n + '<br><small>Nama belum diisi</small></th>'; }).join('')) + '</tr></thead><tbody>' + h.map(function (x) {
+      var t = d.tugas[x];
+      return '<tr' + (x === d.today ? ' class="is-today"' : '') + '><th scope="row"><strong>' + MH.HARI[tgl(x).getDay()] + '</strong><small>' + pendek(x) + '</small></th>' +
+        '<td><button type="button" class="jh-isi" data-tgl="' + x + '">' + (t ? '<strong>' + esc(t.judul) + '</strong><small>' + esc(t.penjelasan) + '</small>' : '<small>+ Isi tugas</small>') + '</button></td>' +
+        (d.orang.length ? d.orang.map(function (o) {
+          var s = d.status[x + '|' + o.id];
+          return '<td>' + (s ? '<span class="jh-st is-' + s + '">' + STATUS[s] + '</span>' : '') + '</td>';
+        }) : kosong.map(function () { return '<td></td>'; })).join('') + '</tr>';
     }).join('') + '</tbody>';
   }
   function load(minggu) {
@@ -39,31 +39,28 @@
       d = x; err.hidden = true; render();
     }).catch(function (e) { err.innerHTML = '<div class="card">' + MH.errorHtml(e.message) + '</div>'; err.hidden = false; });
   }
-  function edit(slot, tanggal) {
-    var i = d.isi[slot + '|' + tanggal] || { judul: '', penjelasan: '' };
-    buka = { slot: slot, tanggal: tanggal };
-    var k = d.kursi.find(function (x) { return x.slot === slot; });
-    $('#rc-modal-title').textContent = slot ? k.fokus + ' · ' + MH.HARI[tgl(tanggal).getDay()] + ', ' + pendek(tanggal) : 'Tujuan minggu ini';
+  function simpan(isi) { return MH.api('api/rencanamagang.php', { method: 'PUT', body: Object.assign({ batch: Number(batch.value) }, isi) }); }
+  function edit(jenis, tanggal) {
+    var i = (jenis === 'minggu' ? d.tujuan : d.tugas[tanggal]) || { judul: '', penjelasan: '' };
+    buka = { jenis: jenis, tanggal: tanggal };
+    $('#rc-modal-title').textContent = jenis === 'minggu' ? 'Tujuan minggu ini' : MH.HARI[tgl(tanggal).getDay()] + ', ' + pendek(tanggal);
     form.elements.judul.value = i.judul; form.elements.penjelasan.value = i.penjelasan;
     fErr.hidden = true;
     MH.openModal(modal);
   }
-  tabel.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-k]');
-    if (b) edit(Number(b.dataset.k.split('|')[0]), b.dataset.k.split('|')[1]);
-  });
-  tujuan.addEventListener('click', function () { edit(0, d.senin); });
+  tabel.addEventListener('click', function (e) { var b = e.target.closest('[data-tgl]'); if (b) edit('hari', b.dataset.tgl); });
+  tujuan.addEventListener('click', function () { edit('minggu', d.senin); });
   tabel.addEventListener('change', function (e) {
-    var s = e.target.closest('[data-slot]');
-    if (!s || !s.value) return;
-    MH.api('api/rencanamagang.php', { method: 'PUT', body: { batch: Number(batch.value), slot: Number(s.dataset.slot), user_id: Number(s.value) } })
-      .catch(function (x) { MH.toast(x.message); }).then(function () { load(d.senin); });
+    var s = e.target.closest('[data-fokus]');
+    if (!s) return;
+    simpan({ user_id: Number(s.dataset.fokus), fokus: s.value }).then(function () { MH.toast('Fokus tersimpan'); })
+      .catch(function (x) { MH.toast(x.message); return load(d.senin); });
   });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var f = form.elements, btn = $('#rc-save');
     btn.disabled = true;
-    MH.api('api/rencanamagang.php', { method: 'PUT', body: { batch: Number(batch.value), slot: buka.slot, tanggal: buka.tanggal, judul: f.judul.value, penjelasan: f.penjelasan.value } })
+    simpan({ jenis: buka.jenis, tanggal: buka.tanggal, judul: f.judul.value, penjelasan: f.penjelasan.value })
       .then(function () { MH.closeModal(modal); return load(d.senin); })
       .catch(function (x) { fErr.innerHTML = MH.errorHtml(x.message); fErr.hidden = false; })
       .then(function () { btn.disabled = false; });

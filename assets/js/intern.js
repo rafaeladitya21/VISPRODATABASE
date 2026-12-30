@@ -1,4 +1,4 @@
-/* Halaman Intern — tab geser Content Plan ↔ Absensi ↔ Jurnal (satu halaman, isi semua tab dimuat sekali).
+/* Halaman Intern — tab geser Planning ↔ Absensi ↔ Jurnal (satu halaman, isi semua tab dimuat sekali).
    Tab tersimpan di URL (#rencana / #absensi / #jurnal) supaya bisa ditautkan & tetap saat dimuat ulang.
    Animasi geser dari assets/js/segmented.js (data-tabs-content). */
 (function () {
@@ -8,12 +8,12 @@
   var panes = { rencana: document.getElementById('in-rencana'), absensi: document.getElementById('in-absensi'), jurnal: document.getElementById('in-jurnal') };
   var actions = document.getElementById('in-actions');
   var SUB = {
-    rencana: 'Pekerjaan harian anak magang. Klik kotak untuk melihat atau mengubah.',
+    rencana: 'Tugas harian anak magang dan siapa yang sudah selesai. Klik tugasnya kalau mau diubah.',
     absensi: 'Kehadiran anak magang. Koreksi hanya oleh Admin, alasan wajib & tercatat.',
     jurnal: 'Jurnal harian anak magang — beri komentar, tandai dilihat.'
   };
 
-  // Batch berikutnya yang belum ada orangnya → Absensi & Jurnal diganti kartu "Belum ada anak magang"; Content Plan tetap tampil
+  // Batch berikutnya yang belum ada orangnya → Absensi & Jurnal diganti kartu "Belum ada anak magang"; Planning tetap tampil
   var batch = document.getElementById('in-batch'), kartuKosong = document.getElementById('in-kosong');
   var aktif = 'absensi';
   function kosong() { return !!kartuKosong && batch.selectedOptions[0].hasAttribute('data-kosong'); }

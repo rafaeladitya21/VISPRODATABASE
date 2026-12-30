@@ -105,7 +105,7 @@
   if (hist) MH.absenHistory(hist, (window.MH_DATA || {}).riwayat || []);
 })();
 
-/* Content Plan: centang kerjaan selesai (api/rencanamagang.php) */
+/* Planning: centang tugas selesai (api/rencanamagang.php) */
 (function () {
   'use strict';
   document.addEventListener('change', function (e) {

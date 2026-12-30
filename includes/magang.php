@@ -631,60 +631,37 @@ function magang_summary(array $intern, string $today): array
     ];
 }
 
-/* ---------- Content Plan (intern_kursi & intern_rencana) ---------- */
+/* ---------- Planning anak magang (intern_rencana, intern_selesai, intern_fokus) ---------- */
 
-/**
- * 4 posisi batch itu: [slot => [slot, fokus, user_id, name]]. Posisi yang belum dipilih Admin otomatis terisi
- * akun intern aktif di batch itu sesuai urutan akun dibuat, jadi anak baru langsung punya kerjaan.
- */
-function rencana_kursi(int $batch): array
-{
-    $st = db()->prepare('SELECT slot, fokus, user_id FROM intern_kursi WHERE batch = ? ORDER BY slot');
-    $st->execute([$batch]);
-    $kursi = $st->fetchAll();
-    $orang = array_column(rencana_orang($batch), 'name', 'id');
-    $sisa = array_values(array_diff(array_keys($orang), array_column($kursi, 'user_id')));
-    $out = [];
-    foreach ($kursi as $k) {
-        $uid = isset($orang[(int)$k['user_id']]) ? (int)$k['user_id'] : array_shift($sisa);
-        $out[(int)$k['slot']] = ['slot' => (int)$k['slot'], 'fokus' => $k['fokus'], 'user_id' => $uid, 'name' => $uid ? $orang[$uid] : null];
-    }
-    return $out;
-}
+const INTERN_FOKUS = ['video' => 'Video', 'foto' => 'Foto & Desain', 'kamera' => 'Kamera', 'ide' => 'Ide & Caption'];
 
-/** Akun intern aktif di satu batch: [[id, name]] urut akun dibuat */
+/** Akun intern aktif di satu batch + fokusnya, urut nama */
 function rencana_orang(int $batch): array
 {
-    $st = db()->prepare("SELECT id, name FROM users WHERE role = 'karyawan' AND tipe = 'intern' AND aktif = 1 AND batch = ? ORDER BY id");
+    $st = db()->prepare("SELECT u.id, u.name, u.magang_mulai AS mulai, f.fokus FROM users u LEFT JOIN intern_fokus f ON f.user_id = u.id
+                         WHERE u.role = 'karyawan' AND u.tipe = 'intern' AND u.aktif = 1 AND u.batch = ? ORDER BY u.name, u.id");
     $st->execute([$batch]);
-    return array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name']], $st->fetchAll());
+    return array_map(fn($r) => ['id' => (int)$r['id']] + $r, $st->fetchAll());
 }
 
-/** Posisi milik satu intern: [batch, slot, fokus] atau null */
-function rencana_posisi(int $userId): ?array
+/** Planning untuk Beranda satu intern: hari ini, yang belum selesai, berikutnya, tujuan minggu & fokusnya */
+function rencana_saya(int $userId, string $today): array
 {
-    $st = db()->prepare("SELECT batch FROM users WHERE id = ? AND tipe = 'intern' AND aktif = 1");
+    $st = db()->prepare("SELECT r.*, s.selesai_at FROM users u JOIN intern_rencana r ON r.batch = u.batch
+                         LEFT JOIN intern_selesai s ON s.rencana_id = r.id AND s.user_id = u.id
+                         WHERE u.id = ? AND u.tipe = 'intern' AND (r.jenis = 'minggu' OR r.tanggal >= u.magang_mulai) ORDER BY r.tanggal");
     $st->execute([$userId]);
-    $batch = (int)$st->fetchColumn();
-    foreach (rencana_kursi($batch) as $k) if ($k['user_id'] === $userId) return ['batch' => $batch, 'slot' => $k['slot'], 'fokus' => $k['fokus']];
-    return null;
-}
-
-/** Rencana milik satu intern untuk Beranda: hari ini, yang belum selesai, berikutnya, dan tujuan minggu (null = tanpa posisi) */
-function rencana_saya(int $userId, string $today): ?array
-{
-    $p = rencana_posisi($userId);
-    if (!$p) return null;
-    $st = db()->prepare('SELECT * FROM intern_rencana WHERE batch = ? AND slot = ? ORDER BY tanggal');
-    $st->execute([$p['batch'], $p['slot']]);
     $semua = $st->fetchAll();
-    $st = db()->prepare('SELECT judul, penjelasan FROM intern_rencana WHERE batch = ? AND slot = 0 AND tanggal = ?');
-    $st->execute([$p['batch'], date('Y-m-d', strtotime('monday this week', strtotime($today)))]);
-    return $p + [
-        'hari_ini' => array_values(array_filter($semua, fn($r) => $r['tanggal'] === $today))[0] ?? null,
-        'telat' => array_values(array_filter($semua, fn($r) => $r['tanggal'] < $today && !$r['selesai_at'])),
-        'berikut' => array_slice(array_values(array_filter($semua, fn($r) => $r['tanggal'] > $today)), 0, 5),
-        'minggu' => $st->fetch() ?: null,
+    $hari = array_filter($semua, fn($r) => $r['jenis'] === 'hari');
+    $senin = date('Y-m-d', strtotime('monday this week', strtotime($today)));
+    $st = db()->prepare('SELECT fokus FROM intern_fokus WHERE user_id = ?');
+    $st->execute([$userId]);
+    return [
+        'hari_ini' => array_values(array_filter($hari, fn($r) => $r['tanggal'] === $today))[0] ?? null,
+        'telat' => array_values(array_filter($hari, fn($r) => $r['tanggal'] < $today && !$r['selesai_at'])),
+        'berikut' => array_slice(array_values(array_filter($hari, fn($r) => $r['tanggal'] > $today)), 0, 3),
+        'minggu' => array_values(array_filter($semua, fn($r) => $r['jenis'] === 'minggu' && $r['tanggal'] === $senin))[0] ?? null,
+        'fokus' => INTERN_FOKUS[(string)$st->fetchColumn()] ?? null,
     ];
 }
 
