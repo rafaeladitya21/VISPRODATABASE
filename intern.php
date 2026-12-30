@@ -2,6 +2,7 @@
 /**
  * Intern — admin: satu halaman untuk Absensi & Jurnal anak magang, pindah lewat tab geser (#absensi / #jurnal).
  *   Absensi: rekap, statistik, catatan harian + koreksi (assets/js/absensi.js, absensi-stat.js)
+ *   Content Plan: jadwal kerja harian 3 posisi (assets/js/rencana-magang.js, api/rencanamagang.php)
  *   Jurnal : linimasa jurnal + komentar (assets/js/jurnal-magang.js)
  * absensi.php & jurnal-magang.php dialihkan ke sini.
  */
@@ -40,7 +41,8 @@ layout_start('Intern', 'intern');
 </header>
 
 <div class="in-bar fbu" id="in-bar">
-<div class="seg seg--count in-tabs" role="tablist" aria-label="Halaman Intern" id="in-tabs" data-tabs-content="#in-absensi, #in-jurnal">
+<div class="seg seg--count in-tabs" role="tablist" aria-label="Halaman Intern" id="in-tabs" data-tabs-content="#in-rencana, #in-absensi, #in-jurnal">
+  <button type="button" class="seg__btn" role="tab" id="in-tab-rencana" aria-selected="false" aria-controls="in-rencana" data-in-tab="rencana">Content Plan</button>
   <button type="button" class="seg__btn is-active" role="tab" id="in-tab-absensi" aria-selected="true" aria-controls="in-absensi" data-in-tab="absensi">Absensi</button>
   <button type="button" class="seg__btn" role="tab" id="in-tab-jurnal" aria-selected="false" aria-controls="in-jurnal" data-in-tab="jurnal">Jurnal <small class="num" id="in-unseen" hidden>0</small></button>
 </div>
@@ -104,6 +106,19 @@ layout_start('Intern', 'intern');
   <?php endif; ?>
 </div>
 <?php endif; ?>
+
+<div class="in-pane" id="in-rencana" role="tabpanel" aria-labelledby="in-tab-rencana" hidden>
+  <div class="ct-bar">
+    <div class="sc-nav">
+      <button class="btn-icon sc-nav__btn" type="button" id="rc-prev" aria-label="Minggu sebelumnya"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2 class="sc-nav__title" id="rc-title" aria-live="polite">&nbsp;</h2>
+      <button class="btn-icon sc-nav__btn" type="button" id="rc-next" aria-label="Minggu berikutnya"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+  </div>
+  <div id="rc-error" hidden></div>
+  <button type="button" class="rc-tujuan" id="rc-tujuan" hidden></button>
+  <section class="card card--flush"><div class="jh-scroll"><table class="jh" id="rc-table"><tbody><tr><td class="empty">Memuat…</td></tr></tbody></table></div></section>
+</div>
 
 <div class="in-pane" id="in-absensi" role="tabpanel" aria-labelledby="in-tab-absensi">
 <!-- Ringkasan per anak magang -->
@@ -227,6 +242,24 @@ layout_start('Intern', 'intern');
 </div>
 </div>
 
+<dialog class="modal" id="rc-modal" aria-labelledby="rc-modal-title">
+  <div class="window__bar">
+    <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="window__name" id="rc-modal-title"></span>
+    <button class="btn-icon modal__close" type="button" data-close aria-label="Tutup"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <form class="window__body adm-form" id="rc-form" novalidate autocomplete="off">
+    <div class="field"><label class="field__label" for="rc-judul" id="rc-l-judul">Pekerjaan</label><input class="input" id="rc-judul" name="judul" maxlength="150"></div>
+    <div class="field"><label class="field__label" for="rc-langkah" id="rc-l-langkah">Langkah (satu baris satu langkah)</label><textarea class="input" id="rc-langkah" name="langkah" rows="6" maxlength="2000"></textarea></div>
+    <div class="field" id="rc-f-target"><label class="field__label" for="rc-target">Hasil yang dituju</label><input class="input" id="rc-target" name="target" maxlength="300"></div>
+    <div id="rc-form-error" hidden></div>
+    <div class="modal__actions">
+      <button class="btn btn--secondary" type="button" data-close>Batal</button>
+      <button class="btn btn--primary" type="submit" id="rc-save">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog class="modal" id="ab-modal" aria-labelledby="ab-modal-title">
   <div class="window__bar">
     <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -284,4 +317,4 @@ layout_start('Intern', 'intern');
     <ul class="ab-map-legend" id="ab-map-list"></ul>
   </div>
 </dialog>
-<?php layout_end(['absensi.js', 'absensi-stat.js', 'jurnal-magang.js', 'intern.js'], ['today' => date('Y-m-d')]); ?>
+<?php layout_end(['absensi.js', 'absensi-stat.js', 'jurnal-magang.js', 'rencana-magang.js', 'intern.js'], ['today' => date('Y-m-d')]); ?>

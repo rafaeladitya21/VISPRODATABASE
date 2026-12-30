@@ -104,3 +104,17 @@
   var hist = $('#mg-hist');
   if (hist) MH.absenHistory(hist, (window.MH_DATA || {}).riwayat || []);
 })();
+
+/* Content Plan: centang kerjaan selesai (api/rencanamagang.php) */
+(function () {
+  'use strict';
+  document.addEventListener('change', function (e) {
+    var c = e.target.closest('[data-rencana]');
+    if (!c) return;
+    c.disabled = true;
+    MH.api('api/rencanamagang.php', { method: 'POST', body: { id: Number(c.dataset.rencana), selesai: c.checked } })
+      .then(function () { MH.toast(c.checked ? 'Ditandai selesai' : 'Ditandai belum selesai'); })
+      .catch(function (x) { c.checked = !c.checked; MH.toast(x.message); })
+      .then(function () { c.disabled = false; });
+  });
+})();

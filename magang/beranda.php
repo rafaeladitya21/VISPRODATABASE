@@ -19,6 +19,7 @@ try {
     $sum = magang_summary($me, $today);
     $riwayatAll = $me['mulai'] ? absen_rows($me, $me['mulai'], $today, $today) : [];
     $jurnalToday = jurnal_get($me['id'], $today);
+    $rencana = rencana_saya($me['id'], $today);   // Content Plan dari Admin (intern.php#rencana)
     $radius = radius_intern();
     $nextJob = job_berikutnya(jadwal_saya($me['id'], false));   // sumber sama dengan Jadwal Saya
     $pesan = trim(setting('pesan_semangat_intern')) ?: trim(setting('pesan_semangat'));
@@ -144,6 +145,29 @@ layout_start('Beranda & Absen', 'm-beranda');
     </div>
   </section>
 </div>
+
+<?php if ($rencana && ($rencana['hari_ini'] || $rencana['telat'] || $rencana['berikut'])): $ri = $rencana['hari_ini']; ?>
+<!-- Content Plan: kerjaan hari ini (api/rencanamagang.php · m-beranda.js) -->
+<section class="card fbu rc-hari" aria-labelledby="rc-hari-title">
+  <p class="card__sub"><?= e($rencana['fokus']) ?><?= $rencana['minggu'] ? ' · Tujuan minggu ini: ' . e($rencana['minggu']['judul']) : '' ?></p>
+  <h2 class="card__title" id="rc-hari-title"><?= $ri ? 'Kerjaan hari ini: ' . e($ri['judul']) : 'Hari ini tidak ada kerjaan terjadwal' ?></h2>
+  <?php if ($ri): ?>
+  <ol class="rc-langkah"><?php foreach ($ri['langkah'] as $l): ?><li><?= e($l) ?></li><?php endforeach; ?></ol>
+  <?php if ($ri['target'] !== ''): ?><p class="rc-target"><strong>Hasil yang dituju:</strong> <?= e($ri['target']) ?></p><?php endif; ?>
+  <label class="check"><input type="checkbox" data-rencana="<?= (int)$ri['id'] ?>"<?= $ri['selesai_at'] ? ' checked' : '' ?>><span>Sudah selesai</span></label>
+  <?php endif; ?>
+  <?php if ($rencana['telat']): ?>
+  <details class="rc-lain"><summary><?= count($rencana['telat']) ?> kerjaan sebelumnya belum selesai</summary>
+    <?php foreach ($rencana['telat'] as $t): ?><label class="check"><input type="checkbox" data-rencana="<?= (int)$t['id'] ?>"><span><?= e(tgl_id($t['tanggal'], false) . ' · ' . $t['judul']) ?></span></label><?php endforeach; ?>
+  </details>
+  <?php endif; ?>
+  <?php if ($rencana['berikut']): ?>
+  <details class="rc-lain"><summary>Kerjaan berikutnya</summary>
+    <ul><?php foreach ($rencana['berikut'] as $b): ?><li><strong><?= e(tgl_id($b['tanggal'])) ?></strong> · <?= e($b['judul']) ?></li><?php endforeach; ?></ul>
+  </details>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 
 <?php if ($nextJob): ?>
 <!-- Job berikutnya (dari Jadwal Saya; tanpa info honor). Disembunyikan bila tidak ada. -->

@@ -1,28 +1,28 @@
-/* Halaman Intern — tab geser Absensi ↔ Jurnal (satu halaman, isi kedua tab dimuat sekali).
-   Tab tersimpan di URL (#absensi / #jurnal) supaya bisa ditautkan & tetap saat dimuat ulang.
+/* Halaman Intern — tab geser Content Plan ↔ Absensi ↔ Jurnal (satu halaman, isi semua tab dimuat sekali).
+   Tab tersimpan di URL (#rencana / #absensi / #jurnal) supaya bisa ditautkan & tetap saat dimuat ulang.
    Animasi geser dari assets/js/segmented.js (data-tabs-content). */
 (function () {
   'use strict';
   var tabs = document.getElementById('in-tabs');
   if (!tabs) return;
-  var panes = { absensi: document.getElementById('in-absensi'), jurnal: document.getElementById('in-jurnal') };
+  var panes = { rencana: document.getElementById('in-rencana'), absensi: document.getElementById('in-absensi'), jurnal: document.getElementById('in-jurnal') };
   var actions = document.getElementById('in-actions');
   var SUB = {
+    rencana: 'Pekerjaan harian anak magang. Klik kotak untuk melihat atau mengubah.',
     absensi: 'Kehadiran anak magang. Koreksi hanya oleh Admin, alasan wajib & tercatat.',
     jurnal: 'Jurnal harian anak magang — beri komentar, tandai dilihat.'
   };
 
-  // Batch berikutnya yang belum ada orangnya → hanya kartu "Belum ada anak magang", tanpa tab & isi
+  // Batch berikutnya yang belum ada orangnya → Absensi & Jurnal diganti kartu "Belum ada anak magang"; Content Plan tetap tampil
   var batch = document.getElementById('in-batch'), kartuKosong = document.getElementById('in-kosong');
   var aktif = 'absensi';
   function kosong() { return !!kartuKosong && batch.selectedOptions[0].hasAttribute('data-kosong'); }
 
   function pilih(name, push) {
-    if (!panes[name]) name = 'absensi';
+    if (!panes[name]) name = kosong() ? 'rencana' : 'absensi';
     aktif = name;
-    var k0 = kosong();
+    var k0 = kosong() && name !== 'rencana';
     if (kartuKosong) kartuKosong.hidden = !k0;
-    document.getElementById('in-bar').hidden = k0;
     document.getElementById('in-sub').hidden = k0;
     tabs.querySelectorAll('[data-in-tab]').forEach(function (b) {
       var on = b.dataset.inTab === name;
@@ -68,5 +68,5 @@
     salin();
   }
 
-  pilih(location.hash.slice(1) || 'absensi', false);
+  pilih(location.hash.slice(1), false);
 })();

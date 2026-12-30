@@ -631,6 +631,63 @@ function magang_summary(array $intern, string $today): array
     ];
 }
 
+/* ---------- Content Plan (intern_kursi & intern_rencana) ---------- */
+
+/**
+ * 3 posisi batch itu: [slot => [slot, fokus, user_id, name]]. Posisi yang belum dipilih Admin otomatis terisi
+ * akun intern aktif di batch itu sesuai urutan akun dibuat, jadi anak baru langsung punya kerjaan.
+ */
+function rencana_kursi(int $batch): array
+{
+    $st = db()->prepare('SELECT slot, fokus, user_id FROM intern_kursi WHERE batch = ? ORDER BY slot');
+    $st->execute([$batch]);
+    $kursi = $st->fetchAll();
+    $orang = array_column(rencana_orang($batch), 'name', 'id');
+    $sisa = array_values(array_diff(array_keys($orang), array_column($kursi, 'user_id')));
+    $out = [];
+    foreach ($kursi as $k) {
+        $uid = isset($orang[(int)$k['user_id']]) ? (int)$k['user_id'] : array_shift($sisa);
+        $out[(int)$k['slot']] = ['slot' => (int)$k['slot'], 'fokus' => $k['fokus'], 'user_id' => $uid, 'name' => $uid ? $orang[$uid] : null];
+    }
+    return $out;
+}
+
+/** Akun intern aktif di satu batch: [[id, name]] urut akun dibuat */
+function rencana_orang(int $batch): array
+{
+    $st = db()->prepare("SELECT id, name FROM users WHERE role = 'karyawan' AND tipe = 'intern' AND aktif = 1 AND batch = ? ORDER BY id");
+    $st->execute([$batch]);
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name']], $st->fetchAll());
+}
+
+/** Posisi milik satu intern: [batch, slot, fokus] atau null */
+function rencana_posisi(int $userId): ?array
+{
+    $st = db()->prepare("SELECT batch FROM users WHERE id = ? AND tipe = 'intern' AND aktif = 1");
+    $st->execute([$userId]);
+    $batch = (int)$st->fetchColumn();
+    foreach (rencana_kursi($batch) as $k) if ($k['user_id'] === $userId) return ['batch' => $batch, 'slot' => $k['slot'], 'fokus' => $k['fokus']];
+    return null;
+}
+
+/** Rencana milik satu intern untuk Beranda: hari ini, yang belum selesai, berikutnya, dan tujuan minggu (null = tanpa posisi) */
+function rencana_saya(int $userId, string $today): ?array
+{
+    $p = rencana_posisi($userId);
+    if (!$p) return null;
+    $st = db()->prepare('SELECT * FROM intern_rencana WHERE batch = ? AND slot = ? ORDER BY tanggal');
+    $st->execute([$p['batch'], $p['slot']]);
+    $semua = array_map(fn($r) => ['langkah' => array_values(array_filter(explode("\n", $r['langkah'])))] + $r, $st->fetchAll());
+    $st = db()->prepare('SELECT judul, langkah FROM intern_rencana WHERE batch = ? AND slot = 0 AND tanggal = ?');
+    $st->execute([$p['batch'], date('Y-m-d', strtotime('monday this week', strtotime($today)))]);
+    return $p + [
+        'hari_ini' => array_values(array_filter($semua, fn($r) => $r['tanggal'] === $today))[0] ?? null,
+        'telat' => array_values(array_filter($semua, fn($r) => $r['tanggal'] < $today && !$r['selesai_at'])),
+        'berikut' => array_slice(array_values(array_filter($semua, fn($r) => $r['tanggal'] > $today)), 0, 5),
+        'minggu' => $st->fetch() ?: null,
+    ];
+}
+
 /* ---------- Data Absensi untuk Admin (api/absensi.php & absensi-cetak.php) ---------- */
 
 /** Rentang dari parameter: tanggal tunggal atau satu bulan */
