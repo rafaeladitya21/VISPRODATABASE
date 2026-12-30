@@ -68,7 +68,7 @@
       if (t.khusus) meta.push(t.khusus + ' fee khusus');
       return '<tr' + (t.aktif ? '' : ' class="muted"') + '>' +
         '<td class="strong">' + esc(t.nama) + (meta.length ? '<br><small class="muted">' + esc(meta.join(' · ')) + '</small>' : '') + '</td>' +
-        '<td class="r">' + MH.rupiah(t.fee_per_hari) + '</td>' +
+        '<td class="r">' + (t.fee_per_hari ? MH.rupiah(t.fee_per_hari) : '<span class="muted">Belum diisi</span>') + '</td>' +
         '<td>' + esc(SATUAN[t.satuan]) + '</td>' +
         '<td><span class="badge' + (t.aktif ? '' : ' badge--muted') + '">' + (t.aktif ? 'Aktif' : 'Nonaktif') + '</span></td>' +
         '<td><div class="adm-actions">' +

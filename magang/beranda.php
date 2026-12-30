@@ -155,6 +155,7 @@ layout_start('Beranda & Absen', 'm-beranda');
   <?php if ($ri['penjelasan'] !== ''): ?><p class="rc-penjelasan"><?= e($ri['penjelasan']) ?></p><?php endif; ?>
   <label class="check"><input type="checkbox" data-rencana="<?= (int)$ri['id'] ?>"<?= $ri['selesai_at'] ? ' checked' : '' ?>><span>Sudah selesai</span></label>
   <?php endif; ?>
+  <?php if ($rencana['minggu'] && $rencana['minggu']['penjelasan'] !== ''): ?><p class="card__sub"><?= e($rencana['minggu']['penjelasan']) ?></p><?php endif; ?>
   <?php if ($rencana['telat']): ?>
   <details class="rc-lain"><summary><?= count($rencana['telat']) ?> kerjaan sebelumnya belum selesai</summary>
     <?php foreach ($rencana['telat'] as $t): ?><label class="check"><input type="checkbox" data-rencana="<?= (int)$t['id'] ?>"><span><?= e(tgl_id($t['tanggal'], false) . ' · ' . $t['judul']) ?></span></label><?php endforeach; ?>

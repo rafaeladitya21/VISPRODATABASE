@@ -1442,24 +1442,24 @@ const MH_MIGRATIONS = [
             (VALUES (1, 'Ngurus NAS'), (2, 'Edit Video'), (3, 'Foto & Desain'), (4, 'Posting & Caption')) AS v(slot, fokus);
         INSERT INTO intern_rencana (batch, tanggal, slot, judul, penjelasan)
           SELECT b.batch, v.tanggal, v.slot, v.judul, v.penjelasan FROM _batch_baru b, (VALUES
-          (DATE '2027-01-04', 0, 'Kenalan dulu', 'Belum ada kerjaan konten. Kenal dulu sama orang-orang di rental dan kantor, tahu siapa ngurus apa, dan nggak sungkan kalau mau tanya.'),
+          (DATE '2027-01-04', 0, 'Kenalan, terus mulai coba-coba', 'Hari pertama kenalan dulu sama orang rental dan kantor. Habis itu bebas mau lihat isi NAS, ngedit, atau bantu di rental. Jadwalnya patokan aja, mau ngedit atau ngerjain yang lain dulu juga boleh. Kalau ada pemasangan Jimmy Jib, boleh ikut masang atau belajar jadi operatornya bareng kru.'),
           (DATE '2027-01-07', 1, 'Kenalan sama semua orang', 'Keliling rental dan kantor bareng teman-temanmu. Salaman, sebut nama, terus tanya mereka sehari-hari ngurus apa. Catat namanya biar nggak lupa.'),
           (DATE '2027-01-07', 2, 'Kenalan sama semua orang', 'Keliling rental dan kantor bareng teman-temanmu. Salaman, sebut nama, terus tanya mereka sehari-hari ngurus apa. Catat namanya biar nggak lupa.'),
           (DATE '2027-01-07', 3, 'Kenalan sama semua orang', 'Keliling rental dan kantor bareng teman-temanmu. Salaman, sebut nama, terus tanya mereka sehari-hari ngurus apa. Catat namanya biar nggak lupa.'),
           (DATE '2027-01-07', 4, 'Kenalan sama semua orang', 'Keliling rental dan kantor bareng teman-temanmu. Salaman, sebut nama, terus tanya mereka sehari-hari ngurus apa. Catat namanya biar nggak lupa.'),
-          (DATE '2027-01-08', 1, 'Ikut orang gudang', 'Temani tim gudang seharian. Lihat cara mereka nyiapin barang yang mau disewa dan ngecek barang yang balik. Kalau diminta bantu, bantu.'),
-          (DATE '2027-01-08', 2, 'Ikut orang gudang', 'Temani tim gudang seharian. Tanya nama kamera, lensa, sama lampu yang sering keluar, biar nanti nggak bingung waktu pegang alat.'),
-          (DATE '2027-01-08', 3, 'Duduk bareng CS rental', 'Temani yang jaga di depan. Dengerin cara mereka ngobrol sama customer dan catat apa saja yang sering ditanyain.'),
-          (DATE '2027-01-08', 4, 'Duduk bareng CS rental', 'Temani yang jaga di depan. Lihat alur orang nyewa dari datang, pilih barang, sampai barangnya dibawa pulang.'),
-          (DATE '2027-01-09', 1, 'Gantian ke CS rental', 'Hari ini tukeran. Temani yang jaga di depan dan lihat cara mereka ngelayanin customer dari awal sampai selesai.'),
-          (DATE '2027-01-09', 2, 'Gantian ke CS rental', 'Hari ini tukeran. Temani yang jaga di depan dan catat alat apa yang paling sering dicari orang.'),
-          (DATE '2027-01-09', 3, 'Gantian ke gudang', 'Hari ini tukeran. Ikut tim gudang, belajar nama-nama alat dan cara megangnya yang benar.'),
-          (DATE '2027-01-09', 4, 'Gantian ke gudang', 'Hari ini tukeran. Ikut tim gudang, lihat cara barang dicek sebelum keluar dan waktu balik.'),
-          (DATE '2027-01-10', 1, 'Kenalan sama NAS', 'NAS itu tempat nyimpan semua file kantor, isinya sekitar 4 tera. Minta diajarin cara bukanya. Hari ini lihat-lihat dulu, jangan hapus atau pindah apa pun.'),
-          (DATE '2027-01-10', 2, 'Kenalan sama tim event', 'Ngobrol sama orang yang biasa pegang kamera dan ngedit. Tanya kerjaan mereka kalau lagi ada event, terus lihat contoh hasilnya.'),
-          (DATE '2027-01-10', 3, 'Lihat isi Instagram kantor', 'Buka Instagram Visual Production dan scroll dari atas sampai bawah. Catat mana yang kamu suka dan mana yang menurutmu kurang.'),
-          (DATE '2027-01-10', 4, 'Cerita bareng habis kenalan', 'Ajak tiga temanmu duduk sebentar bareng mentor. Cerita empat hari ini ketemu siapa saja, dan tanya hal yang masih bingung.'),
-          (DATE '2027-01-11', 0, 'Bongkar isi NAS', 'Cari tahu isi NAS ada apa saja, pilih yang bagus, terus bikin konten dump pertama. File asli jangan dihapus, kerjanya pakai salinan.'),
+          (DATE '2027-01-08', 1, 'Kenalan sama NAS', 'NAS itu tempat nyimpan semua file kantor, isinya sekitar 4 tera. Minta diajarin cara bukanya, terus lihat-lihat isinya. Jangan hapus atau pindah apa pun.'),
+          (DATE '2027-01-08', 2, 'Nonton video di NAS', 'Buka beberapa video event lama dan tonton. Catat mana yang menurutmu seru, nanti bisa jadi bahan ngedit.'),
+          (DATE '2027-01-08', 3, 'Lihat foto di NAS', 'Buka beberapa folder foto event. Pilih yang kamu suka dan salin ke folder kerjamu, yang asli biarin di tempatnya.'),
+          (DATE '2027-01-08', 4, 'Lihat isi Instagram kantor', 'Buka Instagram Visual Production dan scroll dari atas sampai bawah. Catat mana yang kamu suka dan mana yang menurutmu kurang.'),
+          (DATE '2027-01-09', 1, 'Bebas: bantu rental atau lihat NAS', 'Pilih sendiri hari ini mau bantu di gudang rental atau lanjut lihat isi NAS. Kalau lagi ada pemasangan Jimmy Jib, boleh ikut.'),
+          (DATE '2027-01-09', 2, 'Bebas: coba ngedit', 'Ambil video dari NAS dan coba edit sesukamu. Ini latihan, jadi nggak harus langsung bagus.'),
+          (DATE '2027-01-09', 3, 'Bebas: coba bikin foto dump', 'Pakai foto yang kemarin kamu pilih dan susun jadi foto dump. Ini latihan, bebas mau gaya apa.'),
+          (DATE '2027-01-09', 4, 'Bebas: cari ide konten', 'Cari konten yang kamu suka di Instagram atau TikTok. Simpan idenya, atau bantu temanmu ngedit juga boleh.'),
+          (DATE '2027-01-10', 1, 'Lanjut yang kemarin', 'Terusin yang kemarin kamu pilih. Kalau sudah selesai, tanya temanmu ada yang perlu dibantu nggak.'),
+          (DATE '2027-01-10', 2, 'Lanjut ngedit', 'Terusin editanmu kemarin sampai jadi satu video. Kalau bosan, boleh ganti bahan.'),
+          (DATE '2027-01-10', 3, 'Lanjut foto dump', 'Beresin foto dump kemarin. Kalau sudah jadi, coba bikin satu lagi dari event yang beda.'),
+          (DATE '2027-01-10', 4, 'Ngobrol bareng soal minggu depan', 'Ajak tiga temanmu duduk sebentar bareng mentor. Tunjukin hasil coba-cobanya, terus tanya hal yang masih bingung.'),
+          (DATE '2027-01-11', 0, 'Bongkar isi NAS', 'Cari tahu isi NAS ada apa saja, pilih yang bagus, terus bikin konten dump pertama. File asli jangan dihapus, kerjanya pakai salinan. Jadwalnya patokan aja, mau ngedit atau ngerjain yang lain dulu juga boleh. Kalau ada pemasangan Jimmy Jib, boleh ikut masang atau belajar jadi operatornya bareng kru.'),
           (DATE '2027-01-11', 1, 'Catat isi NAS', 'Buka folder satu-satu dan tulis di sheet: nama event, tahun, isinya foto atau video. Nggak usah dibuka semua filenya, cukup tahu garis besarnya.'),
           (DATE '2027-01-11', 2, 'Cari video yang menarik', 'Buka beberapa folder event dan cari video yang enak dilihat. Tulis nama file sama menit keberapa, biar gampang dicari lagi.'),
           (DATE '2027-01-11', 3, 'Cari foto yang menarik', 'Buka beberapa folder event dan pilih foto yang bagus. Salin ke folder kerja, yang asli biarin di tempatnya.'),
@@ -1484,7 +1484,7 @@ const MH_MIGRATIONS = [
           (DATE '2027-01-17', 2, 'Tabung satu video', 'Edit satu video lagi buat simpanan. Jadi kalau ada hari sibuk, tetap ada yang bisa diposting.'),
           (DATE '2027-01-17', 3, 'Tabung satu foto dump', 'Siapin satu foto dump lagi dari event yang beda. Simpan di folder siap posting.'),
           (DATE '2027-01-17', 4, 'Ngobrolin minggu ini', 'Kumpul berempat sama mentor. Bahas postingan mana yang rame, mana yang sepi, dan minggu depan mau posting apa.'),
-          (DATE '2027-01-18', 0, 'Mulai rutin posting', 'Tiap hari kerja usahakan ada yang naik, bahannya dari NAS. Satu event bisa jadi beberapa konten.'),
+          (DATE '2027-01-18', 0, 'Mulai rutin posting', 'Tiap hari kerja usahakan ada yang naik, bahannya dari NAS. Satu event bisa jadi beberapa konten. Jadwalnya patokan aja, mau ngedit atau ngerjain yang lain dulu juga boleh. Kalau ada pemasangan Jimmy Jib, boleh ikut masang atau belajar jadi operatornya bareng kru.'),
           (DATE '2027-01-18', 1, 'Siapin bahan event pertama', 'Buka folder event pertama yang sudah dipilih. Ambil foto dan video terbaiknya, terus bagi ke yang ngedit dan yang ngurus foto.'),
           (DATE '2027-01-18', 2, 'Edit video event pertama', 'Bikin video 20 sampai 30 detik yang nunjukin suasana acaranya. Taruh bagian paling seru di depan.'),
           (DATE '2027-01-18', 3, 'Bikin foto dump event pertama', 'Pilih 8 sampai 10 foto dari event yang sama. Campur foto suasana, detail, sama kru.'),
@@ -1509,7 +1509,7 @@ const MH_MIGRATIONS = [
           (DATE '2027-01-24', 2, 'Tabung satu video', 'Selesaikan satu video buat simpanan minggu depan. Bahannya bebas, asal sudah boleh diposting.'),
           (DATE '2027-01-24', 3, 'Tabung satu foto dump', 'Siapin satu foto dump buat simpanan. Coba tema bebas, misalnya semua foto malam atau semua foto dari atas.'),
           (DATE '2027-01-24', 4, 'Ngobrolin minggu ini', 'Kumpul berempat sama mentor. Lihat postingan paling rame, terus tentuin mau bikin yang mirip apa minggu depan.'),
-          (DATE '2027-01-25', 0, 'Bikin yang rame lagi', 'Lihat konten yang kemarin paling rame, terus bikin lagi pakai event lain. Akhir minggu ini rekap sebulan.'),
+          (DATE '2027-01-25', 0, 'Bikin yang rame lagi', 'Lihat konten yang kemarin paling rame, terus bikin lagi pakai event lain. Akhir minggu ini rekap sebulan. Jadwalnya patokan aja, mau ngedit atau ngerjain yang lain dulu juga boleh. Kalau ada pemasangan Jimmy Jib, boleh ikut masang atau belajar jadi operatornya bareng kru.'),
           (DATE '2027-01-25', 1, 'Siapin bahan event ketiga', 'Ambil bahan dari event ketiga. Utamain yang jenisnya mirip sama konten yang kemarin rame.'),
           (DATE '2027-01-25', 2, 'Edit video event ketiga', 'Pakai gaya video yang kemarin paling banyak ditonton. Panjangnya cukup 20 detik.'),
           (DATE '2027-01-25', 3, 'Bikin foto dump event ketiga', 'Pilih 10 foto dari event ketiga. Minta satu temanmu pilih foto pertamanya, biar nggak cuma seleramu.'),
@@ -1534,7 +1534,7 @@ const MH_MIGRATIONS = [
           (DATE '2027-01-31', 2, 'Tunjukin video rangkuman', 'Putar video rangkuman Januari di depan mentor. Catat masukannya buat bulan depan.'),
           (DATE '2027-01-31', 3, 'Tunjukin foto dan desain', 'Pilih 3 hasil terbaikmu dan ceritain kenapa kamu bikin begitu. Catat masukan dari mentor.'),
           (DATE '2027-01-31', 4, 'Ceritain hasil sebulan', 'Tunjukin postingan mana yang paling rame dan paling sepi. Habis itu bahas bareng, bulan depan mau posting apa.'),
-          (DATE '2027-02-01', 0, 'Mulai jalan sendiri', 'Kalian sudah tahu caranya, jadi minggu ini coba atur sendiri. Ada Imlek tanggal 6 Februari dan nyicil bahan buat puasa.'),
+          (DATE '2027-02-01', 0, 'Mulai jalan sendiri', 'Kalian sudah tahu caranya, jadi minggu ini coba atur sendiri. Ada Imlek tanggal 6 Februari dan nyicil bahan buat puasa. Jadwalnya patokan aja, mau ngedit atau ngerjain yang lain dulu juga boleh. Kalau ada pemasangan Jimmy Jib, boleh ikut masang atau belajar jadi operatornya bareng kru.'),
           (DATE '2027-02-01', 1, 'Cari bahan Imlek dan puasa', 'Cari di NAS event yang nyambung sama Imlek atau Ramadan. Kalau nggak ada, catat, nanti kita foto sendiri.'),
           (DATE '2027-02-01', 2, 'Pilih ide video sendiri', 'Cari satu ide dari isi NAS yang pengin banget kamu bikin. Ceritain ke mentor sebelum mulai ngedit.'),
           (DATE '2027-02-01', 3, 'Bikin ucapan Imlek', 'Bikin satu gambar ucapan Imlek yang simpel. Cek tulisannya dua kali sebelum dikasih ke mentor.'),
@@ -1560,6 +1560,14 @@ const MH_MIGRATIONS = [
           (DATE '2027-02-07', 3, 'Tunjukin hasil terbaikmu', 'Tunjukin 5 hasil pilihanmu ke mentor. Tanya apa yang perlu dibagusin bulan depan.'),
           (DATE '2027-02-07', 4, 'Susun rencana bulan depan', 'Kumpul berempat dan susun mau posting apa sebulan ke depan. Kasih ke mentor buat dicek.')
           ) AS v(tanggal, slot, judul, penjelasan);
+        SQL,
+
+    // 65 — Tarif output Jimmy Jib: pemasangan & operator dipisah karena harganya beda. Fee 0 = belum diatur (Pengaturan › Tarif output).
+    65 => <<<'SQL'
+        INSERT INTO tarif_output (tipe, nama, fee_per_hari, satuan, aktif, sort_order)
+        SELECT t.tipe, n.nama, 0, 'hari', 1, (SELECT COALESCE(MAX(sort_order), 0) FROM tarif_output) + n.urut
+          FROM (VALUES ('inhouse'), ('freelance')) AS t(tipe), (VALUES ('PEMASANGAN JIMMY JIB', 1), ('OPERATOR JIMMY JIB', 2)) AS n(nama, urut)
+         WHERE NOT EXISTS (SELECT 1 FROM tarif_output x WHERE x.tipe = t.tipe AND x.nama = n.nama);
         SQL,
 ];
 
