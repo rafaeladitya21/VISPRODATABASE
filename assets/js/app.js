@@ -220,7 +220,7 @@
   /**
    * Kartu jurnal: tanggal, jumlah kegiatan, badge keterangan, daftar kegiatan, cerita, chip link,
    * komentar mentor/admin (atau "Menunggu dilihat mentor" / "Dilihat").
-   * opts.head = HTML tambahan di header (mis. nama intern di halaman admin)
+   * opts.tanpaKaki = tanpa komentar / status dilihat. opts.head = HTML tambahan di header (mis. nama intern di halaman admin)
    */
   MH.jurnalCard = function (j, opts) {
     opts = opts || {};
@@ -246,7 +246,7 @@
       '<ol class="jr-card__list">' + j.kegiatan.map(function (k) { return '<li>' + esc(k) + '</li>'; }).join('') + '</ol>' +
       (j.cerita ? '<p class="jr-card__story">' + esc(j.cerita) + '</p>' : '') +
       (links ? '<div class="jr-card__links">' + links + '</div>' : '') +
-      '<footer class="jr-card__foot">' + foot + '</footer>' +
+      (opts.tanpaKaki ? '' : '<footer class="jr-card__foot">' + foot + '</footer>') +
     '</article>';
   };
 

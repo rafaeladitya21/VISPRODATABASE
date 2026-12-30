@@ -60,6 +60,7 @@ function sidebar_menu(string $area): array
             'akun-karyawan' => ['Akun Karyawan', 'akun-karyawan.php', 'badge'],
             'slip-gaji'     => ['Slip Gaji',     'slip-gaji.php',     'receipt'],
             'intern'        => ['Intern',        'intern.php',        'clock'],
+            'jurnal-harian' => ['Jurnal Harian', 'jurnal-harian.php', 'book'],
         ],
     ];
 }

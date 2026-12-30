@@ -546,18 +546,40 @@ function jurnal_input(array $in): array
     return [$keg, $ket, $cerita === '' ? null : $cerita, $links];
 }
 
-/** Simpan jurnal HARI INI (tanggal server) — dibuat baru atau diubah. */
-function jurnal_save_today(array $intern, array $in): array
+/** Jurnal harian SEMUA crew (in-house, freelance, intern) dimulai tanggal ini; sejak itu hari Rabu libur jurnal. */
+const JURNAL_HARIAN_MULAI = '2027-01-01';
+
+function jurnal_libur(string $ymd): bool
+{
+    return $ymd >= JURNAL_HARIAN_MULAI && !is_workday($ymd);
+}
+
+/** Alasan jurnal intern hari ini tertutup, null = boleh diisi */
+function jurnal_tutup(array $intern, string $today): ?string
+{
+    if (!in_periode($intern, $today)) return 'Jurnal hanya bisa diisi selama periode magang.';
+    return jurnal_libur($today) ? 'Hari Rabu libur, tidak perlu mengisi jurnal.' : null;
+}
+
+/** Alasan jurnal in-house / freelance hari ini tertutup, null = boleh diisi */
+function jurnal_tutup_karyawan(string $today): ?string
+{
+    if ($today < JURNAL_HARIAN_MULAI) return 'Jurnal harian dimulai ' . tgl_id(JURNAL_HARIAN_MULAI, false) . '.';
+    return jurnal_libur($today) ? 'Hari Rabu libur, tidak perlu mengisi jurnal.' : null;
+}
+
+/** Simpan jurnal HARI INI (tanggal server) — dibuat baru atau diubah. $tutup = alasan ditolak (jurnal_tutup*) */
+function jurnal_save_today(int $userId, array $in, ?string $tutup): array
 {
     $today = server_now()['tanggal'];
-    if (!in_periode($intern, $today)) throw new DomainException('Jurnal hanya bisa diisi selama periode magang.');
+    if ($tutup !== null) throw new DomainException($tutup);
     [$keg, $ket, $cerita, $links] = jurnal_input($in);
     db()->prepare("INSERT INTO jurnal (user_id, tanggal, kegiatan, keterangan, cerita, links)
                    VALUES (?, CURRENT_DATE, ?::jsonb, ?, ?, ?::jsonb)
                    ON CONFLICT (user_id, tanggal) DO UPDATE SET kegiatan = EXCLUDED.kegiatan, keterangan = EXCLUDED.keterangan,
                        cerita = EXCLUDED.cerita, links = EXCLUDED.links")
-        ->execute([$intern['id'], json_encode($keg, JSON_UNESCAPED_UNICODE), $ket, $cerita, json_encode($links, JSON_UNESCAPED_SLASHES)]);
-    return jurnal_get($intern['id'], $today);
+        ->execute([$userId, json_encode($keg, JSON_UNESCAPED_UNICODE), $ket, $cerita, json_encode($links, JSON_UNESCAPED_SLASHES)]);
+    return jurnal_get($userId, $today);
 }
 
 /** Tanggal yang punya jurnal [tanggal => true] dalam rentang */

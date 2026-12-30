@@ -1402,6 +1402,12 @@ const MH_MIGRATIONS = [
         CREATE INDEX idx_tugas_klien_respon ON tugas_klien_respon (tugas_id, id DESC);
         ALTER TABLE tugas_klien_respon ENABLE ROW LEVEL SECURITY;
         SQL,
+
+    // 63 — Jurnal Harian (jurnal-harian.php): Admin yang fitur Intern-nya dimatikan juga tidak langsung mendapat menu ini.
+    63 => <<<'SQL'
+        UPDATE users SET fitur_off = fitur_off || '["jurnal-harian"]'::jsonb
+         WHERE role = 'admin' AND fitur_off @> '["intern"]'::jsonb AND NOT fitur_off @> '["jurnal-harian"]'::jsonb;
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */

@@ -7379,3 +7379,41 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 .pp-klien { font-weight: 600; color: #2563EB; }
 :root[data-theme="dark"] .pp-klien { color: #60A5FA; }
 .pp-c__act .pp-link { margin-right: 6px; }
+
+/* ---------------------------------------------------------
+   Jurnal Harian: sheet Admin (jurnal-harian.php) + kartu isian di Beranda karyawan
+   --------------------------------------------------------- */
+.jh-scroll { overflow: auto; max-height: calc(100vh - 220px); min-height: 240px; }
+.jh { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.jh th, .jh td { min-width: 160px; padding: 0; vertical-align: top; text-align: left; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.jh :is(th, td):last-child { border-right: 0; }
+.jh thead th { position: sticky; top: 0; z-index: 2; padding: 10px 12px; font-size: 13px; background: var(--soft); }
+.jh small { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.jh tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 170px; max-width: 200px; background: var(--white); }
+.jh thead tr > th:first-child { z-index: 3; background: var(--soft); }
+.jh tbody th { padding: 10px 12px; }
+.jh tbody th :is(strong, small) { display: block; }
+.jh thead th.is-today { box-shadow: inset 0 -2px 0 var(--ink); }
+.jh td.is-today { background: var(--soft); }
+.jh-isi { display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 64px; padding: 10px 12px; font: inherit; line-height: 1.4; text-align: left; color: var(--ink); background: none; border: 0; cursor: pointer; }
+.jh-isi:hover { background: var(--line-2); }
+.jh-isi:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.jh-isi span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.jh-isi small.is-kendala { font-weight: 700; color: var(--red); }
+.jh-isi small.is-proses { font-weight: 700; color: var(--text-2); }
+.jh-st { display: block; padding: 10px 12px; font-size: 12px; color: var(--placeholder); }
+.jh-st:is(.is-izin, .is-sakit) { font-weight: 600; color: var(--text-2); }
+.jh-modal { width: min(560px, calc(100vw - 32px)); }
+.jh-modal .jr-card { padding: 0; background: none; border: 0; box-shadow: none; }
+.kj { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+.kj-form { display: flex; flex-direction: column; gap: 14px; }
+.kj-form[hidden] { display: none; }
+.kj-form .btn { align-self: flex-start; }
+.kj-baris { display: grid; grid-template-columns: 180px 1fr; gap: 14px; }
+.kj-list { margin: 0 0 14px; padding-left: 20px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .kj-baris { grid-template-columns: 1fr; }
+  .kj-form .btn { align-self: stretch; }
+  .kj .input { font-size: 16px; }
+  .jh tr > th:first-child { min-width: 112px; max-width: 112px; }
+}

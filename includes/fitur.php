@@ -24,6 +24,7 @@ const FITUR_ADMIN = [
     'akun-karyawan' => ['Akun Karyawan',          ['akun-karyawan'],                               ['staff']],
     'slip-gaji'     => ['Slip Gaji',              ['slip-gaji', 'slip-cetak'],                     ['payroll']],
     'intern'        => ['Intern',                 ['intern', 'absensi', 'absensi-cetak', 'jurnal-magang', 'surat-ortu'], ['absensi', 'jurnalmagang']],
+    'jurnal-harian' => ['Jurnal Harian',          ['jurnal-harian'],                               ['jurnalharian']],
     'pengaturan'    => ['Pengaturan',             ['pengaturan', 'harga-alat'],                    ['settings', 'tarif', 'security']],
     'alur'          => ['Alur Kerja',             ['alur'],                                        []],
     // Tanpa halaman sendiri: dimatikan → menu Transaksi disembunyikan (Transaksi = Input Transaksi Customer saja)

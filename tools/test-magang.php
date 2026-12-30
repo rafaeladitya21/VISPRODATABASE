@@ -26,6 +26,13 @@ check('Area intern = magang (bukan karyawan / admin)', user_area(['role' => 'kar
 check('Label tipe Intern', tipe_label('intern'), 'Intern');
 check('Intern tidak termasuk tipe bergaji', in_array('intern', TIPE_BERGAJI, true), false);
 
+echo "\nJurnal harian semua crew (mulai 1 Januari 2027, Rabu libur)\n";
+check('31 Des 2026 belum dibuka untuk karyawan', jurnal_tutup_karyawan('2026-12-31') !== null, true);
+check('1 Jan 2027 (Jumat) dibuka', jurnal_tutup_karyawan('2027-01-01'), null);
+check('Rabu 6 Jan 2027 libur', jurnal_tutup_karyawan('2027-01-06') !== null, true);
+$im = ['mulai' => '2026-12-01', 'selesai' => '2027-01-31'];
+check('Intern: Kamis boleh, Rabu libur, di luar periode ditolak', [jurnal_tutup($im, '2027-01-07'), jurnal_tutup($im, '2027-01-06') !== null, jurnal_tutup($im, '2027-02-01') !== null], [null, true, true]);
+
 echo "\nAturan absen (Tes 3–5)\n";
 check('Masuk 08.11 (jam 08.00) → Terlambat', absen_status_masuk('08:11:00', '08:00'), 'terlambat');
 check('Masuk 08.00.59 → Tepat waktu (per menit)', absen_status_masuk('08:00:59', '08:00'), 'tepat');
@@ -66,7 +73,7 @@ check('Link javascript: ditolak', link_ok('javascript:alert(1)'), false);
     'cerita' => 'Seru!', 'links' => ['https://drive.google.com/x']]);
 check('3 kegiatan (kosong dibuang, spasi dirapikan)', $keg, ['Desain feed', 'Meeting tim', 'Edit video']);
 check('1 link', $links, ['https://drive.google.com/x']);
-try { jurnal_input(['kegiatan' => [], 'keterangan' => 'selesai']); $m = 'lolos'; } catch (DomainException $e) { $m = $e->getMessage(); }
+try { jurnal_input(['kegiatan' => [], 'keterangan' => 'selesai'], null); $m = 'lolos'; } catch (DomainException $e) { $m = $e->getMessage(); }
 check('Tanpa kegiatan ditolak', $m, 'Tambahkan minimal 1 kegiatan.');
 try { jurnal_input(['kegiatan' => ['a'], 'keterangan' => 'selesai', 'links' => ['ftp://x']]); $m = 'lolos'; } catch (DomainException $e) { $m = 'ditolak'; }
 check('Link non-http ditolak di server', $m, 'ditolak');
@@ -198,14 +205,14 @@ if (in_array('--db', $argv, true)) {
         check('Reset Alpa: jumlah Alpa = 0', $rk['alpa'], 0);
 
         // Jurnal hari ini (Tes 6)
-        $j = jurnal_save_today($sal, ['kegiatan' => ['Desain feed', 'Rapat konten', 'Edit reels'], 'keterangan' => 'proses',
-                                      'cerita' => 'Belajar banyak.', 'links' => ['https://drive.google.com/abc']]);
+        $j = jurnal_save_today($sid, ['kegiatan' => ['Desain feed', 'Rapat konten', 'Edit reels'], 'keterangan' => 'proses',
+                                      'cerita' => 'Belajar banyak.', 'links' => ['https://drive.google.com/abc']], null);
         check('Tes 6: jurnal 3 kegiatan + link Google Drive', [count($j['kegiatan']), $j['links'][0]['label']], [3, 'Google Drive']);
-        $j2 = jurnal_save_today($sal, ['kegiatan' => ['Desain feed'], 'keterangan' => 'selesai']);
+        $j2 = jurnal_save_today($sid, ['kegiatan' => ['Desain feed'], 'keterangan' => 'selesai'], null);
         check('Tes 6: hari ini masih bisa diubah', [$j2['id'] === $j['id'], count($j2['kegiatan'])], [true, 1]);
         check('Tes 6: riwayat berisi jurnal', jurnal_page($sid, 1)['total'], 1);
         $pdo->prepare("UPDATE jurnal SET tanggal = tanggal - 1 WHERE id = ?")->execute([$j['id']]);   // jadi "kemarin"
-        $j3 = jurnal_save_today($sal, ['kegiatan' => ['Hari baru'], 'keterangan' => 'selesai']);
+        $j3 = jurnal_save_today($sid, ['kegiatan' => ['Hari baru'], 'keterangan' => 'selesai'], null);
         check('Tes 6: jurnal kemarin tidak tersentuh (yang tersimpan = hari ini)', [$j3['id'] !== $j['id'], jurnal_page($sid, 1)['total']], [true, 2]);
 
         // Komentar (Tes 7)

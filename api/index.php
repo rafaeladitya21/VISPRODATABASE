@@ -10,12 +10,12 @@ declare(strict_types=1);
 
 const MH_PAGES = ['index', 'login', 'logout', 'dashboard', 'transaksi', 'customer', 'harga-alat',
                   'inventaris', 'cctv', 'jadwal', 'leads', 'database-web', 'spk', 'invoice', 'akun-karyawan', 'slip-gaji', 'pengaturan', 'slip-cetak',
-                  'intern', 'absensi', 'absensi-cetak', 'jurnal-magang', 'laporan', 'daftar', 'tugas', 'timeline', 'alur', 'label-inventaris', 'surat-ortu', 'privasi', 'hasil'];
+                  'intern', 'absensi', 'absensi-cetak', 'jurnal-magang', 'laporan', 'daftar', 'tugas', 'timeline', 'alur', 'label-inventaris', 'surat-ortu', 'privasi', 'hasil', 'jurnal-harian'];
 const MH_KARYAWAN_PAGES = ['index', 'beranda', 'jadwal', 'slip', 'plot'];
 const MH_MAGANG_PAGES   = ['index', 'beranda', 'jurnal', 'jadwal', 'plot'];
 const MH_GURU_PAGES     = ['index', 'siswa', 'rekap', 'cetak'];
 const MH_APIS  = ['auth', 'customers', 'equipment', 'inventory', 'cctv', 'leads', 'leadsweb', 'schedule', 'summary', 'transactions',
-                  'myslip', 'staff', 'tarif', 'settings', 'payroll', 'absen', 'jurnal', 'absensi', 'jurnalmagang', 'lokasi', 'guru', 'logosekolah', 'kas', 'biayatetap', 'laporanpin', 'google', 'fonnte', 'foto', 'daftar', 'tugas', 'cron', 'timeline', 'optarget', 'aktif', 'checkin', 'bukti', 'security', 'tabungan', 'rental', 'aksesadmin', 'notif', 'push', 'dashboard', 'chat', 'hasil'];
+                  'myslip', 'staff', 'tarif', 'settings', 'payroll', 'absen', 'jurnal', 'absensi', 'jurnalmagang', 'lokasi', 'guru', 'logosekolah', 'kas', 'biayatetap', 'laporanpin', 'google', 'fonnte', 'foto', 'daftar', 'tugas', 'cron', 'timeline', 'optarget', 'aktif', 'checkin', 'bukti', 'security', 'tabungan', 'rental', 'aksesadmin', 'notif', 'push', 'dashboard', 'chat', 'hasil', 'jurnalharian'];
 
 $root = dirname(__DIR__);
 $path = (string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/');

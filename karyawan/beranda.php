@@ -7,6 +7,7 @@ declare(strict_types=1);
 define('MH_AREA', 'karyawan');
 require __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/slip.php';
+require_once __DIR__ . '/../includes/magang.php';   // jurnal harian
 require __DIR__ . '/../includes/layout.php';
 
 $me = karyawan_row((int)$user['id']);
@@ -25,6 +26,9 @@ try {
     $prevTotal = array_sum(array_map(fn($s) => (int)$s['sub_total'], $prevSlips));
     $history = slip_history($me['id'], periode_shift($now, -5), $now);
     $pesan = trim(setting('pesan_semangat'));
+    $hariIni = server_now()['tanggal'];
+    $jurnalBuka = jurnal_tutup_karyawan($hariIni) === null;   // mulai 1 Januari 2027, Rabu libur
+    $jurnal = $jurnalBuka ? jurnal_get($me['id'], $hariIni) : null;
 
 } catch (PDOException $e) {
     error_log('[beranda] ' . $e->getMessage());
@@ -78,6 +82,35 @@ layout_start('Beranda', 'k-beranda');
   <div class="card__head"><h2 class="card__title" id="kt-title">Tugas saya</h2><span class="card__sub" id="kt-sub"></span></div>
   <ul class="kt-list" id="kt-list"></ul>
 </section>
+
+<?php if ($jurnalBuka): ?>
+<!-- Jurnal hari ini → sheet Admin (jurnal-harian.php) · assets/js/k-jurnal.js -->
+<section class="card fbu kj" aria-labelledby="kj-title">
+  <h2 class="card__title" id="kj-title">Jurnal hari ini</h2>
+  <div id="kj-ada"<?= $jurnal ? '' : ' hidden' ?>>
+    <ul class="kj-list" id="kj-list"><?php foreach ($jurnal['kegiatan'] ?? [] as $k): ?><li><?= e($k) ?></li><?php endforeach; ?></ul>
+    <button class="btn btn--secondary" type="button" id="kj-ubah">Ubah</button>
+  </div>
+  <form class="kj-form" id="kj-form" novalidate autocomplete="off"<?= $jurnal ? ' hidden' : '' ?>>
+    <div class="field">
+      <label class="field__label" for="kj-keg"><?= $me['tipe'] === 'freelance' ? 'Kalau hari ini ada kerjaan, ngapain saja?' : 'Hari ini ngapain & bikin apa saja?' ?></label>
+      <textarea class="input" id="kj-keg" name="kegiatan" rows="3" placeholder="Satu baris satu kegiatan, mis.&#10;Edit teaser wedding Rina&#10;Backup file live cam"><?= e(implode("\n", $jurnal['kegiatan'] ?? [])) ?></textarea>
+    </div>
+    <div class="kj-baris">
+      <div class="field">
+        <label class="field__label" for="kj-ket">Progres</label>
+        <select class="input" id="kj-ket" name="keterangan"><?php foreach (JURNAL_KET as $key => $label): ?><option value="<?= $key ?>"<?= ($jurnal['keterangan'] ?? '') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+      </div>
+      <div class="field">
+        <label class="field__label" for="kj-link">Link hasil <span class="dft-opsional">(opsional)</span></label>
+        <input class="input" id="kj-link" name="links" inputmode="url" placeholder="https://drive.google.com/…" value="<?= e(implode(' ', array_column($jurnal['links'] ?? [], 'url'))) ?>">
+      </div>
+    </div>
+    <div id="kj-error" hidden></div>
+    <button class="btn btn--primary" type="submit" id="kj-save">Simpan jurnal</button>
+  </form>
+</section>
+<?php endif; ?>
 
 <div class="kb-top">
   <!-- Job berikutnya -->
@@ -201,4 +234,4 @@ layout_start('Beranda', 'k-beranda');
     </ul>
   </section>
 </div>
-<?php layout_end(['k-tugas.js', 'k-checkin.js']); ?>
+<?php layout_end(['k-tugas.js', 'k-checkin.js', 'k-jurnal.js']); ?>

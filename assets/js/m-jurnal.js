@@ -39,7 +39,7 @@
     if (!d.can_edit && !j) {
       el.done.hidden = true; el.card.hidden = true;
       el.closed.hidden = false;
-      el.closedTxt.textContent = 'Jurnal hanya bisa diisi selama periode magang.';
+      el.closedTxt.textContent = d.tutup;
     } else if (j && !st.editing) {
       el.done.hidden = false; el.card.hidden = true;
       el.doneSub.textContent = 'Kerja bagus, ' + (D.first_name || '') + '! ' + j.kegiatan.length + ' kegiatan tercatat.';
