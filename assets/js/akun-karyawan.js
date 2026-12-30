@@ -410,7 +410,7 @@
     f.batch.value = k && k.batch ? k.batch : '';
     f.magang_mulai.value = k && k.magang_mulai ? k.magang_mulai : '';
     f.magang_selesai.value = k && k.magang_selesai ? k.magang_selesai : '';
-    f.jam_masuk.value = k && k.jam_masuk ? k.jam_masuk : '08:00';
+    f.jam_masuk.value = k && k.jam_masuk ? k.jam_masuk : '08:30';
     f.jam_pulang.value = k && k.jam_pulang ? k.jam_pulang : '16:00';
     f.kelas.value = k && k.kelas ? k.kelas : '';
     f.whatsapp.value = k && k.whatsapp ? k.whatsapp : '';

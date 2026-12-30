@@ -200,7 +200,7 @@ layout_start('Akun Karyawan', 'akun-karyawan');
           </div>
           <div class="field">
             <label class="field__label" for="st-jm">Jam masuk</label>
-            <input class="input" id="st-jm" name="jam_masuk" type="time" value="08:00">
+            <input class="input" id="st-jm" name="jam_masuk" type="time" value="08:30">
           </div>
           <div class="field">
             <label class="field__label" for="st-jp">Jam pulang</label>

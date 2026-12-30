@@ -175,8 +175,8 @@
         (r.n ? '<path class="as-bar__fill" d="' + barPath(x0 + 1, base, bw, base - y(r.n)) + '"/>' : '') + '</g>';
       if (r.menit % 60 === 0) svg += '<text class="chart__xtick" x="' + x0 + '" y="' + (H - 8) + '" text-anchor="middle">' + jam(r.menit) + '</text>';
     });
-    // Garis jam masuk (orang terpilih, atau default 08.00)
-    // Jam masuk yang paling banyak dipakai anak magang yang ditampilkan (bawaan 08.00 bila belum ada)
+    // Garis jam masuk (orang terpilih, atau default 08.30)
+    // Jam masuk yang paling banyak dipakai anak magang yang ditampilkan (bawaan 08.30 bila belum ada)
     var hit = {}, sel = data.jam_masuk_default, best = 0;
     data.per_intern.forEach(function (p) { if (p.jam_kerja) hit[p.jam_kerja] = (hit[p.jam_kerja] || 0) + 1; });
     Object.keys(hit).forEach(function (k) { if (hit[k] > best) { best = hit[k]; sel = k; } });

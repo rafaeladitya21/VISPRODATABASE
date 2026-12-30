@@ -15,7 +15,7 @@
  *                 dengan harga khusus opsional (kosong = tarif umum). Tarif yang tidak dipilih tidak terlihat
  *                 oleh freelancer itu (mis. videografer hanya melihat VIDEOGRAPHER).
  * Tipe: 'inhouse' (gaji pokok wajib, > 0), 'freelance' (gaji pokok 0), atau 'intern' (anak magang: gaji 0, tanpa
- *       tarif; wajib magang_mulai/magang_selesai; divisi, jam_masuk (08:00), jam_pulang (16:00), mentor_id opsional).
+ *       tarif; wajib magang_mulai/magang_selesai; divisi, jam_masuk (08:30), jam_pulang (16:00), mentor_id opsional).
  *       Intern juga: guru_id (akun bertipe guru, WAJIB — kosong → otomatis bila tepat satu guru dengan sekolah sama),
  *       sekolah (asal sekolah) & kelas (kelas / jurusan). Guru: siswa_ids [] → daftar siswa bimbingan.
  *       'guru' (guru pendamping sekolah): hanya nama, email, whatsapp, sekolah — tanpa gaji, tarif, jam kerja;
@@ -194,7 +194,7 @@ function staff_input(array $in, bool $create): array
             $st->execute([(int)($in['id'] ?? 0)]);
             $batch = (string)($st->fetchColumn() ?: '');
         }
-        $jm = $time($in['jam_masuk'] ?? null, '08:00');
+        $jm = $time($in['jam_masuk'] ?? null, '08:30');
         $jp = $time($in['jam_pulang'] ?? null, '16:00');
         if ($jm === false || $jp === false) json_error('Format jam tidak valid (JJ:MM).', 422);
         if ($jp <= $jm) json_error('Jam pulang harus sesudah jam masuk.', 422);

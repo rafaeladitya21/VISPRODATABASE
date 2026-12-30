@@ -31,7 +31,7 @@ const ABSEN_PULANG = ['sesuai' => 'Sesuai jam', 'awal' => 'Pulang awal'];
 const JURNAL_KET = ['selesai' => 'Selesai', 'proses' => 'Masih proses', 'kendala' => 'Ada kendala'];
 const JURNAL_MAX_KEGIATAN = 30;
 const JURNAL_MAX_LINKS = 10;
-const INTERN_JAM_MASUK = '08:00';
+const INTERN_JAM_MASUK = '08:30';
 const INTERN_JAM_PULANG = '16:00';
 /** Ikon gembok kecil (absen terkunci) */
 const MH_LOCK = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>';

@@ -16,7 +16,7 @@ require_once __DIR__ . '/../includes/karyawan.php';
 require_once __DIR__ . '/../includes/loginlog.php';
 require_once __DIR__ . '/../includes/guru.php';
 /* Intern: sekolah, kelas, magang_mulai, magang_selesai wajib; rekening opsional; guru pendamping otomatis bila tepat
-   satu akun guru dari sekolah yang sama (selain itu diisi Admin sebelum mengaktifkan). Jam kerja default 08:00–16:00. */
+   satu akun guru dari sekolah yang sama (selain itu diisi Admin sebelum mengaktifkan). Jam kerja default 08:30–16:00. */
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') json_error('Metode tidak diizinkan.', 405);
 
@@ -127,7 +127,7 @@ try {
         $st->execute([$name, $email, password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT), null, $tipe,
                       $wa, $darWa, $darNama, $alamat, $role, $bank, $noRek, $noRek !== null ? ($atas ?? $name) : null, $ip,
                       $magang['sekolah'] ?? null, $magang['kelas'] ?? null, $magang['mulai'] ?? null, $magang['selesai'] ?? null,
-                      $magang ? '08:00' : null, $magang ? '16:00' : null, $magang ? guru_by_sekolah($magang['sekolah']) : null,
+                      $magang ? '08:30' : null, $magang ? '16:00' : null, $magang ? guru_by_sekolah($magang['sekolah']) : null,
                       $magang ? batch_otomatis($magang['mulai']) : null]);
     } catch (PDOException $e) {
         if (is_unique_violation($e)) json_error('Email ini sudah terdaftar. Coba kirim lagi.', 409);
