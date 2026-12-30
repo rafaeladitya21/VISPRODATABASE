@@ -69,6 +69,7 @@ function tx_eq_snapkey(?int $eqId, ?int $rentalId, ?string $rekanan, ?string $na
 /** Kolom ringkas untuk daftar / riwayat */
 const TX_LIST_SQL = "SELECT t.id, t.invoice_no, t.event_name, t.event_date, t.location, t.revenue, t.dp,
         t.status, t.termin_status, t.payment_method, t.total_operational, t.net_profit, t.updated_at, t.created_at,
+        NOT EXISTS (SELECT 1 FROM kas_buku kb WHERE kb.mulai_at <= t.created_at) AS v1,
         c.code AS customer_code, c.name AS customer_name, c.vendor AS customer_vendor
     FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id";
 
@@ -90,6 +91,7 @@ function tx_list_row(array $r): array
         'payment_method' => $r['payment_method'],
         'payment_label'  => payment_label($r['payment_method']),
         'updated_at'     => $r['updated_at'],
+        'v1'             => (bool)$r['v1'],   // dibuat di sistem v.01 (sebelum tutup buku pertama)
         'customer_code'  => $r['customer_code'],
         'customer_name'  => $r['customer_name'],
         'customer_vendor'=> $r['customer_vendor'],

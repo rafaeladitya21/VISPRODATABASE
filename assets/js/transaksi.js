@@ -55,7 +55,7 @@
       var n = new Date(), hariIni = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
       resultsBody.innerHTML = d.items.map(function (t) {
         var solid = t.status === 'Confirmed' || t.status === 'Selesai';
-        var lewat = t.event_date && String(t.event_date).slice(0, 10) < hariIni;   // tanggal event sudah lewat → stabilo merah
+        var lewat = t.v1 && t.event_date && String(t.event_date).slice(0, 10) < hariIni;   // stabilo merah = event lewat dari sistem v.01; invoice v.02 dst. tetap putih
         return '<tr class="is-link' + (lewat ? ' tx-lewat' : '') + '" tabindex="0" data-inv="' + esc(t.invoice_no) + '"' +
           (lewat ? ' title="Event sudah lewat (' + esc(MH.date(t.event_date)) + ')"' : '') + '>' +
           '<td class="nw strong num">' + esc(t.invoice_no) + '</td>' +
