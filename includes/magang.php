@@ -634,7 +634,7 @@ function magang_summary(array $intern, string $today): array
 /* ---------- Content Plan (intern_kursi & intern_rencana) ---------- */
 
 /**
- * 3 posisi batch itu: [slot => [slot, fokus, user_id, name]]. Posisi yang belum dipilih Admin otomatis terisi
+ * 4 posisi batch itu: [slot => [slot, fokus, user_id, name]]. Posisi yang belum dipilih Admin otomatis terisi
  * akun intern aktif di batch itu sesuai urutan akun dibuat, jadi anak baru langsung punya kerjaan.
  */
 function rencana_kursi(int $batch): array
@@ -677,8 +677,8 @@ function rencana_saya(int $userId, string $today): ?array
     if (!$p) return null;
     $st = db()->prepare('SELECT * FROM intern_rencana WHERE batch = ? AND slot = ? ORDER BY tanggal');
     $st->execute([$p['batch'], $p['slot']]);
-    $semua = array_map(fn($r) => ['langkah' => array_values(array_filter(explode("\n", $r['langkah'])))] + $r, $st->fetchAll());
-    $st = db()->prepare('SELECT judul, langkah FROM intern_rencana WHERE batch = ? AND slot = 0 AND tanggal = ?');
+    $semua = $st->fetchAll();
+    $st = db()->prepare('SELECT judul, penjelasan FROM intern_rencana WHERE batch = ? AND slot = 0 AND tanggal = ?');
     $st->execute([$p['batch'], date('Y-m-d', strtotime('monday this week', strtotime($today)))]);
     return $p + [
         'hari_ini' => array_values(array_filter($semua, fn($r) => $r['tanggal'] === $today))[0] ?? null,

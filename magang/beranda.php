@@ -149,11 +149,10 @@ layout_start('Beranda & Absen', 'm-beranda');
 <?php if ($rencana && ($rencana['hari_ini'] || $rencana['telat'] || $rencana['berikut'])): $ri = $rencana['hari_ini']; ?>
 <!-- Content Plan: kerjaan hari ini (api/rencanamagang.php · m-beranda.js) -->
 <section class="card fbu rc-hari" aria-labelledby="rc-hari-title">
-  <p class="card__sub"><?= e($rencana['fokus']) ?><?= $rencana['minggu'] ? ' · Tujuan minggu ini: ' . e($rencana['minggu']['judul']) : '' ?></p>
-  <h2 class="card__title" id="rc-hari-title"><?= $ri ? 'Kerjaan hari ini: ' . e($ri['judul']) : 'Hari ini tidak ada kerjaan terjadwal' ?></h2>
+  <p class="card__sub">Kerjaan hari ini · <?= e($rencana['fokus']) ?><?= $rencana['minggu'] ? ' · Minggu ini: ' . e($rencana['minggu']['judul']) : '' ?></p>
+  <h2 class="card__title" id="rc-hari-title"><?= $ri ? e($ri['judul']) : 'Hari ini tidak ada kerjaan terjadwal' ?></h2>
   <?php if ($ri): ?>
-  <ol class="rc-langkah"><?php foreach ($ri['langkah'] as $l): ?><li><?= e($l) ?></li><?php endforeach; ?></ol>
-  <?php if ($ri['target'] !== ''): ?><p class="rc-target"><strong>Hasil yang dituju:</strong> <?= e($ri['target']) ?></p><?php endif; ?>
+  <?php if ($ri['penjelasan'] !== ''): ?><p class="rc-penjelasan"><?= e($ri['penjelasan']) ?></p><?php endif; ?>
   <label class="check"><input type="checkbox" data-rencana="<?= (int)$ri['id'] ?>"<?= $ri['selesai_at'] ? ' checked' : '' ?>><span>Sudah selesai</span></label>
   <?php endif; ?>
   <?php if ($rencana['telat']): ?>

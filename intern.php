@@ -2,7 +2,7 @@
 /**
  * Intern — admin: satu halaman untuk Absensi & Jurnal anak magang, pindah lewat tab geser (#absensi / #jurnal).
  *   Absensi: rekap, statistik, catatan harian + koreksi (assets/js/absensi.js, absensi-stat.js)
- *   Content Plan: jadwal kerja harian 3 posisi (assets/js/rencana-magang.js, api/rencanamagang.php)
+ *   Content Plan: jadwal kerja harian 4 posisi (assets/js/rencana-magang.js, api/rencanamagang.php)
  *   Jurnal : linimasa jurnal + komentar (assets/js/jurnal-magang.js)
  * absensi.php & jurnal-magang.php dialihkan ke sini.
  */
@@ -249,9 +249,8 @@ layout_start('Intern', 'intern');
     <button class="btn-icon modal__close" type="button" data-close aria-label="Tutup"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
   <form class="window__body adm-form" id="rc-form" novalidate autocomplete="off">
-    <div class="field"><label class="field__label" for="rc-judul" id="rc-l-judul">Pekerjaan</label><input class="input" id="rc-judul" name="judul" maxlength="150"></div>
-    <div class="field"><label class="field__label" for="rc-langkah" id="rc-l-langkah">Langkah (satu baris satu langkah)</label><textarea class="input" id="rc-langkah" name="langkah" rows="6" maxlength="2000"></textarea></div>
-    <div class="field" id="rc-f-target"><label class="field__label" for="rc-target">Hasil yang dituju</label><input class="input" id="rc-target" name="target" maxlength="300"></div>
+    <div class="field"><label class="field__label" for="rc-judul">Judul</label><input class="input" id="rc-judul" name="judul" maxlength="150"></div>
+    <div class="field"><label class="field__label" for="rc-penjelasan">Penjelasan</label><textarea class="input" id="rc-penjelasan" name="penjelasan" rows="6" maxlength="2000"></textarea></div>
     <div id="rc-form-error" hidden></div>
     <div class="modal__actions">
       <button class="btn btn--secondary" type="button" data-close>Batal</button>

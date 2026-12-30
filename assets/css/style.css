@@ -7429,8 +7429,7 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 .jh-isi strong { font-size: 13px; }
 .jh-isi small.is-selesai { font-weight: 700; color: var(--ink); }
 .rc-hari { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
-.rc-langkah { margin: 0; padding-left: 22px; font-size: 14.5px; line-height: 1.7; }
-.rc-target { margin: 0; padding: 12px 14px; font-size: 14px; background: var(--soft); border-radius: 10px; }
+.rc-penjelasan { max-width: 70ch; margin: 0; font-size: 15px; line-height: 1.65; white-space: pre-line; }
 .rc-lain { font-size: 14px; }
 .rc-lain summary { font-weight: 600; cursor: pointer; }
 .rc-lain .check { margin-top: 10px; }

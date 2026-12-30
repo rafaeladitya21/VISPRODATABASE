@@ -1,8 +1,8 @@
 <?php
 /**
  * API Content Plan anak magang (intern_kursi & intern_rencana)
- *   ADMIN  GET  ?batch=2[&minggu=YYYY-MM-DD]                     → satu minggu: hari (tanpa Rabu), 3 posisi, isi, tujuan minggu
- *          PUT  {batch, tanggal, slot, judul, langkah, target}   → simpan satu kotak (slot 0 = tujuan minggu; judul kosong = hapus)
+ *   ADMIN  GET  ?batch=2[&minggu=YYYY-MM-DD]                     → satu minggu: hari (tanpa Rabu), 4 posisi, isi, tujuan minggu
+ *          PUT  {batch, tanggal, slot, judul, penjelasan}        → simpan satu kotak (slot 0 = tujuan minggu; judul kosong = hapus)
  *          PUT  {batch, slot, user_id}                           → pilih anak magang untuk posisi itu (bertukar bila sudah punya posisi)
  *   MAGANG POST {id, selesai}                                    → centang kerjaan milik sendiri (hari ini / sebelumnya)
  */
@@ -26,7 +26,7 @@ function rc_minggu(int $batch, ?string $minggu): array
     $awal = $r['awal'] ?? $today;
     $sen = date('Y-m-d', strtotime('monday this week', strtotime(max($awal, $minggu ?? $today))));
     $min = date('Y-m-d', strtotime($sen . ' +6 days'));
-    $st = db()->prepare('SELECT id, tanggal, slot, judul, langkah, target, selesai_at FROM intern_rencana WHERE batch = ? AND tanggal BETWEEN ? AND ?');
+    $st = db()->prepare('SELECT id, tanggal, slot, judul, penjelasan, selesai_at FROM intern_rencana WHERE batch = ? AND tanggal BETWEEN ? AND ?');
     $st->execute([$batch, $sen, $min]);
     $isi = [];
     foreach ($st as $x) $isi[$x['slot'] . '|' . $x['tanggal']] = $x;
@@ -72,16 +72,15 @@ try {
     $tgl = rc_tanggal($in['tanggal'] ?? null);
     if (!$tgl || ($slot === 0 ? date('N', strtotime($tgl)) !== '1' : !is_workday($tgl))) json_error('Tanggal tidak valid (Rabu libur).', 422);
     $judul = trim((string)($in['judul'] ?? ''));
-    $langkah = implode("\n", array_filter(array_map('trim', explode("\n", str_replace("\r", '', (string)($in['langkah'] ?? '')))), fn($l) => $l !== ''));
-    $target = trim((string)($in['target'] ?? ''));
-    if (mb_strlen($judul) > 150 || mb_strlen($langkah) > 2000 || mb_strlen($target) > 300) json_error('Isian terlalu panjang.', 422);
+    $penjelasan = trim(str_replace("\r", '', (string)($in['penjelasan'] ?? '')));
+    if (mb_strlen($judul) > 150 || mb_strlen($penjelasan) > 2000) json_error('Isian terlalu panjang.', 422);
     if ($judul === '') {
-        if ($langkah !== '' || $target !== '') json_error('Judul wajib diisi.', 422);
+        if ($penjelasan !== '') json_error('Judul wajib diisi.', 422);
         db()->prepare('DELETE FROM intern_rencana WHERE batch = ? AND tanggal = ? AND slot = ?')->execute([$batch, $tgl, $slot]);
     } else {
-        db()->prepare('INSERT INTO intern_rencana (batch, tanggal, slot, judul, langkah, target) VALUES (?, ?, ?, ?, ?, ?)
-                       ON CONFLICT (batch, tanggal, slot) DO UPDATE SET judul = EXCLUDED.judul, langkah = EXCLUDED.langkah, target = EXCLUDED.target')
-            ->execute([$batch, $tgl, $slot, $judul, $langkah, $target]);
+        db()->prepare('INSERT INTO intern_rencana (batch, tanggal, slot, judul, penjelasan) VALUES (?, ?, ?, ?, ?)
+                       ON CONFLICT (batch, tanggal, slot) DO UPDATE SET judul = EXCLUDED.judul, penjelasan = EXCLUDED.penjelasan')
+            ->execute([$batch, $tgl, $slot, $judul, $penjelasan]);
     }
     json_response(['ok' => true]);
 } catch (PDOException $e) {
