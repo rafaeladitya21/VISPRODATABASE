@@ -10,6 +10,7 @@ const SIDEBAR_ICONS = [
     'users'    => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.1 2.4 3.5 5.2"/>',
     'camera'   => '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.5"/>',
     'box'      => '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9M7.8 5.2l8.5 4.6"/>',
+    'cctv'     => '<path d="M3 6.5 16.5 3l2 7L5 13.5z"/><path d="m18 8.2 3-.7M10 12.3V17H3.5M3.5 14v6.5"/>',
     'chart'    => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     'home'     => '<path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>',
     'wallet'   => '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16.5" height="12" rx="2"/><path d="M16 14h.01"/>',
@@ -53,6 +54,7 @@ function sidebar_menu(string $area): array
             'jadwal'     => ['Jadwal & Timeline Crew', 'jadwal.php',     'calendar'],
             'customer'   => ['Customer',   'customer.php',   'users'],
             'inventaris' => ['Inventaris', 'inventaris.php', 'box'],
+            'cctv'       => ['CCTV',       'cctv.php',       'cctv'],
         ],
         'KARYAWAN' => [
             'akun-karyawan' => ['Akun Karyawan', 'akun-karyawan.php', 'badge'],

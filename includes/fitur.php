@@ -19,6 +19,7 @@ const FITUR_ADMIN = [
     'jadwal'        => ['Jadwal & Timeline Crew', ['jadwal', 'timeline', 'tugas'],                 ['timeline']],
     'customer'      => ['Customer',               ['customer'],                                    []],
     'inventaris'    => ['Inventaris',             ['inventaris', 'label-inventaris'],              []],
+    'cctv'          => ['CCTV',                   ['cctv'],                                        ['cctv']],
     'laporan'       => ['Laporan Keuangan',       ['laporan'],                                     ['kas', 'tabungan', 'biayatetap', 'laporanpin']],
     'akun-karyawan' => ['Akun Karyawan',          ['akun-karyawan'],                               ['staff']],
     'slip-gaji'     => ['Slip Gaji',              ['slip-gaji', 'slip-cetak'],                     ['payroll']],
