@@ -4399,7 +4399,7 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 }
 @media (max-width: 760px) {
   .pp-bar { flex-direction: column; align-items: stretch; }
-  .seg.pp-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: none; }
+  .seg.pp-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: none; }
   .seg.pp-tabs .seg__btn { min-width: 0; justify-content: center; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; }
   .pp-filter > * { flex: 1 1 0; min-width: 0; }
   .pp-filter select.input { width: 100%; min-width: 0; }
@@ -7359,3 +7359,23 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 .cc-del { margin-right: auto; }
 .cc-big { width: min(1200px, calc(100vw - 32px), calc((100dvh - 160px) * 16 / 9)); max-width: none; }
 .cc-big__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+
+/* ---------------------------------------------------------
+   Hasil untuk klien (hasil.php) + riwayat jawaban klien di form tugas
+   --------------------------------------------------------- */
+.hs-list { display: flex; flex-direction: column; gap: 14px; margin: 24px 0 0; padding: 0; list-style: none; }
+.hs-item { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+.hs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.hs-top strong { font-size: 16px; }
+.hs-st { padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--line-2); border-radius: 999px; }
+.hs-st.is-menunggu { color: #0B4FA8; background: #E8F1FF; }
+.hs-st.is-selesai { color: #116B3A; background: #E6F6EC; }
+.hs-pesan, .hs-form p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+.hs-act { display: flex; gap: 10px; }
+.hs-act .btn { flex: 1; min-height: 46px; }
+.hs-form { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.hs-form textarea.input { height: auto; padding: 12px; }
+.hs-form .hs-err { color: var(--red); font-weight: 600; }
+.kl-riwayat ul { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.kl-riwayat li { padding: 10px 12px; font-size: 13px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; }
+.kl-riwayat p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }

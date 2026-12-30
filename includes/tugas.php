@@ -138,7 +138,7 @@ function tugas_kategori(array $t, string $today): string
     return $d < 0 ? 'telat' : ($d === 0 ? 'hari_ini' : ($d === 1 ? 'besok' : ($d <= 7 ? 'minggu' : 'nanti')));
 }
 
-const TUGAS_SELECT = "SELECT g.id, g.transaction_id, g.judul, g.pic_id, g.deadline, g.status, g.catatan, g.link_hasil, g.revisi,
+const TUGAS_SELECT = "SELECT g.id, g.transaction_id, g.judul, g.pic_id, g.deadline, g.status, g.catatan, g.link_hasil, g.revisi, g.klien_status,
         g.selesai_at, g.created_at, g.updated_at, p.name AS pic_name, p.tipe AS pic_tipe, p.whatsapp AS pic_wa,
         t.invoice_no, t.event_name, t.event_date, t.status AS tx_status, c.name AS client
     FROM tugas g
@@ -146,12 +146,20 @@ const TUGAS_SELECT = "SELECT g.id, g.transaction_id, g.judul, g.pic_id, g.deadli
     LEFT JOIN transactions t ON t.id = g.transaction_id
     LEFT JOIN customers c ON c.id = t.customer_id";
 
+/** Label status termasuk tahap klien (dipakai juga di Timeline Crew) */
+function tugas_status_label(array $r): string
+{
+    if ($r['status'] === 'review' && $r['klien_status'] === 'menunggu') return 'Menunggu klien';
+    if (in_array($r['status'], ['belum', 'proses'], true) && $r['klien_status'] === 'revisi') return 'Revisi klien';
+    return TUGAS_STATUS[$r['status']] ?? $r['status'];
+}
+
 function tugas_row(array $r, string $today): array
 {
     $sisa = (int)((strtotime($r['deadline']) - strtotime($today)) / 86400);
     return [
         'id' => (int)$r['id'], 'judul' => $r['judul'], 'deadline' => $r['deadline'], 'sisa_hari' => $sisa,
-        'status' => $r['status'], 'status_label' => TUGAS_STATUS[$r['status']] ?? $r['status'],
+        'status' => $r['status'], 'status_label' => tugas_status_label($r), 'klien_status' => $r['klien_status'],
         'kategori' => tugas_kategori($r, $today),
         'catatan' => $r['catatan'], 'link_hasil' => $r['link_hasil'], 'selesai_at' => $r['selesai_at'],
         'revisi' => (int)($r['revisi'] ?? 0),

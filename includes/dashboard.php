@@ -151,7 +151,7 @@ function dash_approval(): array
                          WHERE s.status = 'diajukan' ORDER BY s.diajukan_at DESC NULLS LAST, s.id DESC")->fetchAll();
     $tugas = $pdo->query("SELECT g.id, g.judul, g.deadline, p.name AS pic, COALESCE(NULLIF(t.event_name, ''), t.invoice_no) AS event
                           FROM tugas g LEFT JOIN users p ON p.id = g.pic_id LEFT JOIN transactions t ON t.id = g.transaction_id
-                          WHERE g.status = 'review' AND (t.id IS NULL OR t.status <> 'Batal')
+                          WHERE g.status = 'review' AND g.klien_status IS DISTINCT FROM 'menunggu' AND (t.id IS NULL OR t.status <> 'Batal')
                           ORDER BY g.deadline, g.id")->fetchAll();
     $daftar = $pdo->query("SELECT id, name, tipe, daftar_at FROM users
                            WHERE role = 'karyawan' AND aktif = 0 AND daftar_at IS NOT NULL ORDER BY daftar_at DESC")->fetchAll();

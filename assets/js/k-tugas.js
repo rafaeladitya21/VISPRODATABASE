@@ -18,7 +18,7 @@
   function aktif(t) { return t.status === 'belum' || t.status === 'proses'; }
   function pill(t) {
     if (t.status === 'selesai') return '<span class="kt-pill is-done">✓ Disetujui</span>';
-    if (t.status === 'review') return '<span class="kt-pill is-wait">Dicek Admin</span>';
+    if (t.status === 'review') return '<span class="kt-pill is-wait">' + (t.klien_status === 'menunggu' ? 'Dicek klien' : 'Dicek Admin') + '</span>';
     var s = t.sisa_hari;
     if (s < 0) return '<span class="kt-pill is-late">Telat ' + (-s) + ' hari</span>';
     if (s === 0) return '<span class="kt-pill is-today">Hari ini</span>';
@@ -54,7 +54,7 @@
     list.innerHTML = items.map(function (t) {
       var ev = t.event || t.invoice_no || '';
       var cls = t.status === 'selesai' ? ' is-done' : t.status === 'review' ? ' is-review' : t.sisa_hari < 0 ? ' is-late' : t.sisa_hari === 0 ? ' is-today' : '';
-      var note = t.catatan ? '<p class="kt-note' + (t.revisi ? ' is-rev' : '') + '">' + (t.revisi ? '<b>Revisi ke-' + t.revisi + '</b> · ' : '') + esc(t.catatan) + '</p>' : '';
+      var note = t.catatan ? '<p class="kt-note' + (t.revisi ? ' is-rev' : '') + '">' + (t.revisi ? '<b>Revisi ke-' + t.revisi + (t.klien_status === 'revisi' ? ' dari klien' : '') + '</b> · ' : '') + esc(t.catatan) + '</p>' : '';
       return '<li class="kt-item' + cls + '">' +
         '<div class="kt-row"><div class="kt-txt"><strong>' + esc(t.judul) + '</strong>' +
           (ev ? '<small class="kt-ev">' + esc(ev) + '</small>' : '') + '<small>Deadline ' + tgl(t.deadline) + '</small></div>' + pill(t) + '</div>' +

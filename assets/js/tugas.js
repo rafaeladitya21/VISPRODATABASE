@@ -1,5 +1,6 @@
 /* Tugas & Deadline — admin mengawal post-pro freelance (api/tugas.php)
-   Daftar 3 tab: Berjalan (per event, terlambat paling atas) · Perlu dicek (Setujui / Minta revisi) · Selesai.
+   Daftar 4 tab: Berjalan (per event, terlambat paling atas) · Perlu dicek (Kirim ke klien / Setujui / Revisi) ·
+   Di klien (menunggu jawaban di hasil.php) · Selesai.
    "Jadwalkan post-pro" = pop-up 3 langkah: event → crew → centang tugas (deadline otomatis H+n dari tanggal event). */
 (function () {
   'use strict';
@@ -39,7 +40,7 @@
   function picName(id) { var p = state.pics.find(function (x) { return x.id === id; }); return p ? p.name : ''; }
 
   /* ---------- Daftar ---------- */
-  function grup(t) { return t.status === 'review' ? 'cek' : t.status === 'selesai' ? 'selesai' : 'jalan'; }
+  function grup(t) { return t.status === 'review' ? (t.klien_status === 'menunggu' ? 'klien' : 'cek') : t.status === 'selesai' ? 'selesai' : 'jalan'; }
   function cocok(t) {
     if (state.pic && String(t.pic_id || '') !== state.pic && !(state.pic === 'none' && !t.pic_id)) return false;
     var q = state.q.trim().toLowerCase();
@@ -49,10 +50,11 @@
     return t.pic ? '<span class="pp-av" aria-hidden="true">' + inisial(t.pic) + '</span>' + esc(t.pic)
                  : '<span class="pp-nopic">Belum ada yang mengerjakan</span>';
   }
+  function revLabel(t) { return 'Revisi ke-' + t.revisi + (t.klien_status === 'revisi' ? ' (dari klien)' : ''); }
   function rowJalan(t) {
     var d = due(t);
     var info = [STATUS[t.status]];
-    if (t.revisi) info.push('Revisi ke-' + t.revisi);
+    if (t.revisi) info.push(revLabel(t));
     return '<li class="pp-t ' + d.cls + '" data-edit="' + t.id + '" tabindex="0" role="button" aria-label="Ubah ' + esc(t.judul) + '">' +
       '<div class="pp-t__main"><strong>' + esc(t.judul) + '</strong>' +
         '<small class="pp-t__who">' + crewLine(t) + '<span class="pp-sep">·</span>' + info.join(' · ') + '</small>' +
@@ -63,22 +65,25 @@
   function rowSelesai(t) {
     return '<li class="pp-t is-done" data-edit="' + t.id + '" tabindex="0" role="button">' +
       '<div class="pp-t__main"><strong>' + esc(t.judul) + '</strong><small class="pp-t__who">' + crewLine(t) + '</small></div>' +
-      '<div class="pp-due is-done"><b>✓ Selesai</b><small>' + (t.selesai_at ? tglPendek(t.selesai_at) : '') + '</small></div>' +
+      '<div class="pp-due is-done"><b>✓ ' + (t.klien_status === 'setuju' ? 'Disetujui klien' : 'Selesai') + '</b><small>' + (t.selesai_at ? tglPendek(t.selesai_at) : '') + '</small></div>' +
       (t.link_hasil ? '<a class="pp-link" href="' + esc(t.link_hasil) + '" target="_blank" rel="noopener">Hasil</a>' : '') +
     '</li>';
   }
   function rowCek(t) {
-    var telat = t.sisa_hari < 0;
+    var telat = t.sisa_hari < 0, klien = grup(t) === 'klien';
     return '<li class="pp-c">' +
       '<button type="button" class="pp-c__main" data-edit="' + t.id + '">' +
         '<strong>' + esc(t.judul) + '</strong>' +
         '<small>' + esc(t.event || t.invoice_no || 'Tanpa event') + '</small>' +
-        '<small class="pp-t__who">' + crewLine(t) + (t.revisi ? '<span class="pp-sep">·</span>Revisi ke-' + t.revisi : '') +
-          '<span class="pp-sep">·</span><span class="' + (telat ? 'pp-red' : '') + '">deadline ' + tglPendek(t.deadline) + '</span></small>' +
+        '<small class="pp-t__who">' + crewLine(t) + (t.revisi ? '<span class="pp-sep">·</span>' + revLabel(t) : '') +
+          (klien ? '<span class="pp-sep">·</span>Menunggu jawaban klien' : '') +
+          '<span class="pp-sep">·</span><span class="' + (telat && !klien ? 'pp-red' : '') + '">deadline ' + tglPendek(t.deadline) + '</span></small>' +
       '</button>' +
       '<div class="pp-c__act">' +
         (t.link_hasil ? '<a class="btn btn--secondary" href="' + esc(t.link_hasil) + '" target="_blank" rel="noopener">Lihat hasil ' + MH.icon('ext') + '</a>' : '') +
         '<button type="button" class="btn btn--secondary" data-rev="' + t.id + '">Revisi</button>' +
+        (klien ? '<button type="button" class="btn btn--secondary" data-klink="' + t.transaction_id + '">Link klien</button>'
+          : t.transaction_id && t.link_hasil ? '<button type="button" class="btn btn--secondary" data-kirim="' + t.id + '">Kirim ke klien</button>' : '') +
         '<button type="button" class="btn btn--primary pp-ok" data-ok="' + t.id + '">' + MH.icon('check') + 'Setujui</button>' +
       '</div>' +
     '</li>';
@@ -108,7 +113,7 @@
     }).join('');
   }
   function render() {
-    var n = { jalan: 0, cek: 0, selesai: 0 }, telat = 0, dekat = 0;
+    var n = { jalan: 0, cek: 0, klien: 0, selesai: 0 }, telat = 0, dekat = 0;
     state.items.forEach(function (t) {
       var g = grup(t); n[g]++;
       if (g === 'jalan' && t.sisa_hari < 0) telat++;
@@ -132,11 +137,12 @@
       var kosong = state.q || state.pic ? 'Tidak ada yang cocok dengan filter.'
         : state.view === 'jalan' ? 'Tidak ada post-pro yang berjalan. Klik <strong>Jadwalkan post-pro</strong> untuk memberi tugas ke crew.'
         : state.view === 'cek' ? 'Belum ada hasil yang perlu dicek.'
+        : state.view === 'klien' ? 'Tidak ada hasil yang menunggu jawaban klien. Kirim dari tab <strong>Perlu dicek</strong>.'
         : 'Belum ada tugas yang selesai dalam 14 hari terakhir.';
       listEl.innerHTML = '<p class="ak-empty pp-empty">' + kosong + '</p>';
       return;
     }
-    if (state.view === 'cek') {
+    if (state.view === 'cek' || state.view === 'klien') {
       rows.sort(function (a, b) { return a.deadline < b.deadline ? -1 : a.deadline > b.deadline ? 1 : a.id - b.id; });
       listEl.innerHTML = '<ul class="pp-cek">' + rows.map(rowCek).join('') + '</ul>';
     } else if (state.view === 'selesai') {
@@ -193,6 +199,15 @@
       ok.disabled = true;
       put(t, { status: 'selesai' }).then(function () { MH.toast('Disetujui ✓ — ' + (t.pic || 'crew') + ' dapat notifikasi'); })
         .catch(function (err) { ok.disabled = false; MH.toast(err.message); });
+      return;
+    }
+    var kr = e.target.closest('[data-kirim]'), kl = e.target.closest('[data-klink]');
+    if (kr || kl) {
+      var b = kr || kl; b.disabled = true;
+      MH.api(API, { method: 'POST', body: kr ? { klien_kirim: Number(kr.dataset.kirim) } : { klien_link: Number(kl.dataset.klink) } })
+        .then(function (d) { if (kr) { state.view = 'klien'; apply(d); } klOpen(d.klien); })
+        .catch(function (err) { MH.toast(err.message); })
+        .then(function () { b.disabled = false; });
       return;
     }
     var rv = e.target.closest('[data-rev]');
@@ -449,6 +464,16 @@
     f.link_hasil.value = t.link_hasil || '';
     f.catatan.value = t.catatan || '';
     chips($('#tg-quick'), f.deadline, QUICK);
+    var rw = $('#tg-riwayat');
+    rw.hidden = true;
+    if (t.klien_status) MH.api('api/tugas.php?riwayat=' + t.id).then(function (d) {
+      if (editing !== t || !d.riwayat.length) return;
+      rw.innerHTML = '<span class="field__label">Jawaban klien</span><ul>' + d.riwayat.map(function (r) {
+        return '<li><strong>' + (r.aksi === 'setuju' ? '✓ Disetujui' : 'Minta revisi') + '</strong> · ' + esc(r.nama) + ' · ' + tglPendek(r.created_at) + ' ' + MH.jam(r.created_at.slice(11)) +
+          (r.pesan ? '<p>' + esc(r.pesan) + '</p>' : '') + '</li>';
+      }).join('') + '</ul>';
+      rw.hidden = false;
+    }).catch(function () {});
     resetDel();
     MH.openModal(modal);
   }
@@ -488,6 +513,33 @@
       .then(function (d) { apply(d); MH.closeModal(modal); MH.toast('Tugas dihapus'); })
       .catch(function (err) { edFail(err.message); })
       .then(function () { busy = false; resetDel(); });
+  });
+
+  /* ---------- Link klien (hasil.php) ---------- */
+  var kl = $('#kl-modal'), klNow = null, klBaru = $('#kl-baru'), klTimer = null;
+  function klIsi(d) {
+    klNow = d;
+    var url = new URL('hasil.php?k=' + d.kode, document.baseURI).href;
+    $('#kl-sub').textContent = [d.event, d.client].filter(Boolean).join(' · ');
+    $('#kl-url').value = url;
+    $('#kl-wa').href = 'https://wa.me/' + d.wa + '?text=' + encodeURIComponent('Halo ' + (d.client || 'Kak') + ', hasil untuk ' + d.event +
+      ' sudah bisa dilihat di sini:\n' + url + '\n\nSilakan dicek, lalu pilih Setujui atau Minta revisi di halaman itu. Terima kasih!\n— Visual Production');
+    klReset();
+  }
+  function klReset() { clearTimeout(klTimer); klBaru.textContent = 'Ganti link'; klBaru.classList.remove('is-armed'); }
+  function klOpen(d) { klIsi(d); MH.openModal(kl); }
+  $('#kl-copy').addEventListener('click', function () {
+    navigator.clipboard.writeText($('#kl-url').value).then(function () { MH.toast('Link disalin'); }, function () { $('#kl-url').select(); });
+  });
+  klBaru.addEventListener('click', function () {   // klik dua kali: link lama langsung mati
+    if (!klBaru.classList.contains('is-armed')) {
+      klBaru.classList.add('is-armed'); klBaru.textContent = 'Matikan link lama?';
+      klTimer = setTimeout(klReset, 4000);
+      return;
+    }
+    MH.api('api/tugas.php', { method: 'POST', body: { klien_link: klNow.transaction_id, baru: true } })
+      .then(function (d) { klIsi(d.klien); MH.toast('Link baru dibuat, link lama tidak berlaku'); })
+      .catch(function (err) { klReset(); MH.toast(err.message); });
   });
 
   /* ---------- Minta revisi ---------- */
@@ -534,7 +586,7 @@
   });
   // Data bisa berubah dari akun crew → muat ulang saat tab browser dibuka lagi
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && !wiz.open && !modal.open && !rev.open) load();
+    if (!document.hidden && !wiz.open && !modal.open && !rev.open && !kl.open) load();
   });
   load();
 })();

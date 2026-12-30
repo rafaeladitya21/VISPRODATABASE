@@ -13,6 +13,9 @@
  *   PUT  {layanan_set: [{key, label, tugas: [{judul, hari}]}]}   → simpan layanan & tugas standar
  *   GET  ?reminder=1                                            → pratinjau pengingat hari ini (tidak mengirim)
  *   POST {reminder: true}                                       → kirim notifikasi pengingat sekarang (sama dengan cron pagi)
+ *   POST {klien_kirim: ID}                                       → kirim hasil ke klien (includes/tugas-klien.php) → + klien: {kode, wa, …}
+ *   POST {klien_link: ID transaksi, baru?: true}                 → link klien event ini; baru = ganti kode (link lama mati)
+ *   GET  ?riwayat=ID                                             → jawaban klien untuk satu tugas
  * KARYAWAN / INTERN (hanya tugas dengan pic_id = dirinya)
  *   GET                                                         → {items, hitung}
  *   PUT  {id, status, link_hasil?}                               → ubah status / link hasil
@@ -23,6 +26,8 @@ define('MH_AREA', 'admin,karyawan,magang');
 require_once __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/tugas.php';
 require_once __DIR__ . '/../includes/notif.php';
+require_once __DIR__ . '/../includes/tugas-klien.php';
+require_once __DIR__ . '/../includes/fonnte.php';
 
 $admin = user_area($user) === 'admin';
 $uid = (int)$user['id'];
@@ -53,7 +58,18 @@ function tugas_input(array $in): array
             'status' => $status, 'catatan' => $catatan === '' ? null : $catatan, 'link_hasil' => $link === '' ? null : $link];
 }
 
-function tugas_response(bool $admin, int $uid, int $code = 200): never
+/** Data untuk membagikan link klien satu event */
+function klien_bagikan(int $txId, bool $baru = false): array
+{
+    $st = db()->prepare('SELECT t.event_name, t.invoice_no, c.name, c.whatsapp FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id WHERE t.id = ?');
+    $st->execute([$txId]);
+    $r = $st->fetch();
+    if (!$r) json_error('Event tidak ditemukan.', 404);
+    return ['transaction_id' => $txId, 'kode' => klien_kode($txId, $baru), 'event' => trim((string)$r['event_name']) ?: $r['invoice_no'],
+            'client' => $r['name'], 'wa' => fonnte_nomor((string)$r['whatsapp'])];
+}
+
+function tugas_response(bool $admin, int $uid, int $code = 200, array $plus = []): never
 {
     $f = $admin ? ['status' => $_GET['status'] ?? 'aktif', 'pic_id' => $_GET['pic_id'] ?? null, 'transaction_id' => $_GET['transaction_id'] ?? null]
                 : ['status' => 'aktif', 'pic_id' => $uid];
@@ -66,12 +82,13 @@ function tugas_response(bool $admin, int $uid, int $code = 200): never
         $out['layanan'] = [];
         foreach (tugas_layanan() as $key => [$label]) if ($key !== 'umum') $out['layanan'][] = ['key' => $key, 'label' => $label];
     }
-    json_response($out, $code);
+    json_response($out + $plus, $code);
 }
 
 try {
     if ($method === 'GET') {
         if ($admin && isset($_GET['reminder'])) json_response(['ok' => true] + tugas_reminder_run(false));
+        if ($admin && isset($_GET['riwayat'])) json_response(['ok' => true, 'riwayat' => klien_riwayat((int)$_GET['riwayat'])]);
         if ($admin && isset($_GET['layanan'])) json_response(['ok' => true, 'layanan' => tugas_layanan_list()]);
         if ($admin && isset($_GET['tx'])) {
             $q = trim((string)$_GET['tx']);
@@ -118,6 +135,11 @@ try {
         $link = array_key_exists('link_hasil', $in) ? tugas_link($in['link_hasil']) : ($t['link_hasil'] ?? '');
         if ($link === false) json_error('Link hasil harus diawali http:// atau https://', 422);
         if ($status === 'review' && $link === '') json_error('Tempel link hasil dulu sebelum dikumpulkan.', 422);
+        // Hasil sudah di klien lalu diganti / ditarik crew → keluar dari klien, dicek Admin lagi
+        if ($t['klien_status'] === 'menunggu' && ($status !== 'review' || $link !== (string)$t['link_hasil'])) {
+            db()->prepare("UPDATE tugas SET klien_status = NULL WHERE id = ? AND klien_status = 'menunggu'")->execute([$id]);
+            if ($status === 'review') notif_admin(db(), 'tugas', '🔄 Link hasil diganti: ' . $t['judul'], ($t['pic'] ?: 'Crew') . ' mengganti link yang sudah dikirim ke klien. Cek lalu kirim ulang.', 'jadwal.php?tab=tugas', $id);
+        }
         db()->prepare("UPDATE tugas SET status = ?, link_hasil = ?, updated_at = LOCALTIMESTAMP(0), " . TUGAS_REVISI_SQL . ",
                          selesai_at = CASE WHEN ? = 'selesai' THEN COALESCE(selesai_at, LOCALTIMESTAMP(0)) ELSE NULL END WHERE id = ?")
             ->execute([$status, $link === '' ? null : $link, $status, $status, $id]);
@@ -148,6 +170,20 @@ try {
         $h = tugas_reminder_run(true);
         log_activity($uid, 'tugas_pengingat', 'tugas', null, ['notif' => $h['notif'], 'tugas' => $h['tugas']]);
         json_response(['ok' => true] + $h);
+    }
+
+    if ($method === 'POST' && !empty($in['klien_kirim'])) {
+        $t = tugas_get((int)$in['klien_kirim']);
+        if (!$t) json_error('Tugas tidak ditemukan.', 404);
+        klien_kirim($t);
+        log_activity($uid, 'tugas_klien_kirim', 'tugas', $t['id'], ['link' => $t['link_hasil']]);
+        tugas_response(true, $uid, 200, ['klien' => klien_bagikan($t['transaction_id'])]);
+    }
+    if ($method === 'POST' && !empty($in['klien_link'])) {
+        $baru = !empty($in['baru']);
+        $kl = klien_bagikan((int)$in['klien_link'], $baru);
+        if ($baru) log_activity($uid, 'tugas_klien_link_baru', 'transactions', $kl['transaction_id']);
+        json_response(['ok' => true, 'klien' => $kl]);
     }
 
     // Jadwalkan post-pro: beberapa tugas sekaligus untuk satu event + satu crew (1 notifikasi saja)
@@ -256,9 +292,10 @@ try {
         $d = tugas_input($in);
         db()->prepare("UPDATE tugas SET transaction_id = ?, judul = ?, pic_id = ?, deadline = ?, status = ?, catatan = ?, link_hasil = ?,
                          updated_at = LOCALTIMESTAMP(0), " . TUGAS_REVISI_SQL . ",
+                         klien_status = CASE WHEN klien_status = 'menunggu' AND ? <> 'review' THEN NULL ELSE klien_status END,
                          selesai_at = CASE WHEN ? = 'selesai' THEN COALESCE(selesai_at, LOCALTIMESTAMP(0)) ELSE NULL END
                        WHERE id = ?")
-            ->execute([$d['transaction_id'], $d['judul'], $d['pic_id'], $d['deadline'], $d['status'], $d['catatan'], $d['link_hasil'], $d['status'], $d['status'], $id]);
+            ->execute([$d['transaction_id'], $d['judul'], $d['pic_id'], $d['deadline'], $d['status'], $d['catatan'], $d['link_hasil'], $d['status'], $d['status'], $d['status'], $id]);
         $baru = tugas_get($id);
         if ($baru && $baru['pic_id']) {
             $isi = notif_tugas_isi($baru);
