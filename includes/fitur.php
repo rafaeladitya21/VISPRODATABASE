@@ -15,6 +15,7 @@ const FITUR_ADMIN = [
     'ringkasan'     => ['Dashboard',              ['dashboard'],                                   ['summary', 'optarget']],
     // Database Web digabung ke Leads (tab Pesan Web, 2026-12-19); database-web.php kini hanya mengalihkan ke leads.php?tab=web
     'leads'         => ['Leads & Pesan Web',      ['leads', 'database-web'],                       ['leadsweb']],
+    'mapping'       => ['Mapping Sekolah',        ['mapping'],                                     ['mapping']],
     'transaksi'     => ['Production Plan',              ['transaksi'],                                   []],
     'jadwal'        => ['Jadwal & Timeline Crew', ['jadwal', 'timeline', 'tugas'],                 ['timeline']],
     'customer'      => ['Customer',               ['customer'],                                    []],

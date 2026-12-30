@@ -7441,3 +7441,57 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
 .rc-lain summary { font-weight: 600; cursor: pointer; }
 .rc-lain .check { margin-top: 10px; }
 .rc-lain ul { margin: 10px 0 0; padding-left: 20px; line-height: 1.7; }
+
+/* ---------------------------------------------------------
+   Mapping Sekolah (mapping.php)
+   --------------------------------------------------------- */
+.mp-tahun { width: 150px; }
+.mp-target { margin-bottom: 20px; padding: 20px; }
+.mp-target__atas { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; font-size: 14px; }
+.mp-target__atas strong { font-size: 18px; letter-spacing: -.02em; }
+.mp-kapan { max-width: 90ch; margin: 14px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-2); }
+.mp-alat { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mp-alat .mp-cari { flex: 1 1 220px; width: auto; }
+.mp-alat > .csel { flex: 0 0 180px; width: 180px; }
+.mp-ket { margin: 12px 0; font-size: 13px; }
+.mp-peta { height: min(68vh, 640px); padding: 0; overflow: hidden; isolation: isolate; }
+.mp-peta[hidden] { display: none; }
+.mp-tabel tbody tr { cursor: pointer; }
+.mp-tabel td { vertical-align: top; }
+.mp-tabel small, .mp-info small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.mp-buka { padding: 0; font: inherit; font-weight: 600; text-align: left; color: var(--ink); background: none; border: 0; cursor: pointer; }
+.mp-buka:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mp-kontak a { display: flex; align-items: center; gap: 6px; width: fit-content; line-height: 1.7; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.mp-kontak a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mp-bukti a, .mp-info dd > a { color: var(--ink); text-underline-offset: 3px; }
+.mp-st { white-space: nowrap; }
+.mp-st--belum, .mp-st--tidak { color: var(--muted); }
+.mp-st--tidak { text-decoration: line-through; }
+.mp-st--tertarik { color: var(--ink); border: 1.5px solid var(--ink); }
+.mp-st--deal { color: var(--white); background: var(--ink); border-color: var(--ink); }
+.mp-modal { width: min(620px, calc(100vw - 32px)); }
+.mp-info { display: flex; flex-direction: column; gap: 10px; margin: 0 0 18px; font-size: 14px; line-height: 1.55; }
+.mp-info > div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; }
+.mp-info dt { color: var(--muted); }
+.mp-info dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.mp-tahapan { display: block; min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+.mp-tahapan label { display: inline-block; margin: 6px 6px 0 0; cursor: pointer; }
+.mp-tahapan input { position: absolute; opacity: 0; }
+.mp-tahapan span { display: block; padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--text-2); border: 1px solid var(--line); border-radius: 999px; }
+.mp-tahapan input:checked + span { color: var(--white); background: var(--ink); border-color: var(--ink); }
+.mp-tahapan input:focus-visible + span { box-shadow: var(--ring); }
+.mp-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.mp-betul { margin-top: 14px; font-size: 14px; }
+.mp-betul summary { font-weight: 600; cursor: pointer; }
+.mp-betul[open] summary { margin-bottom: 12px; }
+@media (max-width: 760px) {
+  .mp-alat > * { flex: 1 1 100% !important; }
+  .mp-dua { grid-template-columns: 1fr; gap: 0; }
+  .mp-info > div { grid-template-columns: 1fr; gap: 0; }
+  .mp-tabel, .mp-tabel tbody { display: block; }
+  .mp-tabel thead { display: none; }
+  .mp-tabel tr { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-bottom: 1px solid var(--line); }
+  .mp-tabel td { height: auto; padding: 0; text-align: left; border: 0; }
+  .mp-tabel td[data-l]::before { content: attr(data-l) ': '; color: var(--muted); }
+  .mp-bukti small { display: inline; margin-left: 6px; }
+}

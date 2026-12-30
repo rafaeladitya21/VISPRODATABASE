@@ -1486,6 +1486,52 @@ const MH_MIGRATIONS = [
                        ('inhouse', 'OPERATOR JIMMY JIB', 150000, 2), ('freelance', 'OPERATOR JIMMY JIB', 200000, 2)) AS v(tipe, nama, fee, urut)
          WHERE NOT EXISTS (SELECT 1 FROM tarif_output x WHERE x.tipe = v.tipe AND x.nama = v.nama);
         SQL,
+
+    // 66 — Mapping Sekolah (mapping.php, api/mapping.php): SMA/SMK Malang Raya + tahap pendekatan per angkatan (tahun lulus).
+    //      Isinya dimuat sekali oleh mapping_isi_awal() dari includes/sekolah-data.php.
+    66 => <<<'SQL'
+        CREATE TABLE sekolah (
+          id          INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          npsn        VARCHAR(12)  NOT NULL UNIQUE,
+          nama        VARCHAR(160) NOT NULL,
+          jenis       VARCHAR(3)   NOT NULL CHECK (jenis IN ('SMA', 'SMK')),
+          negeri      BOOLEAN      NOT NULL,
+          wilayah     VARCHAR(30)  NOT NULL,
+          kecamatan   VARCHAR(60)  NOT NULL,
+          alamat      TEXT         NOT NULL,
+          telp        VARCHAR(16),
+          wa          VARCHAR(16),
+          email       VARCHAR(160),
+          web         VARCHAR(300),
+          ig          VARCHAR(30),
+          ig_pasti    BOOLEAN      NOT NULL DEFAULT FALSE,
+          ig_osis     VARCHAR(30),
+          lat         NUMERIC(9,6),
+          lng         NUMERIC(9,6),
+          siswa12     INTEGER,
+          bukti       VARCHAR(5)   CHECK (bukti IN ('video', 'acara')),
+          bukti_tgl   DATE,
+          bukti_judul VARCHAR(200),
+          bukti_url   VARCHAR(300),
+          bukti_oleh  VARCHAR(120),
+          dulu        BOOLEAN      NOT NULL DEFAULT FALSE
+        );
+        CREATE TABLE sekolah_progres (
+          sekolah_id  INTEGER      NOT NULL REFERENCES sekolah(id) ON DELETE CASCADE,
+          tahun       SMALLINT     NOT NULL,
+          tahap       VARCHAR(10)  NOT NULL CHECK (tahap IN ('belum', 'dihubungi', 'tertarik', 'deal', 'tidak')),
+          kontak_nama VARCHAR(120),
+          kontak_wa   VARCHAR(16),
+          catatan     TEXT,
+          user_id     INTEGER      REFERENCES users(id) ON DELETE SET NULL,
+          diubah      TIMESTAMP(0) NOT NULL DEFAULT LOCALTIMESTAMP(0),
+          PRIMARY KEY (sekolah_id, tahun)
+        );
+        ALTER TABLE sekolah ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE sekolah_progres ENABLE ROW LEVEL SECURITY;
+        UPDATE users SET fitur_off = fitur_off || '["mapping"]'::jsonb
+         WHERE role = 'admin' AND fitur_off @> '["leads"]'::jsonb AND NOT fitur_off @> '["mapping"]'::jsonb;
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */
