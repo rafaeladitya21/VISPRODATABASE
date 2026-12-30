@@ -14,8 +14,6 @@
  *   GET  ?reminder=1                                            → pratinjau pengingat hari ini (tidak mengirim)
  *   POST {reminder: true}                                       → kirim notifikasi pengingat sekarang (sama dengan cron pagi)
  *   POST {klien_kirim: ID}                                       → kirim hasil ke klien (includes/tugas-klien.php) → + klien: {kode, wa, …}
- *   POST {klien_link: ID transaksi, baru?: true}                 → link klien event ini; baru = ganti kode (link lama mati)
- *   GET  ?riwayat=ID                                             → jawaban klien untuk satu tugas
  * KARYAWAN / INTERN (hanya tugas dengan pic_id = dirinya)
  *   GET                                                         → {items, hitung}
  *   PUT  {id, status, link_hasil?}                               → ubah status / link hasil
@@ -59,13 +57,13 @@ function tugas_input(array $in): array
 }
 
 /** Data untuk membagikan link klien satu event */
-function klien_bagikan(int $txId, bool $baru = false): array
+function klien_bagikan(int $txId): array
 {
     $st = db()->prepare('SELECT t.event_name, t.invoice_no, c.name, c.whatsapp FROM transactions t LEFT JOIN customers c ON c.id = t.customer_id WHERE t.id = ?');
     $st->execute([$txId]);
     $r = $st->fetch();
     if (!$r) json_error('Event tidak ditemukan.', 404);
-    return ['transaction_id' => $txId, 'kode' => klien_kode($txId, $baru), 'event' => trim((string)$r['event_name']) ?: $r['invoice_no'],
+    return ['transaction_id' => $txId, 'kode' => klien_kode($txId), 'event' => trim((string)$r['event_name']) ?: $r['invoice_no'],
             'client' => $r['name'], 'wa' => fonnte_nomor((string)$r['whatsapp'])];
 }
 
@@ -88,7 +86,6 @@ function tugas_response(bool $admin, int $uid, int $code = 200, array $plus = []
 try {
     if ($method === 'GET') {
         if ($admin && isset($_GET['reminder'])) json_response(['ok' => true] + tugas_reminder_run(false));
-        if ($admin && isset($_GET['riwayat'])) json_response(['ok' => true, 'riwayat' => klien_riwayat((int)$_GET['riwayat'])]);
         if ($admin && isset($_GET['layanan'])) json_response(['ok' => true, 'layanan' => tugas_layanan_list()]);
         if ($admin && isset($_GET['tx'])) {
             $q = trim((string)$_GET['tx']);
@@ -178,12 +175,6 @@ try {
         klien_kirim($t);
         log_activity($uid, 'tugas_klien_kirim', 'tugas', $t['id'], ['link' => $t['link_hasil']]);
         tugas_response(true, $uid, 200, ['klien' => klien_bagikan($t['transaction_id'])]);
-    }
-    if ($method === 'POST' && !empty($in['klien_link'])) {
-        $baru = !empty($in['baru']);
-        $kl = klien_bagikan((int)$in['klien_link'], $baru);
-        if ($baru) log_activity($uid, 'tugas_klien_link_baru', 'transactions', $kl['transaction_id']);
-        json_response(['ok' => true, 'klien' => $kl]);
     }
 
     // Jadwalkan post-pro: beberapa tugas sekaligus untuk satu event + satu crew (1 notifikasi saja)

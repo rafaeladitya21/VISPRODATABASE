@@ -44,7 +44,6 @@ header('Referrer-Policy: no-referrer');   // kode link tidak ikut terkirim ke Go
 <?php else: ?>
         <h1 class="dft__title"><?= e($data['event']) ?></h1>
         <p class="dft__lead"><?= e(implode(' · ', array_filter([$data['client'], $data['tanggal']]))) ?></p>
-        <p class="dft__lead">Buka hasilnya, lalu setujui atau tulis bagian yang perlu direvisi.</p>
         <ul class="hs-list" id="hs-list" data-k="<?= e($k) ?>"></ul>
         <noscript><p class="dft__lead">Aktifkan JavaScript untuk membuka halaman ini.</p></noscript>
         <script type="application/json" id="hs-data"><?= json_encode($data['items'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>

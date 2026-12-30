@@ -47,13 +47,12 @@ function klien_halaman(string $k): ?array
     ];
 }
 
-/** Kode link event ini; dibuat bila belum ada, diganti bila $baru (link lama langsung mati) */
-function klien_kode(int $txId, bool $baru = false): string
+/** Kode link event ini; dibuat bila belum ada */
+function klien_kode(int $txId): string
 {
     $st = db()->prepare('INSERT INTO tugas_klien_link (transaction_id, kode) VALUES (?, ?)
-                         ON CONFLICT (transaction_id) DO UPDATE SET kode = CASE WHEN ?::int = 1 THEN EXCLUDED.kode ELSE tugas_klien_link.kode END
-                         RETURNING kode');
-    $st->execute([$txId, bin2hex(random_bytes(16)), $baru ? 1 : 0]);
+                         ON CONFLICT (transaction_id) DO UPDATE SET kode = tugas_klien_link.kode RETURNING kode');
+    $st->execute([$txId, bin2hex(random_bytes(16))]);
     return (string)$st->fetchColumn();
 }
 
@@ -69,10 +68,11 @@ function klien_kirim(array $t): void
 }
 
 /** Klien menjawab. $versi = klien_kirim_at yang ia lihat: hasil yang sudah diganti / dijawab tidak ikut disetujui. */
-function klien_jawab(string $k, int $id, string $versi, string $aksi, string $nama, string $pesan): void
+function klien_jawab(string $k, int $id, string $versi, string $aksi, string $pesan): void
 {
     $ev = klien_event($k);
     if (!$ev) json_error('Link tidak berlaku. Minta link terbaru ke Admin Visual Production.', 404);
+    $nama = mb_substr(trim((string)$ev['client']) ?: 'Klien', 0, 80);
     $pdo = db();
     $pdo->beginTransaction();
     $st = $pdo->prepare("SELECT id, link_hasil, klien_kirim_at FROM tugas WHERE id = ? AND transaction_id = ? AND status = 'review' AND klien_status = 'menunggu' FOR UPDATE");
@@ -103,12 +103,4 @@ function klien_jawab(string $k, int $id, string $versi, string $aksi, string $na
         $isi = ($evNama !== '' ? $evNama . ' · ' : '') . 'kumpulkan paling lambat ' . notif_tgl((string)$t['deadline']) . '. ' . $nama . ': "' . $pesan . '"';
     }
     if (!notif_tugas($pdo, $t['pic_id'], 'tugas', $judul, $isi, $id)) notif_admin($pdo, 'tugas', $judul, $isi, 'jadwal.php?tab=tugas', $id);
-}
-
-/** Riwayat jawaban klien untuk satu tugas (Admin) */
-function klien_riwayat(int $tugasId): array
-{
-    $st = db()->prepare('SELECT aksi, nama, pesan, link_hasil, created_at FROM tugas_klien_respon WHERE tugas_id = ? ORDER BY id DESC');
-    $st->execute([$tugasId]);
-    return $st->fetchAll();
 }

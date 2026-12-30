@@ -1,7 +1,7 @@
 <?php /* Tab "Tugas & Deadline" di halaman Jadwal (jadwal.php?tab=tugas) — mengawal post-pro freelance. JS: assets/js/tugas.js
    Alur: tombol "Jadwalkan post-pro" → pop-up 3 langkah (event → yang mengerjakan → centang tugas + deadline H+n).
-   Daftar: 4 tab — Berjalan (dikelompokkan per event, yang terlambat paling atas) · Perlu dicek (Kirim ke klien / Setujui / Revisi) ·
-   Di klien (menunggu jawaban klien di hasil.php) · Selesai. */ ?>
+   Daftar: 3 tab — Berjalan (dikelompokkan per event, yang terlambat paling atas) · Perlu dicek (Revisi / Kirim ke klien / Setujui;
+   yang sudah dikirim tetap di sini bertanda "Menunggu klien") · Selesai. */ ?>
 
 <div class="pp-top fbu">
   <button type="button" class="pp-new" id="pp-new">
@@ -20,7 +20,6 @@
     <div class="seg pp-tabs" id="pp-tabs" role="tablist" aria-label="Tampilkan">
       <button type="button" class="seg__btn" data-v="jalan" role="tab">Berjalan <small class="num" data-c="jalan">0</small></button>
       <button type="button" class="seg__btn" data-v="cek" role="tab">Perlu dicek <small class="num" data-c="cek">0</small></button>
-      <button type="button" class="seg__btn" data-v="klien" role="tab">Di klien <small class="num" data-c="klien">0</small></button>
       <button type="button" class="seg__btn" data-v="selesai" role="tab">Selesai <small class="num" data-c="selesai">0</small></button>
     </div>
     <div class="pp-filter">
@@ -142,7 +141,6 @@
         <label class="field__label" for="tg-cat">Catatan <span class="dft-opsional">(opsional)</span></label>
         <textarea class="input" id="tg-cat" name="catatan" rows="2" maxlength="1000"></textarea>
       </div>
-      <div class="kl-riwayat" id="tg-riwayat" hidden></div>
       <div id="tg-form-error" hidden></div>
     </div>
     <footer class="mform__foot">
@@ -151,32 +149,6 @@
       <button class="btn btn--primary" type="submit" id="tg-save">Simpan</button>
     </footer>
   </form>
-</dialog>
-
-<!-- Bagikan link klien -->
-<dialog class="modal mform" id="kl-modal" aria-labelledby="kl-title">
-  <div class="mform__form">
-    <header class="mform__head">
-      <div class="mform__heading">
-        <h2 class="mform__title" id="kl-title">Link untuk klien</h2>
-        <p class="mform__sub" id="kl-sub"></p>
-      </div>
-      <button class="mform__close" type="button" data-close aria-label="Tutup">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </header>
-    <div class="mform__body">
-      <div class="field">
-        <label class="field__label" for="kl-url">Satu link untuk semua hasil event ini</label>
-        <div class="kt-paste"><input class="input" id="kl-url" readonly><button type="button" class="btn btn--secondary" id="kl-copy">Salin</button></div>
-        <p class="field__hint">Klien bisa menyetujui atau meminta revisi tanpa login. Siapa pun yang punya link ini bisa menjawab, jadi kirim hanya ke klien. Pastikan juga link hasilnya (mis. Google Drive) bisa dibuka klien.</p>
-      </div>
-    </div>
-    <footer class="mform__foot">
-      <button class="btn btn--secondary tg-del" type="button" id="kl-baru">Ganti link</button>
-      <a class="btn btn--primary" id="kl-wa" target="_blank" rel="noopener">Buka WhatsApp</a>
-    </footer>
-  </div>
 </dialog>
 
 <!-- Minta revisi -->
