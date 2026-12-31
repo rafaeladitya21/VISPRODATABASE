@@ -1550,6 +1550,11 @@ const MH_MIGRATIONS = [
          WHERE u.tipe = 'freelance' AND ((u.id = 7 AND u.name = 'Muhammad Wirarozzan F') OR (u.id = 9 AND u.name = 'Muhammad Akbar Ghozali'))
            AND NOT EXISTS (SELECT 1 FROM tarif_khusus k WHERE k.user_id = u.id AND k.tarif_output_id = t.id);
         SQL,
+
+    // 70 — Akun freelance Akbar Ghozali diaktifkan (permintaan pemilik); Wirarozzan tetap nonaktif.
+    70 => <<<'SQL'
+        UPDATE users SET aktif = 1 WHERE id = 9 AND name = 'Muhammad Akbar Ghozali' AND tipe = 'freelance';
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */
