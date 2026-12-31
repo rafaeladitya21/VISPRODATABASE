@@ -13,7 +13,6 @@ define('API_REQUEST', true);
 define('MH_AREA', 'admin,karyawan,magang');
 require_once __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/notif.php';
-require_once __DIR__ . '/../includes/pengingat.php';
 
 $uid = (int)$user['id'];
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -92,7 +91,6 @@ try {
     if ($method === 'GET') {
         // Pengingat job 12 jam menumpang polling lonceng (cron Vercel Hobby hanya sekali sehari) — maks. 5 menit sekali
         try { if (notif_job_giliran(db())) notif_job_run(db()); } catch (Throwable $e) { error_log('[job_ingat] ' . $e->getMessage()); }
-        try { pengingat_kirim(db()); } catch (Throwable $e) { error_log('[pengingat] ' . $e->getMessage()); }   // pengingat pribadi yang sudah jamnya
         $st = db()->prepare('SELECT * FROM notifikasi WHERE user_id = ? ORDER BY id DESC LIMIT 20');
         $st->execute([$uid]);
         $items = array_map('notif_row', $st->fetchAll());

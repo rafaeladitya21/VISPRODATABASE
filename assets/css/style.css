@@ -7495,34 +7495,3 @@ html.has-chat .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); 
   .mp-tabel td[data-l]::before { content: attr(data-l) ': '; color: var(--muted); }
   .mp-bukti small { display: inline; margin-left: 6px; }
 }
-
-/* ---------------------------------------------------------
-   Pengingat (pengingat.php)
-   --------------------------------------------------------- */
-.pg-atas { display: flex; flex-direction: column; align-items: center; margin-bottom: 16px; padding: 32px 20px 24px; text-align: center; }
-.pg-mic { display: grid; place-items: center; width: 88px; height: 88px; font-size: 36px; color: var(--white); background: var(--ink); border: 0; border-radius: 50%; cursor: pointer; }
-.pg-mic:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-.pg-mic.is-on { color: #fff; background: var(--red); animation: pg-denyut 1.4s ease-out infinite; }
-@keyframes pg-denyut { from { box-shadow: 0 0 0 0 rgba(220, 38, 38, .4); } to { box-shadow: 0 0 0 22px rgba(220, 38, 38, 0); } }
-@media (prefers-reduced-motion: reduce) { .pg-mic.is-on { animation: none; } }
-.pg-dengar { max-width: 46ch; margin: 16px 0 4px; font-size: 18px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.pg-contoh { margin: 0; font-size: 14px; }
-.pg-ketik { display: flex; gap: 10px; width: 100%; max-width: 520px; margin-top: 20px; }
-.pg-ketik .input { flex: 1; min-width: 0; }
-.pg-izin { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
-.pg-izin[hidden] { display: none; }
-.pg-list { margin: 0; padding: 0; list-style: none; }
-.pg-item { display: flex; align-items: center; gap: 8px; padding-right: 12px; }
-.pg-item + .pg-item { border-top: 1px solid var(--line); }
-.pg-buka { flex: 1; min-width: 0; padding: 14px 8px 14px 20px; font: inherit; text-align: left; color: var(--ink); background: none; border: 0; cursor: pointer; overflow-wrap: anywhere; }
-.pg-buka:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.pg-buka strong { display: block; font-size: 15px; font-weight: 600; }
-.pg-buka small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
-.pg-item.is-sudah strong { font-weight: 500; color: var(--muted); }
-.pg-lalu { border-top: 1px solid var(--line); }
-.pg-lalu summary { padding: 14px 20px; font-size: 14px; font-weight: 600; cursor: pointer; }
-.pg-lalu .pg-list { border-top: 1px solid var(--line); }
-.pg-modal { width: min(480px, calc(100vw - 32px)); }
-.pg-ket { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
-.pg-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 480px) { .pg-dua { grid-template-columns: 1fr; } }

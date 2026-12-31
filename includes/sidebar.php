@@ -11,7 +11,6 @@ const SIDEBAR_ICONS = [
     'camera'   => '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.5"/>',
     'box'      => '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9M7.8 5.2l8.5 4.6"/>',
     'cctv'     => '<path d="M3 6.5 16.5 3l2 7L5 13.5z"/><path d="m18 8.2 3-.7M10 12.3V17H3.5M3.5 14v6.5"/>',
-    'bell'     => '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4M12 5V3"/>',
     'map'      => '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     'chart'    => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     'home'     => '<path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>',
@@ -50,7 +49,6 @@ function sidebar_menu(string $area): array
     return [
         'MENU' => [
             'ringkasan'  => ['Dashboard',  'dashboard.php',  'grid'],
-            'pengingat'  => ['Pengingat',  'pengingat.php',  'bell'],
             'laporan'    => ['Laporan',    'laporan.php',    'chart'],
             'transaksi'  => ['Production Plan',  'transaksi.php',  'doc'],
             'leads'    => ['Leads',      'leads.php',      'funnel'],
