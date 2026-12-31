@@ -389,7 +389,6 @@
     form.reset();
     formErr.hidden = true;
     clearErrs();
-    showPass(false);
     editing = k || null;
     $('#st-del').hidden = !k;
     f.id.value = k ? k.id : '';
@@ -428,19 +427,15 @@
     f.aktif.checked = k ? k.aktif : true;
     renderGurus(k);
     renderBimb();
-    f.password.required = !k;
     renderMentors(k);
     renderKhusus(k);
     syncTipe();
     fillRoleList(k && k.role_kerja ? k.role_kerja : '');   // dropdown role sesuai tipe, nilai tersimpan dipilih
     prevTarifId = null;
     syncRoleTarif(false);
-    resetSandi(k);
     $('#st-modal-title').textContent = k ? 'Ubah Karyawan' : 'Tambah Karyawan';
-    $('#st-modal-sub').textContent = k && k.pendaftar ? 'Pendaftar dari form. Periksa datanya' + (k.tipe === 'inhouse' ? ', isi gaji pokok' : k.tipe === 'intern' ? ', pastikan guru pendamping terpilih' : '') + ', lalu centang "Akun aktif" dan simpan.' : k ? 'Ubah data akun ' + k.name + '.' : 'Isi data karyawan baru. Akun bisa langsung dipakai untuk login.';
+    $('#st-modal-sub').textContent = k && k.pendaftar ? 'Pendaftar dari form. Periksa datanya' + (k.tipe === 'inhouse' ? ', isi gaji pokok' : k.tipe === 'intern' ? ', pastikan guru pendamping terpilih' : '') + ', lalu centang "Akun aktif" dan simpan.' : k ? 'Ubah data akun ' + k.name + '.' : 'Isi data karyawan baru. Masuknya lewat Google memakai email yang diisi di sini.';
     setSaving(false);
-    $('#st-pass-label').textContent = k ? 'Kata sandi baru (opsional)' : 'Kata sandi awal';
-    $('#st-pass-hint').textContent = k ? 'Kosongkan bila tidak ingin mengganti. Minimal 8 karakter.' : 'Minimal 8 karakter. Berikan ke karyawan secara langsung.';
     MH.openModal(modal);
     modal.querySelector('.mform__body').scrollTop = 0;
   }
@@ -465,7 +460,7 @@
   }
 
   /* --- Error per field (merah kecil di bawah field) --- */
-  var ERR = { name: '#st-name-err', email: '#st-email-err', gaji_pokok: '#st-gp-err', password: '#st-pass-err' };
+  var ERR = { name: '#st-name-err', email: '#st-email-err', gaji_pokok: '#st-gp-err' };
   function setErr(input, msg) {
     var el = $(ERR[input.name]);
     el.textContent = msg; el.hidden = false;
@@ -476,15 +471,15 @@
     if (el) { el.textContent = ''; el.hidden = true; }
     input.classList.remove('is-invalid'); input.removeAttribute('aria-invalid');
   }
-  function clearErrs() { [f.name, f.email, f.gaji_pokok, f.password].forEach(clearErr); }
-  [f.name, f.email, f.gaji_pokok, f.password].forEach(function (i) { i.addEventListener('input', function () { clearErr(i); }); });
+  function clearErrs() { [f.name, f.email, f.gaji_pokok].forEach(clearErr); }
+  [f.name, f.email, f.gaji_pokok].forEach(function (i) { i.addEventListener('input', function () { clearErr(i); }); });
 
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   /** Validasi field dasar; mengembalikan input pertama yang salah (atau null) */
   function validateBasic(tipe) {
     clearErrs();
     var bad = [];
-    var name = f.name.value.trim(), email = f.email.value.trim().toLowerCase(), pass = f.password.value;
+    var name = f.name.value.trim(), email = f.email.value.trim().toLowerCase();
     if (!name) { setErr(f.name, 'Nama lengkap wajib diisi.'); bad.push(f.name); }
     if (!email) { setErr(f.email, 'Email wajib diisi.'); bad.push(f.email); }
     else if (!EMAIL_RE.test(email)) { setErr(f.email, 'Format email tidak valid.'); bad.push(f.email); }
@@ -492,126 +487,8 @@
       setErr(f.email, 'Email ini sudah terdaftar.'); bad.push(f.email);
     }
     if (tipe === 'inhouse' && f.aktif.checked && !MH.parseRupiah(f.gaji_pokok.value)) { setErr(f.gaji_pokok, 'Gaji pokok wajib diisi untuk karyawan in-house.'); bad.push(f.gaji_pokok); }
-    if (!editing && !pass) { setErr(f.password, 'Kata sandi wajib diisi.'); bad.push(f.password); }
-    else if (pass && pass.length < 8) { setErr(f.password, 'Kata sandi minimal 8 karakter.'); bad.push(f.password); }
     return bad[0] || null;
   }
-
-  /* --- Kata sandi: tampil/sembunyi + buat otomatis --- */
-  var eyeBtn = $('#st-pass-eye');
-  function showPass(on) {
-    f.password.type = on ? 'text' : 'password';
-    eyeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    eyeBtn.setAttribute('aria-label', on ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
-    $('[data-eye="show"]', eyeBtn).hidden = on;
-    $('[data-eye="hide"]', eyeBtn).hidden = !on;
-  }
-  eyeBtn.addEventListener('click', function () { showPass(f.password.type === 'password'); });
-  // 10 karakter acak tanpa huruf/angka yang mirip (0/O, 1/l/I) supaya mudah didiktekan
-  var PASS_CHARS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  $('#st-pass-gen').addEventListener('click', function () {
-    var buf = new Uint32Array(10), out = '';
-    (window.crypto || window.msCrypto).getRandomValues(buf);
-    for (var i = 0; i < buf.length; i++) out += PASS_CHARS.charAt(buf[i] % PASS_CHARS.length);
-    f.password.value = out;
-    clearErr(f.password);
-    showPass(true);
-    f.password.focus();
-    f.password.select();
-  });
-
-  /* --- Kata sandi tersimpan (terkini + riwayat), hanya saat mengubah akun --- */
-  var sandiBox = $('#st-sandi'), sandiBtn = $('#st-sandi-btn'), sandiList = $('#st-sandi-box'), sandiSeq = 0;
-  var SUMBER = { dibuat: 'Dibuat admin', diganti: 'Diganti admin', login: 'Tercatat saat login' };
-  function sumberLabel(r) { return r.sumber === 'dibuat' && !r.oleh ? 'Dibuat sendiri (form pendaftaran)' : (SUMBER[r.sumber] || r.sumber); }
-  function resetSandi(k) {
-    sandiSeq++;
-    sandiBox.hidden = !k;
-    sandiList.hidden = true;
-    sandiList.innerHTML = ''; sandiVals = [];
-    sandiBtn.textContent = 'Lihat';
-    sandiBtn.disabled = false;
-    sandiBtn.setAttribute('aria-expanded', 'false');
-  }
-  function waktuSandi(s) {
-    var d = new Date(String(s || '').replace(' ', 'T'));
-    return isNaN(d) ? '' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  }
-  /* Kata sandi disembunyikan (titik); tombol mata = tampilkan / sembunyikan. Nilai asli disimpan di sandiVals, bukan di HTML. */
-  var sandiVals = [];
-  var EYE_SHOW = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  var EYE_HIDE = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
-  var MASK = '••••••••';
-  function sandiTeks(p) {
-    if (p === null) return '<span class="sandi__na">Tidak bisa dibuka</span>';
-    var i = sandiVals.push(p) - 1;
-    return '<code class="sandi__pw is-masked" data-pw="' + i + '">' + MASK + '</code>' +
-      '<button type="button" class="sandi__eye" data-mata="' + i + '" aria-label="Tampilkan kata sandi" aria-pressed="false">' + EYE_SHOW + '</button>' +
-      '<button type="button" class="mform__link" data-salin="' + i + '">Salin</button>';
-  }
-  function sandiMeta(r) {
-    return r ? '<span class="sandi__meta">' + esc(sumberLabel(r)) + (r.oleh ? ' (' + esc(r.oleh) + ')' : '') +
-               ' · ' + esc(waktuSandi(r.waktu)) + '</span>' : '';
-  }
-  function renderSandi(d) {
-    sandiVals = [];
-    var riwayat = d.riwayat || [], html;
-    if (d.tersimpan) {
-      html = '<div class="sandi__item sandi__item--now"><div class="sandi__row"><span class="sandi__tag">Sekarang</span>' +
-             sandiTeks(d.sekarang) + '</div>' + sandiMeta(riwayat[0]) + '</div>';
-    } else {
-      html = '<p class="field__hint">Belum tersimpan. Kata sandi akun ini dibuat sebelum fitur ini ada — akan tercatat otomatis saat ' +
-             'karyawan login berikutnya, atau isi kata sandi baru di atas lalu simpan.</p>';
-    }
-    var lama = riwayat.slice(d.tersimpan ? 1 : 0);
-    if (lama.length) {
-      html += '<p class="sandi__sub">Kata sandi sebelumnya</p>' + lama.map(function (r) {
-        return '<div class="sandi__item"><div class="sandi__row">' + sandiTeks(r.sandi) + '</div>' + sandiMeta(r) + '</div>';
-      }).join('');
-    }
-    sandiList.innerHTML = html;
-  }
-  sandiBtn.addEventListener('click', function () {
-    if (!sandiList.hidden) {
-      sandiList.hidden = true; sandiList.innerHTML = ''; sandiVals = [];
-      sandiBtn.textContent = 'Lihat'; sandiBtn.setAttribute('aria-expanded', 'false');
-      return;
-    }
-    if (!editing) return;
-    var seq = ++sandiSeq;
-    sandiBtn.disabled = true;
-    sandiBtn.textContent = 'Memuat…';
-    MH.api('api/staff.php?sandi=' + editing.id).then(function (d) {
-      if (seq !== sandiSeq) return;
-      renderSandi(d);
-      sandiList.hidden = false;
-      sandiBtn.textContent = 'Sembunyikan';
-      sandiBtn.setAttribute('aria-expanded', 'true');
-    }).catch(function (err) {
-      if (seq !== sandiSeq) return;
-      sandiList.innerHTML = '<p class="mform__err">' + esc(err.message || 'Gagal memuat kata sandi.') + '</p>';
-      sandiList.hidden = false;
-      sandiBtn.textContent = 'Lihat';
-    }).then(function () { if (seq === sandiSeq) sandiBtn.disabled = false; });
-  });
-  sandiList.addEventListener('click', function (e) {
-    var m = e.target.closest('[data-mata]');
-    if (m) {
-      var code = $('[data-pw="' + m.dataset.mata + '"]', sandiList), show = m.getAttribute('aria-pressed') !== 'true';
-      code.textContent = show ? sandiVals[Number(m.dataset.mata)] : MASK;
-      code.classList.toggle('is-masked', !show);
-      m.setAttribute('aria-pressed', show ? 'true' : 'false');
-      m.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
-      m.innerHTML = show ? EYE_HIDE : EYE_SHOW;
-      return;
-    }
-    var b = e.target.closest('[data-salin]');
-    if (!b) return;
-    var txt = sandiVals[Number(b.dataset.salin)];
-    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () {
-      MH.toast('Kata sandi disalin');
-    }).catch(function () { MH.toast('Gagal menyalin — salin manual'); });
-  });
 
   var editing = null;
   function setSaving(on) {
@@ -640,7 +517,7 @@
     var id = Number(f.id.value) || null;
     var data = {
       id: id, tipe: tipe, name: f.name.value, email: f.email.value, jabatan: tipe === 'intern' || tipe === 'guru' ? '' : f.jabatan.value,
-      gaji_pokok: gp, password: f.password.value, aktif: f.aktif.checked, whatsapp: f.whatsapp.value,
+      gaji_pokok: gp, aktif: f.aktif.checked, whatsapp: f.whatsapp.value,
       tarif_khusus: tipe === 'freelance' ? collectKhusus() : {},
       alamat: f.alamat.value,
       darurat_wa: f.darurat_wa.value, darurat_nama: f.darurat_nama.value,

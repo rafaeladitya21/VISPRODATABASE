@@ -49,14 +49,23 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       </div>
 <?php else: ?>
       <div class="window__body dft__body" id="dft-view">
-        <div class="dft-steps">
-          <span id="dft-ke">Langkah 1 dari 3</span>
-          <span class="dft-steps__bar" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span>
-        </div>
-        <h1 class="dft__title" id="dft-judul" tabindex="-1">Data diri</h1>
+        <h1 class="dft__title">Data karyawan</h1>
 
         <form class="dft__form" id="dft-form" novalidate data-k="<?= e($k) ?>">
-          <div class="dft-step" data-step="1">
+          <div class="dft-foto">
+            <span class="dft-foto__ava" id="d-foto-prev" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+            <div class="dft-foto__body">
+              <span class="field__label">Foto profil <span class="dft-opsional">(boleh nanti)</span></span>
+              <div class="dft-foto__btns">
+                <label class="btn btn--secondary" for="d-foto" id="d-foto-btn">Pilih foto</label>
+                <input class="sr-only" id="d-foto" type="file" accept="image/jpeg,image/png,image/webp">
+                <button type="button" class="btn btn--secondary" id="d-foto-del" hidden>Hapus</button>
+              </div>
+              <p class="field__hint" id="d-foto-hint"></p>
+            </div>
+          </div>
+
+          <div class="dft-step">
             <fieldset class="mtipe">
               <legend class="field__label">Kamu mendaftar sebagai</legend>
               <label class="mtipe__opt">
@@ -87,7 +96,8 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
             </div>
           </div>
 
-          <div class="dft-step" data-step="2" hidden>
+          <div class="dft-step">
+            <h2 class="dft-sub" id="d-sub-kerja">Kerja &amp; rekening</h2>
             <fieldset class="field pilih">
               <legend class="field__label">Role</legend>
               <div class="rolebar" id="d-rolebar">
@@ -149,7 +159,8 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
             </div>
           </div>
 
-          <div class="dft-step" data-step="3" hidden>
+          <div class="dft-step">
+            <h2 class="dft-sub">Alamat &amp; kontak darurat</h2>
             <div class="field">
               <label class="field__label" for="d-alamat">Alamat rumah</label>
               <textarea class="input" id="d-alamat" name="alamat" rows="2" maxlength="300" autocomplete="street-address" required placeholder="Jalan, RT/RW, kelurahan, kecamatan, kota"></textarea>
@@ -162,18 +173,6 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
               <label class="field__label" for="d-darurat">Nomor WhatsApp keluarga</label>
               <input class="input input--lg" id="d-darurat" name="darurat_wa" type="tel" inputmode="tel" maxlength="20" autocomplete="off" required placeholder="0812xxxxxxxx">
             </div>
-            <div class="dft-foto">
-              <span class="dft-foto__ava" id="d-foto-prev" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
-              <div class="dft-foto__body">
-                <span class="field__label">Foto profil <span class="dft-opsional">(boleh nanti)</span></span>
-                <div class="dft-foto__btns">
-                  <label class="btn btn--secondary" for="d-foto" id="d-foto-btn">Pilih foto</label>
-                  <input class="sr-only" id="d-foto" type="file" accept="image/jpeg,image/png,image/webp">
-                  <button type="button" class="btn btn--secondary" id="d-foto-del" hidden>Hapus</button>
-                </div>
-                <p class="field__hint" id="d-foto-hint"></p>
-              </div>
-            </div>
           </div>
 
           <!-- Jebakan bot: tersembunyi dari manusia -->
@@ -184,10 +183,9 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
           <p class="field__error" id="dft-error" role="alert" hidden><?= $err ?><span id="dft-error-text"></span></p>
 
           <div class="dft-nav">
-            <button class="btn btn--secondary btn--lg" type="button" id="dft-back" hidden>Kembali</button>
             <button class="btn btn--primary btn--lg" type="submit" id="dft-submit">
               <span class="spinner btn__spinner" aria-hidden="true"></span>
-              <span class="btn__label" id="dft-submit-label">Lanjut</span>
+              <span class="btn__label">Kirim Data</span>
             </button>
           </div>
         </form>
@@ -213,29 +211,6 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     var btn = document.getElementById('dft-submit'), box = document.getElementById('dft-error'), boxText = document.getElementById('dft-error-text');
     var ERR_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.75v3.75M8 11h.01"/></svg>';
 
-    /* ---------- 3 langkah: tombol Lanjut memeriksa langkah ini saja; data dikirim di langkah terakhir ---------- */
-    var langkah = 1, AKHIR = 3;
-    function judul() {
-      return langkah === 1 ? 'Data diri' : langkah === 2 ? (tipeNow() === 'intern' ? 'Data magang' : 'Kerja & rekening') : 'Alamat & kontak darurat';
-    }
-    function buka(n) {
-      langkah = n;
-      form.querySelectorAll('[data-step]').forEach(function (el) { el.hidden = +el.dataset.step !== n; });
-      document.getElementById('dft-ke').textContent = 'Langkah ' + n + ' dari ' + AKHIR;
-      document.querySelectorAll('.dft-steps__bar i').forEach(function (el, i) { el.classList.toggle('is-on', i < n); });
-      document.getElementById('dft-judul').textContent = judul();
-      document.getElementById('dft-back').hidden = n === 1;
-      document.getElementById('dft-submit-label').textContent = n === AKHIR ? 'Kirim Data' : 'Lanjut';
-    }
-    function pindah(n) {
-      clearErrors();
-      buka(n);
-      if (n === 2) { tampilRole('auto'); panahRole(); }   // baru bisa diukur setelah langkahnya tampil
-      window.scrollTo(0, 0);
-      document.getElementById('dft-judul').focus({ preventScroll: true });
-    }
-    document.getElementById('dft-back').addEventListener('click', function () { pindah(langkah - 1); });
-
     /* ---------- Pesan error: tepat di bawah isian yang salah (HP: langsung terlihat) ---------- */
     function clearErrors() {
       form.querySelectorAll('.dft-err').forEach(function (el) { el.remove(); });
@@ -244,8 +219,6 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
     }
     function fail(msg, input) {
       clearErrors();
-      var di = input && input.closest('[data-step]');
-      if (di && +di.dataset.step !== langkah) buka(+di.dataset.step);   // error dari server bisa untuk langkah sebelumnya
       if (!input) {
         boxText.textContent = msg; box.hidden = false;
         box.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -408,6 +381,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       var intern = tipeNow() === 'intern';
       document.getElementById('d-magang').hidden = !intern;
       document.getElementById('d-rek-set').hidden = intern;
+      document.getElementById('d-sub-kerja').textContent = intern ? 'Data magang' : 'Kerja & rekening';
     }
     form.addEventListener('change', function (e) {
       if (e.target.name === 'tipe') syncTipe();
@@ -437,7 +411,9 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       syncAtas(false);
       syncTipe();
       if (d.foto) setFoto(d.foto);
+      tampilRole('auto');
     })();
+    panahRole();
 
     /* ---------- Kirim ---------- */
     // Pesan server → isian yang dimaksud
@@ -454,39 +430,35 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       }
       return null;
     }
-    /** Periksa satu langkah; false = ada isian yang salah (pesannya sudah tampil) */
+    /** Periksa dari atas ke bawah; false = ada isian yang salah (pesannya sudah tampil) */
     function salah(msg, input) { fail(msg, input); return false; }
     function v(n) { return String(f[n].value || '').trim(); }
     function angka(n) { return v(n).replace(/\D/g, ''); }
     function rekening() { return v('no_rekening').replace(/[\s.\-]/g, ''); }
-    function periksa(n) {
+    function periksa() {
       var intern = tipeNow() === 'intern';
-      if (n === 1) {
-        if (!tipeNow()) return salah('Pilih salah satu: In-house, Freelance, atau Intern.', f.tipe[0]);
-        if (!v('name')) return salah('Isi nama lengkap.', f.name);
-        if (angka('whatsapp').length < 8) return salah('Isi nomor WhatsApp yang benar (min. 8 angka).', f.whatsapp);
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return salah('Isi alamat Gmail yang benar.', f.email);
-      } else if (n === 2) {
-        if (!rolePilih()) return salah('Pilih role kamu.', f.role_pilih[0]);
-        if (!v('role_kerja')) return salah('Tulis role kamu.', f.role_kerja);
-        if (intern) {
-          if (!v('sekolah')) return salah('Isi asal sekolah / kampus.', f.sekolah);
-          if (!v('kelas')) return salah('Isi kelas / jurusan.', f.kelas);
-          if (!v('magang_mulai')) return salah('Isi tanggal mulai magang.', f.magang_mulai);
-          if (!v('magang_selesai')) return salah('Isi tanggal selesai magang.', f.magang_selesai);
-          if (v('magang_selesai') < v('magang_mulai')) return salah('Tanggal selesai harus sesudah tanggal mulai.', f.magang_selesai);
-        } else {
-          if (!f.bank_pilih.value) return salah('Pilih bank / e-wallet.', f.bank_pilih[0]);
-          if (!v('bank')) return salah('Tulis nama bank / e-wallet.', f.bank);
-          if (!/^\d{5,30}$/.test(rekening())) return salah('Nomor rekening hanya angka (5–30 digit).', f.no_rekening);
-          if (beda.checked && !v('atas_nama')) return salah('Isi nama pemilik rekening.', f.atas_nama);
-        }
+      if (!tipeNow()) return salah('Pilih salah satu: In-house, Freelance, atau Intern.', f.tipe[0]);
+      if (!v('name')) return salah('Isi nama lengkap.', f.name);
+      if (angka('whatsapp').length < 8) return salah('Isi nomor WhatsApp yang benar (min. 8 angka).', f.whatsapp);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return salah('Isi alamat Gmail yang benar.', f.email);
+      if (!rolePilih()) return salah('Pilih role kamu.', f.role_pilih[0]);
+      if (!v('role_kerja')) return salah('Tulis role kamu.', f.role_kerja);
+      if (intern) {
+        if (!v('sekolah')) return salah('Isi asal sekolah / kampus.', f.sekolah);
+        if (!v('kelas')) return salah('Isi kelas / jurusan.', f.kelas);
+        if (!v('magang_mulai')) return salah('Isi tanggal mulai magang.', f.magang_mulai);
+        if (!v('magang_selesai')) return salah('Isi tanggal selesai magang.', f.magang_selesai);
+        if (v('magang_selesai') < v('magang_mulai')) return salah('Tanggal selesai harus sesudah tanggal mulai.', f.magang_selesai);
       } else {
-        if (v('alamat').length < 10) return salah('Isi alamat rumah lengkap.', f.alamat);
-        if (!v('darurat_nama')) return salah('Isi nama & hubungannya (mis. Ibu – Siti).', f.darurat_nama);
-        if (angka('darurat_wa').length < 8) return salah('Isi nomor keluarga yang benar (min. 8 angka).', f.darurat_wa);
-        if (angka('darurat_wa') === angka('whatsapp')) return salah('Isi nomor keluarga, bukan nomor kamu sendiri.', f.darurat_wa);
+        if (!f.bank_pilih.value) return salah('Pilih bank / e-wallet.', f.bank_pilih[0]);
+        if (!v('bank')) return salah('Tulis nama bank / e-wallet.', f.bank);
+        if (!/^\d{5,30}$/.test(rekening())) return salah('Nomor rekening hanya angka (5–30 digit).', f.no_rekening);
+        if (beda.checked && !v('atas_nama')) return salah('Isi nama pemilik rekening.', f.atas_nama);
       }
+      if (v('alamat').length < 10) return salah('Isi alamat rumah lengkap.', f.alamat);
+      if (!v('darurat_nama')) return salah('Isi nama & hubungannya (mis. Ibu – Siti).', f.darurat_nama);
+      if (angka('darurat_wa').length < 8) return salah('Isi nomor keluarga yang benar (min. 8 angka).', f.darurat_wa);
+      if (angka('darurat_wa') === angka('whatsapp')) return salah('Isi nomor keluarga, bukan nomor kamu sendiri.', f.darurat_wa);
       return true;
     }
     var sending = false;
@@ -494,8 +466,7 @@ $err = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5
       e.preventDefault();
       if (sending) return;
       clearErrors();
-      if (langkah < AKHIR) { if (periksa(langkah)) pindah(langkah + 1); return; }
-      for (var n = 1; n <= AKHIR; n++) if (!periksa(n)) return;
+      if (!periksa()) return;
       var tipe = tipeNow(), intern = tipe === 'intern', rek = intern ? '' : rekening();
       var data = { k: form.dataset.k, tipe: tipe, foto: foto };
       ['name', 'whatsapp', 'darurat_wa', 'darurat_nama', 'email', 'alamat', 'role_kerja', 'bank', 'atas_nama', 'situs']

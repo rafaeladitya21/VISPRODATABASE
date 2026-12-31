@@ -3300,40 +3300,7 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
   font-size: 14px; font-weight: 600; color: var(--muted); pointer-events: none;
 }
 .mform__affix .mform__prefix + .input { padding-left: 40px; font-variant-numeric: tabular-nums; }
-.mform__affix--end .input { padding-right: 48px; }
-.mform__eye {
-  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
-  display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
-  color: var(--muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer;
-}
-.mform__eye:hover { color: var(--ink); background: var(--line-2); }
-.mform__eye:focus { outline: none; }
-.mform__eye:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-.mform__eye .icon { width: 18px; height: 18px; }
-.mform__labelrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.mform__link {
-  height: 28px; padding: 0 10px; font: 600 12px/1 var(--font-body); color: var(--ink);
-  background: var(--soft); border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
-}
-.mform__link:hover { border-color: var(--dash); background: var(--line-2); }
-.mform__link:disabled { opacity: .6; cursor: default; }
 
-/* Kata sandi tersimpan (Akun Karyawan, admin) */
-#st-sandi-box { display: grid; gap: 8px; margin-top: 4px; }
-.sandi__item { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
-.sandi__item--now { border-color: var(--ink); }
-.sandi__row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.sandi__row .mform__link { margin-left: auto; }
-.sandi__tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-.sandi__pw { font: 600 15px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; user-select: all; }
-.sandi__pw.is-masked { letter-spacing: .12em; user-select: none; color: var(--text-2); }
-.sandi__eye { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 6px; cursor: pointer; }
-.sandi__eye:hover { color: var(--ink); background: var(--line-2); }
-.sandi__eye:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.sandi__eye .icon { width: 18px; height: 18px; }
-.sandi__na { font-size: 13px; color: var(--muted); font-style: italic; }
-.sandi__meta { font-size: 12px; color: var(--muted); }
-.sandi__sub { margin: 6px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); }
 
 /* Pilihan tipe: 4 kartu, 2 kolom, seluruh kartu bisa diklik */
 .mtipe { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -4150,10 +4117,7 @@ html:has(.modal.mform[open]) { overflow: hidden; }   /* halaman belakang tidak i
 @media (max-width: 420px) { .dft__grid--2 { grid-template-columns: 1fr; } }
 
 /* Form pendaftaran: 3 langkah pendek */
-.dft-steps { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.dft-steps__bar { display: flex; gap: 5px; }
-.dft-steps__bar i { width: 30px; height: 4px; border-radius: 99px; background: var(--line); transition: background-color .2s ease; }
-.dft-steps__bar i.is-on { background: var(--ink); }
+.dft-sub { margin: 14px 0 0; padding-top: 24px; font-size: 17px; letter-spacing: -0.02em; border-top: 1px solid var(--line); }
 .dft .dft__form { margin-top: 22px; }
 .dft-step, .dft-grup { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .dft-step .check { margin: -4px 0 0; }

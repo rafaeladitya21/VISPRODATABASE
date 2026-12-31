@@ -2,9 +2,8 @@
 /**
  * API Akun Karyawan — ADMIN
  *   GET                                                                → daftar karyawan + jumlah per tipe
- *   POST {name, email, jabatan, tipe, gaji_pokok, password, aktif}     → tambah
- *   PUT  {id, name, email, jabatan, tipe, gaji_pokok, aktif, password?} → ubah (password kosong = tidak diganti)
- *   GET  ?sandi=ID                                                     → kata sandi terkini + riwayat (includes/sandi.php)
+ *   POST {name, email, jabatan, tipe, gaji_pokok, aktif}     → tambah (tanpa kata sandi: masuk lewat Google dengan email ini)
+ *   PUT  {id, name, email, jabatan, tipe, gaji_pokok, aktif} → ubah
  *   GET  ?daftar=1                                                     → kode link form pendaftaran ('' = ditutup)
  *   PATCH {buka: bool, ganti?: bool}                                   → buka / tutup form pendaftaran, ganti = kode baru
  *   DELETE ?id= {pin}                                                  → hapus akun permanen, wajib kode sandi hapus.
@@ -31,7 +30,6 @@ define('API_REQUEST', true);
 require_once __DIR__ . '/../includes/auth-check.php';
 require_once __DIR__ . '/../includes/slip.php';
 require_once __DIR__ . '/../includes/guru.php';
-require_once __DIR__ . '/../includes/sandi.php';
 require_once __DIR__ . '/../includes/daftar.php';
 require_once __DIR__ . '/../includes/pin.php';
 
@@ -148,7 +146,6 @@ function staff_input(array $in, bool $create): array
     $email = mb_strtolower(trim((string)($in['email'] ?? '')));
     $jabatan = trim((string)($in['jabatan'] ?? ''));
     $tipe = (string)($in['tipe'] ?? 'inhouse');
-    $password = (string)($in['password'] ?? '');
     if ($name === '' || mb_strlen($name) > 150) json_error('Nama wajib diisi.', 422);
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) json_error('Email tidak valid.', 422);
     if (mb_strlen($jabatan) > 100) json_error('Jabatan maksimal 100 karakter.', 422);
@@ -172,7 +169,6 @@ function staff_input(array $in, bool $create): array
     if (mb_strlen($darNama) > 100) json_error('Nama kontak darurat maksimal 100 karakter.', 422);
     $rek = daftar_rekening_input($in, false);
     if (is_string($rek)) json_error($rek, 422);
-    if (($create || $password !== '') && strlen($password) < 8) json_error('Kata sandi minimal 8 karakter.', 422);
 
     // Anak magang: divisi, periode (wajib), jam kerja, mentor (admin / in-house aktif). Tanpa gaji & tarif.
     $intern = ['divisi' => null, 'mulai' => null, 'selesai' => null, 'jam_masuk' => null, 'jam_pulang' => null, 'mentor_id' => null,
@@ -260,7 +256,6 @@ function staff_input(array $in, bool $create): array
         'name' => $name, 'email' => $email, 'jabatan' => $jabatan === '' ? null : $jabatan,
         'tipe' => $tipe, 'gaji_pokok' => $gp,
         'aktif' => $aktif,
-        'password' => $password,
         'role_kerja' => $tipe === 'guru' || $roleKerja === '' ? null : $roleKerja,
         'bank' => $rek[0], 'no_rekening' => $rek[1], 'atas_nama' => $rek[2],
         'alamat' => $alamat === '' ? null : $alamat,
@@ -310,13 +305,6 @@ function mentor_options(): array
 $method = $_SERVER['REQUEST_METHOD'];
 
 try {
-    if ($method === 'GET' && isset($_GET['sandi'])) {
-        $sid = (int)$_GET['sandi'];
-        $chk = db()->prepare("SELECT 1 FROM users WHERE id = ? AND role = 'karyawan'");
-        $chk->execute([$sid]);
-        if (!$chk->fetchColumn()) json_error('Karyawan tidak ditemukan.', 404);
-        json_response(['ok' => true] + sandi_lihat($sid));
-    }
     if ($method === 'GET' && isset($_GET['daftar'])) json_response(['ok' => true, 'token' => daftar_token()]);
     if ($method === 'GET') staff_response();
 
@@ -337,12 +325,13 @@ try {
         $in = read_json();
         $d = staff_input($in, true);
         try {
+            // password_hash wajib terisi di tabel: diisi acak & tidak disimpan di mana pun (login hanya lewat Google)
             $st = db()->prepare("INSERT INTO users (name, email, password_hash, must_change_password, role, jabatan, tipe, gaji_pokok, aktif,
                                                     divisi, magang_mulai, magang_selesai, jam_masuk, jam_pulang, mentor_id,
                                                     guru_id, kelas, whatsapp, sekolah, panggilan, kota_sekolah,
                                                     role_kerja, bank, no_rekening, atas_nama, alamat, darurat_wa, darurat_nama, batch)
                                  VALUES (?, ?, ?, 0, 'karyawan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
-            $st->execute([$d['name'], $d['email'], password_hash($d['password'], PASSWORD_DEFAULT), $d['jabatan'], $d['tipe'], $d['gaji_pokok'], $d['aktif'],
+            $st->execute([$d['name'], $d['email'], password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT), $d['jabatan'], $d['tipe'], $d['gaji_pokok'], $d['aktif'],
                            $d['divisi'], $d['mulai'], $d['selesai'], $d['jam_masuk'], $d['jam_pulang'], $d['mentor_id'],
                            $d['guru_id'], $d['kelas'], $d['whatsapp'], $d['sekolah'], $d['panggilan'], $d['kota_sekolah'],
                            $d['role_kerja'], $d['bank'], $d['no_rekening'], $d['atas_nama'], $d['alamat'], $d['darurat_wa'], $d['darurat_nama'], $d['batch']]);
@@ -351,7 +340,6 @@ try {
             throw $e;
         }
         $newId = (int)$st->fetchColumn();
-        sandi_simpan($newId, $d['password'], 'dibuat', (int)$user['id']);
         save_tarif_khusus($newId, $d['tipe'], $in['tarif_khusus'] ?? null);
         crew_link_user($newId);
         if ($d['tipe'] === 'guru') save_siswa_bimbingan($newId, $d['siswa_ids'] ?? null);
@@ -393,11 +381,6 @@ try {
         } catch (PDOException $e) {
             if (is_unique_violation($e)) json_error('Email sudah dipakai akun lain.', 409);
             throw $e;
-        }
-        if ($d['password'] !== '') {
-            db()->prepare('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?')
-                ->execute([password_hash($d['password'], PASSWORD_DEFAULT), $id]);
-            sandi_simpan($id, $d['password'], 'diganti', (int)$user['id']);
         }
         save_tarif_khusus($id, $d['tipe'], $in['tarif_khusus'] ?? null);
         crew_link_user($id);

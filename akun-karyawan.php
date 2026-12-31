@@ -269,28 +269,6 @@ layout_start('Akun Karyawan', 'akun-karyawan');
         <div class="tk__list" id="st-khusus-list"></div>
       </div>
 
-      <div class="field">
-        <div class="mform__labelrow">
-          <label class="field__label" for="st-pass" id="st-pass-label">Kata sandi awal</label>
-          <button type="button" class="mform__link" id="st-pass-gen">Buat otomatis</button>
-        </div>
-        <div class="mform__affix mform__affix--end">
-          <input class="input" id="st-pass" name="password" type="password" minlength="8" autocomplete="new-password" data-lpignore="true" aria-describedby="st-pass-hint st-pass-err">
-          <button type="button" class="mform__eye" id="st-pass-eye" aria-label="Tampilkan kata sandi" aria-pressed="false">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" data-eye="show"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" data-eye="hide" hidden><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
-          </button>
-        </div>
-        <p class="field__hint" id="st-pass-hint">Minimal 8 karakter. Berikan ke karyawan secara langsung.</p>
-        <p class="mform__err" id="st-pass-err" hidden></p>
-      </div>
-      <div class="field sandi" id="st-sandi" hidden>
-        <div class="mform__labelrow">
-          <p class="field__label">Kata sandi tersimpan</p>
-          <button type="button" class="mform__link" id="st-sandi-btn" aria-expanded="false" aria-controls="st-sandi-box">Lihat</button>
-        </div>
-        <div id="st-sandi-box" hidden></div>
-      </div>
       <label class="check" for="st-aktif">
         <input type="checkbox" id="st-aktif" name="aktif" checked>
         <span>Akun aktif (bisa login)</span>
