@@ -13,6 +13,7 @@ declare(strict_types=1);
 /** kunci => [label, halaman (nama file tanpa .php), API khusus fitur itu (nama file tanpa .php)] */
 const FITUR_ADMIN = [
     'ringkasan'     => ['Dashboard',              ['dashboard'],                                   ['summary', 'optarget']],
+    'pengingat'     => ['Pengingat',              ['pengingat'],                                   ['pengingat']],
     // Database Web digabung ke Leads (tab Pesan Web, 2026-12-19); database-web.php kini hanya mengalihkan ke leads.php?tab=web
     'leads'         => ['Leads & Pesan Web',      ['leads', 'database-web'],                       ['leadsweb']],
     'mapping'       => ['Mapping Sekolah',        ['mapping'],                                     ['mapping']],

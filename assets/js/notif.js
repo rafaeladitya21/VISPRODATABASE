@@ -262,7 +262,7 @@
       var head = g !== grup ? '<li class="nt__grp">' + g + '</li>' : '';
       grup = g;
       // Ikon garis kecil per jenis: plot = jadwal, tugas = penugasan, tugas_ingat = pengingat deadline, slip = slip gaji
-      var ic = n.jenis === 'tugas_ingat' ? 'ri-time-line' : n.jenis === 'tugas' ? 'ri-task-line' : n.jenis === 'slip' ? 'ri-file-list-3-line' : n.jenis === 'pesan' ? 'ri-chat-3-line' : 'ri-calendar-line';
+      var ic = n.jenis === 'pengingat' ? 'ri-alarm-line' : n.jenis === 'tugas_ingat' ? 'ri-time-line' : n.jenis === 'tugas' ? 'ri-task-line' : n.jenis === 'slip' ? 'ri-file-list-3-line' : n.jenis === 'pesan' ? 'ri-chat-3-line' : 'ri-calendar-line';
       return head + '<li><a class="nt__item' + (n.dibaca ? '' : ' is-new') + (telat ? ' is-late' : '') + '" href="' + esc(n.link || '#') + '" data-nt="' + n.id + '">' +
         '<i class="nt__ic ' + ic + '" aria-hidden="true"></i>' +
         '<span class="nt__txt"><span class="nt__top"><b>' + esc(judulOf(n.judul)) + '</b><em class="num">' + esc(jamOf(d)) + '</em></span>' +
