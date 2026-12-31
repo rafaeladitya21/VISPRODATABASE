@@ -1,7 +1,7 @@
 <?php
 /**
  * Mapping Sekolah: daftar SMA & SMK Malang Raya + sampai mana pendekatannya per angkatan (tahun lulus).
- * Dipakai mapping.php dan api/mapping.php. Data awal: includes/sekolah-data.php.
+ * Dipakai includes/pengaturan-mapping.php dan api/mapping.php. Data awal: includes/sekolah-data.php.
  */
 declare(strict_types=1);
 require_once __DIR__ . '/db.php';

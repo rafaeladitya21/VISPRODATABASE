@@ -153,5 +153,9 @@
     });
   }
   selTahun.addEventListener('change', load);
-  load();
+  // Bagian dari Pengaturan: data baru diambil saat menunya dibuka pertama kali
+  var panel = document.getElementById('tab-mapping'), dimuat = false;
+  function siap() { if (!panel.hidden && !dimuat) { dimuat = true; load(); } }
+  new MutationObserver(siap).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+  siap();
 })();

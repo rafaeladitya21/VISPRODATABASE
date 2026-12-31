@@ -4,6 +4,7 @@
  *  - tarif: tarif output In-house / Freelance · pesan: pesan Beranda, info bayar, invoice, WA lupa sandi (api/settings.php)
  *  - lokasi: titik kantor & radius absen magang (api/lokasi.php) · tugas-standar: layanan & tugas standar (api/tugas.php)
  *  - harga-alat (api/equipment.php) · rekanan-rental (api/rental.php)
+ *  - mapping (includes/pengaturan-mapping.php, fitur "mapping")
  *  - whatsapp (api/fonnte.php) · notif-hp · log-login (includes/loginlog.php) · akses & buku-kas: hanya Super Admin
  * Tarif khusus per freelancer diatur di Akun Karyawan → Ubah.
  */
@@ -21,13 +22,15 @@ const PENGATURAN_MENU = [
     'Karyawan' => ['tarif' => ['Tarif Output', 'ri-price-tag-3-line'], 'pesan' => ['Pesan & Info', 'ri-message-2-line'],
                    'lokasi' => ['Lokasi Absen', 'ri-map-pin-line'], 'tugas-standar' => ['Tugas Standar', 'ri-task-line']],
     'Alat'     => ['harga-alat' => ['Harga Alat', 'ri-camera-line'], 'rekanan-rental' => ['Rekanan Rental', 'ri-store-2-line']],
+    'Klien'    => ['mapping' => ['Mapping Sekolah', 'ri-school-line']],
     'Sistem'   => ['whatsapp' => ['WhatsApp', 'ri-whatsapp-line'], 'notif-hp' => ['Notifikasi HP', 'ri-notification-3-line'],
                    'log-login' => ['Log Login', 'ri-shield-keyhole-line'], 'akses' => ['Akses Admin', 'ri-lock-line'],
                    'buku-kas' => ['Buku Kas', 'ri-book-2-line']],
 ];
 const PENGATURAN_SUPER = ['akses', 'buku-kas'];   // hanya Super Admin
 $isSuper = is_super_admin($user);
-$menu = array_map(fn($g) => array_filter($g, fn($k) => $isSuper || !in_array($k, PENGATURAN_SUPER, true), ARRAY_FILTER_USE_KEY), PENGATURAN_MENU);
+$menu = array_map(fn($g) => array_filter($g, fn($k) => ($isSuper || !in_array($k, PENGATURAN_SUPER, true)) && ($k !== 'mapping' || fitur_on($user, 'mapping')), ARRAY_FILTER_USE_KEY), PENGATURAN_MENU);
+$menu = array_filter($menu);   // kelompok yang kosong tidak ditampilkan
 $minta = is_string($_GET['tab'] ?? null) ? $_GET['tab'] : '';
 if ($minta === 'log-aktif') $minta = 'log-login';   // link lama
 $tab = isset(array_merge(...array_values($menu))[$minta]) ? $minta : 'tarif';
@@ -349,6 +352,12 @@ layout_start('Pengaturan', 'pengaturan');
   </div>
 </section>
 </div>
+
+<?php if (isset($menu['Klien']['mapping'])): ?>
+<div class="ptabs-panel" id="tab-mapping" role="tabpanel" aria-labelledby="tabbtn-mapping"<?= $tab === 'mapping' ? '' : ' hidden' ?>>
+<?php require __DIR__ . '/includes/pengaturan-mapping.php'; ?>
+</div>
+<?php endif; ?>
 
 <!-- Fonnte: token di environment FONNTE_TOKEN, includes/fonnte.php -->
 <div class="ptabs-panel" id="tab-whatsapp" role="tabpanel" aria-labelledby="tabbtn-whatsapp"<?= $tab === 'whatsapp' ? '' : ' hidden' ?>>
@@ -735,4 +744,4 @@ layout_start('Pengaturan', 'pengaturan');
     </div>
   </form>
 </dialog>
-<?php layout_end(array_merge(['pengaturan.js', 'notif-hp.js', 'log-login.js', 'lokasi-absen.js', 'harga-alat.js', 'rental.js'], $isSuper ? ['akses-admin.js', 'buku-kas.js'] : [])); ?>
+<?php layout_end(array_merge(['pengaturan.js', 'notif-hp.js', 'log-login.js', 'lokasi-absen.js', 'harga-alat.js', 'rental.js'], isset($menu['Klien']['mapping']) ? ['mapping.js'] : [], $isSuper ? ['akses-admin.js', 'buku-kas.js'] : [])); ?>

@@ -52,7 +52,6 @@ function sidebar_menu(string $area): array
             'laporan'    => ['Laporan',    'laporan.php',    'chart'],
             'transaksi'  => ['Production Plan',  'transaksi.php',  'doc'],
             'leads'    => ['Leads',      'leads.php',      'funnel'],
-            'mapping'    => ['Mapping Sekolah', 'mapping.php', 'map'],
             'jadwal'     => ['Jadwal & Timeline Crew', 'jadwal.php',     'calendar'],
             'customer'   => ['Customer',   'customer.php',   'users'],
             'inventaris' => ['Inventaris', 'inventaris.php', 'box'],
