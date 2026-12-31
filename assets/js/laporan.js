@@ -825,7 +825,7 @@
   });
   form.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeForm(); });
 
-  /* ---------------- BiayaTetap (otomatis jadi pengeluaran tiap bulan) ---------------- */
+  /* ---------------- BiayaTetap (daftar catatan saja, tidak memotong kas) ---------------- */
   var BT = { id: null };
   var bt = {
     form: $('#lk-bt-form'), nama: $('#bt-nama'), kategori: $('#bt-kategori'), nominal: $('#bt-nominal'),
@@ -845,8 +845,8 @@
     var depan = nd.getFullYear() + '-' + String(nd.getMonth() + 1).padStart(2, '0');
     items.forEach(function (b) { if (b.mulai <= depan) { total += b.nominal; nJalan++; } else nanti += b.nominal; });
     $('#lk-bt-sub').textContent = items.length
-      ? 'Total ' + rp(total) + ' per bulan mulai ' + ymLabel(depan) + ' · otomatis tercatat sebagai pengeluaran'
-      : 'Otomatis tercatat sebagai pengeluaran setiap bulan';
+      ? 'Total ' + rp(total) + ' per bulan mulai ' + ymLabel(depan) + ' · cuma catatan, kas tidak dipotong otomatis'
+      : 'Cuma catatan, kas tidak dipotong otomatis';
     $('#lk-bt-list').innerHTML = items.length ? items.map(function (b) {
       var info = [b.kategori, 'tiap tgl ' + b.tanggal,
         b.mulai > ini ? 'mulai ' + ymLabel(b.mulai) : 'sejak ' + ymLabel(b.mulai)];
@@ -864,7 +864,7 @@
           (nanti ? ' · + ' + esc(rp(nanti)) + ' belum berjalan (mulai nanti)' : '') + '</small></div>' +
         '<strong class="lk-bt-item__amt num">' + esc(rp(total)) + '<small> / bulan</small></strong>' +
         '<span class="lk-bt-total__pad" aria-hidden="true"></span></li>'
-      : '<li class="lk-bt-empty">Belum ada biaya tetap. Tambahkan sewa kantor, internet, listrik, dll — otomatis tercatat tiap bulan.</li>';
+      : '<li class="lk-bt-empty">Belum ada biaya tetap. Tambahkan sewa kantor, internet, listrik, dll. Kalau sudah dibayar, catat sendiri sebagai pengeluaran.</li>';
   }
 
   /* Pop-up Biaya Tetap (tombol di bar atas) */
@@ -935,9 +935,9 @@
       title: (belum ? 'Hapus ' : 'Hentikan ') + item.nama + '?',
       meta: [item.kategori, rp(item.nominal) + ' / bulan', 'tiap tgl ' + item.tanggal],
       desc: belum ? 'Biaya yang belum berjalan ini akan dihapus.'
-        : 'Berhenti setelah ' + ymLabel(ymNow()) + '. Bulan ini dan sebelumnya tetap tercatat.',
+        : 'Biaya ini hilang dari daftar. Pengeluaran yang sudah tercatat tidak berubah.',
       confirm: belum ? 'Hapus' : 'Hentikan',
-      toast: belum ? 'Biaya tetap dihapus' : 'Biaya tetap berhenti setelah ' + ymLabel(ymNow()),
+      toast: belum ? 'Biaya tetap dihapus' : 'Biaya tetap dihentikan',
       action: function (pin) {
         S.busy = true;
         return MH.api('api/biayatetap.php?id=' + id, { method: 'DELETE', body: { pin: pin }, timeout: 20000 })

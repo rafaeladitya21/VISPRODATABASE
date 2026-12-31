@@ -244,12 +244,12 @@ layout_start('Laporan Keuangan', 'laporan');
 
 <!-- Biaya Tetap Bulanan: pop-up dari tombol di bar atas (assets/js/laporan.js → BiayaTetap) -->
 <dialog class="modal lk-bt-dlg" id="lk-bt-dlg" aria-labelledby="lk-bt-title">
-  <!-- BiayaTetap: otomatis jadi pengeluaran tiap bulan -->
+  <!-- BiayaTetap: daftar catatan saja, tidak memotong kas -->
   <section class="card lk-bt" id="lk-bt" aria-labelledby="lk-bt-title">
     <div class="card__head">
       <div>
         <h2 class="card__title" id="lk-bt-title">Biaya Tetap Bulanan</h2>
-        <p class="card__sub" id="lk-bt-sub">Otomatis tercatat sebagai pengeluaran setiap bulan</p>
+        <p class="card__sub" id="lk-bt-sub">Cuma catatan, kas tidak dipotong otomatis</p>
       </div>
       <button class="btn btn--secondary" type="button" id="lk-bt-add">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>

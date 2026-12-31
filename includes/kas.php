@@ -25,8 +25,9 @@ const KAS_COLS = 'id, tanggal, jenis, kategori, nominal, keterangan, no_invoice,
  *   Menautkan lagi: hapus baris "AND NOT EXISTS (… kas_buku …)" pada bagian transactions di KAS_SEMUA_SQL.
  * Bertanggal tanggal event; tanpa tanggal event → tanggal dibuat (sama dengan pengelompokan bulan di Ringkasan).
  * Baris otomatis tidak disimpan di tabel kas — diubah lewat halaman Transaksi.
- * + Biaya tetap: satu pengeluaran per bulan dari biaya_tetap.mulai s/d selesai (maks. bulan berjalan),
- *   pada tanggal biaya_tetap.tanggal. Bulan depan baru muncul saat bulannya tiba.
+ * + Biaya tetap: satu pengeluaran per bulan dari biaya_tetap.mulai s/d selesai, HANYA sampai Desember 2026 (arsip).
+ *   Sejak Januari 2027 tidak memotong kas otomatis lagi (permintaan pemilik): daftarnya cuma catatan,
+ *   pengeluarannya dicatat manual di Laporan.
  * + Buku (versi): "Tutup buku" membuat buku baru (kas_buku) yang mulai dari Rp 0. Catatan lama TIDAK dihapus —
  *   tiap baris masuk buku menurut kapan dibuat: catatan manual = dicatat_at, transaksi = created_at,
  *   biaya tetap = bulannya (bulan tutup buku masih buku lama). Buku 1 = v.01, dst. Lihat kas_buku_sql().
@@ -68,7 +69,7 @@ const KAS_SEMUA_SQL = "(
       FROM biaya_tetap b
       LEFT JOIN users u ON u.id = b.dibuat_oleh
      CROSS JOIN LATERAL generate_series(b.mulai::timestamp,
-           LEAST(COALESCE(b.selesai, date_trunc('month', CURRENT_DATE)::date), date_trunc('month', CURRENT_DATE)::date)::timestamp,
+           LEAST(COALESCE(b.selesai, DATE '2026-12-01'), DATE '2026-12-01')::timestamp,
            interval '1 month') AS m
 ) AS ks";
 
@@ -277,8 +278,7 @@ function kas_stamp(): string
             (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM transactions) || '|' ||
             (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM biaya_tetap) || '|' ||
             (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM kas_buku) || '|' ||
-            (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM kas_project) || '|' ||
-            to_char(CURRENT_DATE, 'YYYYMM'))")->fetchColumn();   // ganti bulan → baris biaya tetap baru
+            (SELECT COALESCE(string_agg(id || ':' || xmin::text, ',' ORDER BY id), '') FROM kas_project))")->fetchColumn();
 }
 
 /**
@@ -305,7 +305,7 @@ function kas_ringkasan(): array
 function bt_bulan_ini(): string { return date('Y-m-01'); }
 
 /** Biaya tetap yang masih berjalan atau baru akan mulai. Yang sudah dihentikan (selesai = bulan ini) langsung hilang
- *  dari daftar — tagihan bulan ini tetap tercatat di buku kas. */
+ *  dari daftar. Daftar ini tidak memotong kas (lihat KAS_SEMUA_SQL). */
 function bt_list(): array
 {
     $st = db()->prepare("SELECT b.id, b.nama, b.kategori, b.nominal, b.tanggal, b.mulai, b.selesai, u.name AS dibuat_nama
