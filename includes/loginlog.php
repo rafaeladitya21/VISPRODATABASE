@@ -9,6 +9,8 @@ require_once __DIR__ . '/db.php';
 
 const LOGIN_LOG_HARI = 180;
 const LOGIN_LOG_TAMPIL = 300;
+/** Percobaan gagal dari satu IP yang dicatat per jam; sisanya diabaikan supaya bot tidak bisa memenuhi database */
+const LOGIN_LOG_MAKS_GAGAL = 30;
 
 const LOGIN_LOG_ALASAN = [
     'ok'          => 'Berhasil',
@@ -16,6 +18,7 @@ const LOGIN_LOG_ALASAN = [
     'tidak_ada'   => 'Email tidak terdaftar',
     'nonaktif'    => 'Akun nonaktif',
     'format'      => 'Isian tidak valid',
+    'jalur_sandi' => 'Mencoba lewat kata sandi',   // login kata sandi sudah dimatikan → hampir pasti bot (api/auth.php)
 ];
 
 function loginlog_ip(): string
@@ -36,6 +39,11 @@ function loginlog_catat(?int $userId, string $email, string $alasan, string $met
 {
     try {
         $pdo = db();
+        if ($alasan !== 'ok') {
+            $st = $pdo->prepare("SELECT COUNT(*) FROM login_log WHERE berhasil = 0 AND ip = ? AND created_at >= LOCALTIMESTAMP(0) - INTERVAL '1 hour'");
+            $st->execute([loginlog_ip()]);
+            if ((int)$st->fetchColumn() >= LOGIN_LOG_MAKS_GAGAL) return;
+        }
         $pdo->prepare('INSERT INTO login_log (user_id, email, berhasil, alasan, metode, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?)')
             ->execute([$userId, mb_substr(mb_strtolower(trim($email)), 0, 150), $alasan === 'ok' ? 1 : 0,
                        $alasan, $metode, loginlog_ip(), mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 300)]);
@@ -48,24 +56,22 @@ function loginlog_catat(?int $userId, string $email, string $alasan, string $met
     }
 }
 
-/** Catatan terbaru (untuk Admin). $filter: 'semua' | 'berhasil' | 'gagal' */
-function loginlog_daftar(string $filter = 'semua', int $limit = LOGIN_LOG_TAMPIL): array
+/** Catatan terbaru semua orang (Pengaturan → Log Login) */
+function loginlog_daftar(int $limit = LOGIN_LOG_TAMPIL): array
 {
-    $where = match ($filter) { 'berhasil' => 'WHERE l.berhasil = 1', 'gagal' => 'WHERE l.berhasil = 0', default => '' };
-    $st = db()->prepare("SELECT l.id, l.email, l.berhasil, l.alasan, l.metode, l.ip, l.user_agent, l.created_at,
-                                u.name, u.role, u.tipe
+    $st = db()->prepare('SELECT l.id, l.user_id, l.email, l.berhasil, l.alasan, l.ip, l.user_agent, l.created_at, u.name, u.role, u.tipe
                          FROM login_log l LEFT JOIN users u ON u.id = l.user_id
-                         $where ORDER BY l.created_at DESC, l.id DESC LIMIT ?");
+                         ORDER BY l.created_at DESC, l.id DESC LIMIT ?');
     $st->execute([$limit]);
     return $st->fetchAll();
 }
 
-/** Jumlah percobaan 24 jam terakhir: [berhasil, gagal] */
-function loginlog_ringkas(): array
+/** IP yang patut dicurigai: ≥ 5 kali ditolak dalam 24 jam memakai email yang bukan akun kita → [[ip, n], …] */
+function loginlog_curiga(): array
 {
-    $r = db()->query("SELECT COUNT(*) FILTER (WHERE berhasil = 1) AS ok, COUNT(*) FILTER (WHERE berhasil = 0) AS gagal
-                      FROM login_log WHERE created_at >= LOCALTIMESTAMP(0) - INTERVAL '24 hours'")->fetch();
-    return [(int)$r['ok'], (int)$r['gagal']];
+    return db()->query("SELECT ip, COUNT(*) AS n FROM login_log
+                        WHERE berhasil = 0 AND user_id IS NULL AND created_at >= LOCALTIMESTAMP(0) - INTERVAL '24 hours'
+                        GROUP BY ip HAVING COUNT(*) >= 5 ORDER BY n DESC LIMIT 5")->fetchAll();
 }
 
 /** "Chrome · Android" dari user agent (ringkas, untuk tabel) */

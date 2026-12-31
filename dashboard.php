@@ -54,11 +54,10 @@ layout_start('Dashboard', 'ringkasan');
     </div>
     <div class="ag" id="ag-list" aria-live="polite"><p class="upc__empty">Memuat…</p></div>
   </section>
-  <!-- Waktu aktif Admin hari ini (api/aktif.php; heartbeat assets/js/aktif.js) — log lengkap di Pengaturan → Log Aktif Admin -->
+  <!-- Waktu aktif Admin hari ini (api/aktif.php; heartbeat assets/js/aktif.js) -->
   <section class="card fbu" aria-labelledby="aa-title">
     <div class="card__head" style="margin-bottom:0">
       <h2 class="card__title" id="aa-title">Admin aktif hari ini</h2>
-      <a class="card__link" href="pengaturan.php?tab=log-aktif">Log</a>
     </div>
     <ul class="mh-list" id="aa-list"><li class="upc__empty">Memuat…</li></ul>
     <!-- Timer waktu aktif Admin yang sedang login (titik merah berkedip = sedang dihitung) -->

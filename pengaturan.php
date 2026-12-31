@@ -4,14 +4,14 @@
  *  - tarif: tarif output In-house / Freelance · pesan: pesan Beranda, info bayar, invoice, WA lupa sandi (api/settings.php)
  *  - lokasi: titik kantor & radius absen magang (api/lokasi.php) · tugas-standar: layanan & tugas standar (api/tugas.php)
  *  - harga-alat (api/equipment.php) · rekanan-rental (api/rental.php)
- *  - whatsapp (api/fonnte.php) · notif-hp · log-aktif, ?admin=ID (includes/aktif.php) · akses & buku-kas: hanya Super Admin
+ *  - whatsapp (api/fonnte.php) · notif-hp · log-login (includes/loginlog.php) · akses & buku-kas: hanya Super Admin
  * Tarif khusus per freelancer diatur di Akun Karyawan → Ubah.
  */
 declare(strict_types=1);
 require __DIR__ . '/includes/auth-check.php';
 require_once __DIR__ . '/includes/slip.php';
 require_once __DIR__ . '/includes/calc.php';
-require_once __DIR__ . '/includes/aktif.php';
+require_once __DIR__ . '/includes/loginlog.php';
 require_once __DIR__ . '/includes/sandi.php';
 require_once __DIR__ . '/includes/kas.php';
 require __DIR__ . '/includes/layout.php';
@@ -22,13 +22,14 @@ const PENGATURAN_MENU = [
                    'lokasi' => ['Lokasi Absen', 'ri-map-pin-line'], 'tugas-standar' => ['Tugas Standar', 'ri-task-line']],
     'Alat'     => ['harga-alat' => ['Harga Alat', 'ri-camera-line'], 'rekanan-rental' => ['Rekanan Rental', 'ri-store-2-line']],
     'Sistem'   => ['whatsapp' => ['WhatsApp', 'ri-whatsapp-line'], 'notif-hp' => ['Notifikasi HP', 'ri-notification-3-line'],
-                   'log-aktif' => ['Log Aktif Admin', 'ri-time-line'], 'akses' => ['Akses Admin', 'ri-lock-line'],
+                   'log-login' => ['Log Login', 'ri-shield-keyhole-line'], 'akses' => ['Akses Admin', 'ri-lock-line'],
                    'buku-kas' => ['Buku Kas', 'ri-book-2-line']],
 ];
 const PENGATURAN_SUPER = ['akses', 'buku-kas'];   // hanya Super Admin
 $isSuper = is_super_admin($user);
 $menu = array_map(fn($g) => array_filter($g, fn($k) => $isSuper || !in_array($k, PENGATURAN_SUPER, true), ARRAY_FILTER_USE_KEY), PENGATURAN_MENU);
 $minta = is_string($_GET['tab'] ?? null) ? $_GET['tab'] : '';
+if ($minta === 'log-aktif') $minta = 'log-login';   // link lama
 $tab = isset(array_merge(...array_values($menu))[$minta]) ? $minta : 'tarif';
 
 // Tab Buku Kas (?tab=buku-kas): hanya Super Admin — tutup buku (buku baru mulai Rp 0) & buka arsip v.01 dst
@@ -58,19 +59,22 @@ if ($isSuper) {
     }
 }
 
-// Log Aktif Admin (includes/aktif.php): per hari per Admin, ?admin=<id> untuk satu Admin
-$aaAdmin = (int)($_GET['admin'] ?? 0);
+// Log Login (includes/loginlog.php): semua percobaan masuk, siapa pun, berhasil atau ditolak
 try {
-    $aaRows = aktif_log($aaAdmin);
-    $aa7 = aktif_total(7);
-    $aa30 = aktif_total(30);
-    $aaAdmins = db()->query("SELECT id, name FROM users WHERE role = 'admin' AND aktif = 1 ORDER BY name")->fetchAll();
-    $aaErr = null;
+    $llRows = array_map(function ($r) {
+        $r['luar'] = $r['user_id'] === null;
+        $r['sebagai'] = $r['luar'] ? 'Orang luar' : ($r['role'] === 'admin' ? 'Admin' : TIPE_KARYAWAN[normal_tipe($r['tipe'])]);
+        return $r;
+    }, loginlog_daftar());
+    $llCuriga = loginlog_curiga();
+    $llErr = null;
 } catch (PDOException $e) {
-    error_log('[pengaturan] log aktif: ' . $e->getMessage());
-    $aaRows = $aa7 = $aa30 = $aaAdmins = [];
-    $aaErr = 'Log aktif Admin tidak dapat dimuat.';
+    error_log('[pengaturan] log login: ' . $e->getMessage());
+    $llRows = $llCuriga = [];
+    $llErr = 'Log login tidak dapat dimuat.';
 }
+$llTab = ['semua' => ['Semua', count($llRows)], 'ok' => ['Berhasil', count(array_filter($llRows, fn($r) => (int)$r['berhasil'] === 1))],
+          'gagal' => ['Ditolak', count(array_filter($llRows, fn($r) => (int)$r['berhasil'] !== 1))], 'luar' => ['Orang luar', count(array_filter($llRows, fn($r) => $r['luar']))]];
 // Notifikasi HP (?tab=notif-hp): siapa yang sudah mengaktifkan Web Push (tabel push_langganan) — semua akun aktif yang memakai lonceng
 $nhRows = []; $nhErr = null;
 try {
@@ -114,12 +118,6 @@ function nh_waktu(?string $ts): string
     $hari = (int)((strtotime('today') - strtotime(date('Y-m-d', $t))) / 86400);
     $jam = date('H.i', $t);
     return $hari <= 0 ? 'hari ini ' . $jam : ($hari === 1 ? 'kemarin ' . $jam : date('j', $t) . ' ' . LOG_BLN[(int)date('n', $t) - 1] . ' ' . $jam);
-}
-const LOG_HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-function log_tanggal(string $ymd): string
-{
-    $t = strtotime($ymd);
-    return LOG_HARI[(int)date('w', $t)] . ', ' . date('j', $t) . ' ' . LOG_BLN[(int)date('n', $t) - 1] . ' ' . date('Y', $t);
 }
 const LOG_BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -436,47 +434,49 @@ layout_start('Pengaturan', 'pengaturan');
 </section>
 </div>
 
-<div class="ptabs-panel" id="tab-log-aktif" role="tabpanel" aria-labelledby="tabbtn-log-aktif"<?= $tab === 'log-aktif' ? '' : ' hidden' ?>>
-<section class="card card--flush fbu" aria-labelledby="la-title">
+<div class="ptabs-panel" id="tab-log-login" role="tabpanel" aria-labelledby="tabbtn-log-login"<?= $tab === 'log-login' ? '' : ' hidden' ?>>
+<section class="card card--flush fbu" aria-labelledby="ll-title">
   <div class="pn-kepala">
     <div>
-      <h2 class="card__title" id="la-title">Log Aktif Admin</h2>
-      <p class="card__sub">Berapa lama tiap Admin memakai aplikasi per hari.</p>
+      <h2 class="card__title" id="ll-title">Log Login</h2>
+      <p class="card__sub">Semua yang mencoba masuk, termasuk yang ditolak. Disimpan <?= LOGIN_LOG_HARI ?> hari.</p>
     </div>
+    <label class="search">
+      <span class="sr-only">Cari nama atau email</span>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="input" type="search" id="ll-search" name="q_ll_7d1" placeholder="Cari nama, email, IP…"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-noac readonly>
+    </label>
   </div>
-  <?php if ($aaAdmins): ?>
-  <div class="la-sum">
-    <?php foreach ($aaAdmins as $a): ?>
-      <a class="la-sum__item<?= $aaAdmin === (int)$a['id'] ? ' is-on' : '' ?>" href="pengaturan.php?tab=log-aktif<?= $aaAdmin === (int)$a['id'] ? '' : '&amp;admin=' . (int)$a['id'] ?>">
-        <b><?= e($a['name']) ?></b>
-        <span>7 hari <strong class="num"><?= e(aktif_durasi($aa7[$a['id']] ?? 0)) ?></strong></span>
-        <span>30 hari <strong class="num"><?= e(aktif_durasi($aa30[$a['id']] ?? 0)) ?></strong></span>
-      </a>
+  <?php foreach ($llCuriga as $c): ?>
+  <p class="ll-awas" role="alert"><i class="ri-alarm-warning-line" aria-hidden="true"></i><span>IP <b><?= e($c['ip']) ?></b> ditolak <b><?= (int)$c['n'] ?> kali</b> dalam 24 jam terakhir memakai email yang tidak terdaftar.</span></p>
+  <?php endforeach; ?>
+  <?php if ($llErr): ?><p class="empty" role="alert"><?= e($llErr) ?></p><?php else: ?>
+  <div class="kat" id="ll-kat" role="group" aria-label="Saring log">
+    <?php foreach ($llTab as $k => [$label, $n]): ?>
+    <button type="button" class="kat__btn" data-ll="<?= $k ?>" aria-pressed="<?= $k === 'semua' ? 'true' : 'false' ?>"><?= $label ?><small class="num"><?= $n ?></small></button>
     <?php endforeach; ?>
   </div>
-  <?php endif; ?>
-  <?php if ($aaErr): ?><p class="empty" role="alert"><?= e($aaErr) ?></p><?php endif; ?>
   <div class="table-wrap">
     <table class="table ll-table">
-      <thead><tr><th>Tanggal</th><th>Admin</th><th>Mulai</th><th>Terakhir</th><th class="r">Total aktif</th><th class="r">Sesi</th></tr></thead>
-      <tbody>
-      <?php if (!$aaRows): ?>
-        <tr><td colspan="6" class="empty">Belum ada catatan.</td></tr>
-      <?php endif; ?>
-      <?php foreach ($aaRows as $r): ?>
-        <tr>
-          <td class="ll-nowrap"><?= e(log_tanggal($r['tanggal'])) ?></td>
-          <td><b><?= e($r['name']) ?></b></td>
-          <td class="num"><?= e(substr((string)$r['mulai'], 11, 8)) ?></td>
-          <td class="num"><?= e(substr((string)$r['terakhir'], 11, 8)) ?></td>
-          <td class="r num"><b><?= e(aktif_durasi((int)$r['detik'])) ?></b></td>
-          <td class="r num"><?= (int)$r['sesi'] ?></td>
+      <thead><tr><th>Waktu</th><th>Siapa</th><th>Sebagai</th><th>Hasil</th><th>Perangkat</th><th>IP</th></tr></thead>
+      <tbody id="ll-body">
+      <?php foreach ($llRows as $r): $ok = (int)$r['berhasil'] === 1; ?>
+        <tr data-ok="<?= $ok ? 1 : 0 ?>" data-luar="<?= $r['luar'] ? 1 : 0 ?>">
+          <td class="ll-nowrap num"><?= e(ucfirst(nh_waktu($r['created_at']))) ?></td>
+          <td><strong class="strong"><?= e($r['name'] ?? ($r['email'] !== '' ? $r['email'] : 'Tanpa email')) ?></strong><?php if ($r['name'] !== null): ?><small class="eq-unit"><?= e($r['email']) ?></small><?php endif; ?></td>
+          <td class="ll-nowrap"><?= e($r['sebagai']) ?></td>
+          <td class="ll-nowrap"><span class="ll-hasil<?= $ok ? '' : ' is-tolak' ?>"><?= e($ok ? 'Berhasil' : 'Ditolak') ?></span><?php if (!$ok): ?><small class="eq-unit"><?= e(LOGIN_LOG_ALASAN[$r['alasan']] ?? $r['alasan']) ?></small><?php endif; ?></td>
+          <td class="ll-nowrap"><?= e(loginlog_perangkat($r['user_agent'])) ?></td>
+          <td class="num"><?= e($r['ip']) ?></td>
         </tr>
       <?php endforeach; ?>
+        <tr id="ll-kosong"<?= $llRows ? ' hidden' : '' ?>><td colspan="6" class="empty">Belum ada catatan.</td></tr>
       </tbody>
     </table>
   </div>
-  <?php if ($aaAdmin): ?><p class="footnote ll-foot"><a href="pengaturan.php?tab=log-aktif">Tampilkan semua Admin</a></p><?php endif; ?>
+  <div class="ll-lagi" id="ll-lagi" hidden><button type="button" class="btn btn--secondary">Tampilkan lagi</button></div>
+  <?php endif; ?>
 </section>
 </div>
 
@@ -735,4 +735,4 @@ layout_start('Pengaturan', 'pengaturan');
     </div>
   </form>
 </dialog>
-<?php layout_end(array_merge(['pengaturan.js', 'notif-hp.js', 'lokasi-absen.js', 'harga-alat.js', 'rental.js'], $isSuper ? ['akses-admin.js', 'buku-kas.js'] : [])); ?>
+<?php layout_end(array_merge(['pengaturan.js', 'notif-hp.js', 'log-login.js', 'lokasi-absen.js', 'harga-alat.js', 'rental.js'], $isSuper ? ['akses-admin.js', 'buku-kas.js'] : [])); ?>
