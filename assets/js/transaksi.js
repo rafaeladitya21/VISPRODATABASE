@@ -591,8 +591,8 @@
   }
 
   /* ---------------------------------------------------------
-     Nama Crew = combobox akun (In-house, Freelance, Intern).
-     Pilih akun → tr.dataset.userId terisi (job muncul di Jadwal Saya akun itu).
+     Nama Crew = combobox akun (Admin, In-house, Freelance, Intern).
+     Pilih akun → tr.dataset.userId terisi (job muncul di Jadwal Saya akun itu; Admin: Timeline Crew).
      Ketik bebas → crew "Tanpa akun" (user_id kosong), kecuali namanya sama persis dengan SATU akun.
      --------------------------------------------------------- */
   var ACCOUNTS = MH_DATA.crew_accounts || [];
@@ -622,7 +622,7 @@
       tag.hidden = false;
       tag.className = 'crew-tag crew-tag--' + tipe;
       tag.textContent = TIPE_LABEL[tipe] || tipe;
-      tag.title = tipe === 'intern' ? 'Intern tidak punya slip gaji — Honor + UM boleh 0' : 'Tertaut ke akun · muncul di Jadwal Saya';
+      tag.title = tipe === 'intern' ? 'Intern tidak punya slip gaji — Honor + UM boleh 0' : tipe === 'admin' ? 'Tertaut ke akun · muncul di Timeline Crew' : 'Tertaut ke akun · muncul di Jadwal Saya';
     } else if (!uid && name) {
       tag.hidden = false;
       tag.className = 'crew-tag crew-tag--none';
@@ -697,14 +697,12 @@
   });
 
   /* ---------------------------------------------------------
-     PIC Event = combobox Admin + crew (pic_accounts). Admin hanya ada di sini, tidak di Nama Crew.
+     PIC Event = combobox akun yang sama dengan Nama Crew.
      Disimpan sebagai nama (kolom pic); nama yang sama dengan satu akun tampil tertaut (avatar + tipe).
      --------------------------------------------------------- */
   var picInput = $('#f-pic');
-  var PIC_ACCOUNTS = MH_DATA.pic_accounts || ACCOUNTS, picByName = {};
-  PIC_ACCOUNTS.forEach(function (a) { var k = nameKey(a.name); picByName[k] = k in picByName ? null : a; });
   function syncPic() {
-    var a = picByName[nameKey(picInput.value)] || null;
+    var a = accByName[nameKey(picInput.value)] || null;
     var av = $('#f-pic-av'), tag = $('#f-pic-tag');
     av.hidden = !a;
     av.textContent = a ? initials(a.name) : '';
@@ -713,7 +711,7 @@
     if (a) { tag.className = 'crew-tag crew-tag--' + a.tipe; tag.textContent = TIPE_LABEL[a.tipe] || a.tipe; }
   }
   MH.combobox(picInput, {
-    source: function () { return PIC_ACCOUNTS; },
+    source: function () { return ACCOUNTS; },
     filter: function (a, q) { return (a.name + ' ' + (a.jabatan || '') + ' ' + (a.divisi || '') + ' ' + (TIPE_LABEL[a.tipe] || '')).toLowerCase().indexOf(q) !== -1; },
     render: function (a) {
       return '<span class="crew__av combo__av" aria-hidden="true">' + esc(initials(a.name)) + '</span>' +

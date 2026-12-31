@@ -115,7 +115,8 @@ function tx_full(int $id): ?array
     foreach ($st as $r) if (isset($tr[$r['item_key']])) $tr[$r['item_key']] = (int)$r['amount'];
 
     // Crew tertaut akun: nama mengikuti nama akun SAAT INI (ganti nama akun tidak memutus tautan)
-    $st = db()->prepare('SELECT COALESCE(u.name, tc.name) AS name, tc.role, tc.honor, tc.user_id, u.tipe AS user_tipe
+    $st = db()->prepare('SELECT COALESCE(u.name, tc.name) AS name, tc.role, tc.honor, tc.user_id,
+               CASE WHEN u.role = \'admin\' THEN \'admin\' ELSE u.tipe END AS user_tipe
         FROM transaction_crew tc LEFT JOIN users u ON u.id = tc.user_id
         WHERE tc.transaction_id = ? ORDER BY tc.sort_order, tc.id');
     $st->execute([$id]);
@@ -275,7 +276,7 @@ function tx_save(int $id, array $in): array
     //    - tanpa user_id → nama yang sama persis (dinormalisasi) dengan SATU akun aktif tetap ditautkan,
     //      tautan lama untuk nama yang sama dipertahankan; selain itu crew "Tanpa akun" (user_id NULL).
     $accounts = [];
-    foreach ($pdo->query("SELECT id, name FROM users WHERE role = 'karyawan' AND tipe <> 'guru'") as $r) $accounts[(int)$r['id']] = $r['name'];
+    foreach ($pdo->query("SELECT id, name FROM users WHERE " . SQL_BISA_CREW) as $r) $accounts[(int)$r['id']] = $r['name'];
     $byName = karyawan_name_map();
     $st = $pdo->prepare('SELECT name, user_id FROM transaction_crew WHERE transaction_id = ? AND user_id IS NOT NULL');
     $st->execute([$id]);

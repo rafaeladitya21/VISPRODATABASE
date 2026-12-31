@@ -14,9 +14,10 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/karyawan.php';
 require_once __DIR__ . '/webpush.php';
 
-/** Tautan notifikasi plot: halaman Jadwal Saya sesuai area akun (karyawan / magang) */
+/** Tautan notifikasi plot: halaman Jadwal Saya sesuai area akun (karyawan / magang); Admin → halaman Jadwal */
 function notif_jadwal_link(string $tipe): string
 {
+    if ($tipe === 'admin') return 'jadwal.php';
     return ($tipe === 'intern' ? 'magang' : 'karyawan') . '/jadwal.php';
 }
 
@@ -33,8 +34,8 @@ function notif_plot(PDO $pdo, int $txId, array $baru): int
 
     $in = implode(',', array_map('intval', array_keys($baru)));
     $tipe = $nama = [];
-    foreach ($pdo->query("SELECT id, tipe, name FROM users WHERE id IN ($in) AND role = 'karyawan' AND aktif = 1") as $r) {
-        $tipe[(int)$r['id']] = normal_tipe($r['tipe']);
+    foreach ($pdo->query("SELECT id, CASE WHEN role = 'admin' THEN 'admin' ELSE tipe END AS tipe, name FROM users WHERE id IN ($in) AND aktif = 1") as $r) {
+        $tipe[(int)$r['id']] = $r['tipe'] === 'admin' ? 'admin' : normal_tipe($r['tipe']);
         $nama[(int)$r['id']] = (string)$r['name'];
     }
 
@@ -45,6 +46,7 @@ function notif_plot(PDO $pdo, int $txId, array $baru): int
     foreach ($baru as $uid => $role) {
         if (!isset($tipe[$uid]) || $tipe[$uid] === 'guru') continue;
         $diplot[] = $nama[$uid] . ($role ? ' (' . $role . ')' : '');
+        if ($uid === notif_aktor()) continue;   // Admin memplot dirinya sendiri: sudah tahu
         $isi = implode(' · ', array_filter([
             $t['event_date'] ? tgl_id((string)$t['event_date']) : 'Tanggal menyusul',
             $t['location'] ? (string)$t['location'] : null,
@@ -57,7 +59,7 @@ function notif_plot(PDO $pdo, int $txId, array $baru): int
     }
     if ($diplot) {
         notif_admin($pdo, 'plot', '👥 ' . count($diplot) . ' crew diplot · ' . $event,
-            implode(', ', $diplot) . ' · ' . ($t['event_date'] ? notif_tgl((string)$t['event_date']) : 'tanggal menyusul'), 'jadwal.php', $txId);
+            implode(', ', $diplot) . ' · ' . ($t['event_date'] ? notif_tgl((string)$t['event_date']) : 'tanggal menyusul'), 'jadwal.php', $txId, array_keys($tipe));
     }
     return $n;
 }
@@ -100,15 +102,17 @@ function notif_aktor(): int
 
 /**
  * Notifikasi untuk SEMUA Admin & Super Admin yang aktif (lonceng + Web Push), kecuali Admin yang melakukan aksinya.
+ * @param int[] $kecuali akun yang tidak perlu salinan (mis. Admin yang ikut diplot, sudah dapat notifikasinya sendiri)
  * @return int jumlah notifikasi dibuat
  */
-function notif_admin(PDO $pdo, string $jenis, string $judul, ?string $isi, string $link, ?int $ref = null): int
+function notif_admin(PDO $pdo, string $jenis, string $judul, ?string $isi, string $link, ?int $ref = null, array $kecuali = []): int
 {
     $st = $pdo->prepare("SELECT id FROM users WHERE role = 'admin' AND aktif = 1 AND id <> ?");
     $st->execute([notif_aktor()]);
     $ins = $pdo->prepare('INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id');
     $n = 0;
     foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $aid) {
+        if (in_array((int)$aid, $kecuali, true)) continue;
         $ins->execute([(int)$aid, $jenis, mb_substr($judul, 0, 200), $isi === null ? null : mb_substr($isi, 0, 500), mb_substr($link, 0, 300), $ref]);
         push_antre((int)$ins->fetchColumn());
         $n++;
@@ -201,8 +205,8 @@ function notif_job_run(PDO $pdo): array
                BETWEEN LOCALTIMESTAMP(0) AND LOCALTIMESTAMP(0) + make_interval(hours => ?)");
     $st->execute([NOTIF_JOB_JAM]);
     $crewSt = $pdo->prepare("
-        SELECT c.user_id, c.role, u.tipe, u.name FROM transaction_crew c JOIN users u ON u.id = c.user_id
-         WHERE c.transaction_id = ? AND u.role = 'karyawan' AND u.aktif = 1
+        SELECT c.user_id, c.role, CASE WHEN u.role = 'admin' THEN 'admin' ELSE u.tipe END AS tipe, u.name FROM transaction_crew c JOIN users u ON u.id = c.user_id
+         WHERE c.transaction_id = ? AND u.aktif = 1
            AND NOT EXISTS (SELECT 1 FROM notifikasi n WHERE n.user_id = c.user_id AND n.jenis = 'job_ingat' AND n.ref_id = c.transaction_id)
          ORDER BY c.sort_order, c.id");
     $ins = $pdo->prepare("INSERT INTO notifikasi (user_id, jenis, judul, isi, link, ref_id) VALUES (?, 'job_ingat', ?, ?, ?, ?) RETURNING id");
@@ -214,9 +218,9 @@ function notif_job_run(PDO $pdo): array
         $jam = $t['jam'] ? $jamLabel . str_replace(':', '.', substr((string)$t['jam'], 0, 5)) : 'jam menyusul';
         $hari = notif_tgl((string)$t['event_date']);
         $crewSt->execute([(int)$t['id']]);
-        $nama = [];
+        $nama = $sudah = [];
         foreach ($crewSt->fetchAll() as $c) {
-            $tipe = normal_tipe((string)$c['tipe']);
+            $tipe = $c['tipe'] === 'admin' ? 'admin' : normal_tipe((string)$c['tipe']);
             if ($tipe === 'guru') continue;
             $isi = implode(' · ', array_filter([$hari, $jam, $t['location'] ? (string)$t['location'] : null,
                     $c['role'] ? 'kamu ' . $c['role'] : null, $t['dress_code'] ? 'dress code ' . $t['dress_code'] : null]))
@@ -225,12 +229,13 @@ function notif_job_run(PDO $pdo): array
                            notif_jadwal_link($tipe), (int)$t['id']]);
             push_antre((int)$ins->fetchColumn());
             $nama[] = (string)$c['name'];
+            $sudah[] = (int)$c['user_id'];
             $hasil['crew']++;
         }
         if ($nama) {
             $hasil['job']++;
             notif_admin($pdo, 'job_ingat', '⏰ Job ' . $kapan . ': ' . $event,
-                $hari . ' · ' . $jam . ' · ' . count($nama) . ' crew sudah diingatkan: ' . implode(', ', $nama) . '.', 'jadwal.php', (int)$t['id']);
+                $hari . ' · ' . $jam . ' · ' . count($nama) . ' crew sudah diingatkan: ' . implode(', ', $nama) . '.', 'jadwal.php', (int)$t['id'], $sudah);
         }
     }
     return $hasil;

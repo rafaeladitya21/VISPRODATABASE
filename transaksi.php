@@ -326,7 +326,7 @@ layout_start('Production Plan', 'transaksi');
             <tbody id="crew-body"></tbody>
           </table>
         </div>
-        <p class="card__sub crew-hint">Pilih nama dari daftar akun (In-house, Freelance, Intern) supaya job muncul di <strong>Jadwal Saya</strong> orang tersebut.
+        <p class="card__sub crew-hint">Pilih nama dari daftar akun (Admin, In-house, Freelance, Intern) supaya orangnya dapat notifikasi dan job-nya masuk jadwal.
           Nama yang diketik bebas tetap tersimpan sebagai crew <em>tanpa akun</em>.</p>
         <div class="rowfoot">
           <button class="btn btn--dashed" type="button" id="crew-add">
@@ -580,5 +580,5 @@ layout_start('Production Plan', 'transaksi');
 <?php
 $inventory = array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'category' => $r['category'], 'qty' => (int)$r['qty']],
     db()->query('SELECT id, name, category, qty FROM inventory_items ORDER BY category, name')->fetchAll());
-layout_end(['dresscode.js', 'plot-kamera.js', 'transaksi.js'],['crew_accounts' => crew_accounts(), 'pic_accounts' => pic_accounts(), 'radius_event' => radius_intern(), 'inventory' => $inventory]);
+layout_end(['dresscode.js', 'plot-kamera.js', 'transaksi.js'],['crew_accounts' => crew_accounts(), 'radius_event' => radius_intern(), 'inventory' => $inventory]);
 ?>

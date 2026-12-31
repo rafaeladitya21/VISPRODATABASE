@@ -3,7 +3,7 @@
   'use strict';
   var $ = MH.$, $$ = MH.$$, esc = MH.esc;
   var HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-  var TIPE = { inhouse: 'In-house', freelance: 'Freelance', intern: 'Intern' };
+  var TIPE = { admin: 'Admin', inhouse: 'In-house', freelance: 'Freelance', intern: 'Intern' };
   var params = new URLSearchParams(location.search);
   var state = { from: params.get('from') || '', days: [7, 14, 31].indexOf(Number(params.get('days'))) >= 0 ? Number(params.get('days')) : 14,
                 tipe: '', busy: false, data: null };

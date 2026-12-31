@@ -75,7 +75,7 @@ function tugas_response(bool $admin, int $uid, int $code = 200, array $plus = []
     $items = tugas_list($f);
     $out = ['ok' => true, 'items' => $items, 'hitung' => tugas_hitung($items), 'today' => tugas_today()];
     if ($admin) {
-        $out['pics'] = array_map(fn($a) => ['id' => $a['id'], 'name' => $a['name'], 'tipe' => $a['tipe']], crew_accounts());
+        $out['pics'] = array_map(fn($a) => ['id' => $a['id'], 'name' => $a['name'], 'tipe' => $a['tipe']], crew_accounts(false));
         $out['template'] = array_map(fn($t) => ['judul' => $t[0], 'hari' => $t[1], 'layanan' => $t[2], 'label' => $t[3]], tugas_template());
         $out['layanan'] = [];
         foreach (tugas_layanan() as $key => [$label]) if ($key !== 'umum') $out['layanan'][] = ['key' => $key, 'label' => $label];

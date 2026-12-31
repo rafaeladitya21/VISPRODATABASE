@@ -66,42 +66,37 @@ function crew_link_user(int $userId): void
     db()->prepare("UPDATE transaction_crew tc SET user_id = u.id FROM users u
                    WHERE u.id = ? AND u.role = 'karyawan' AND u.tipe <> 'guru' AND tc.user_id IS NULL
                      AND {$k('tc.name')} = {$k('u.name')}
-                     AND NOT EXISTS (SELECT 1 FROM users o WHERE o.role = 'karyawan' AND o.tipe <> 'guru' AND o.id <> u.id AND {$k('o.name')} = {$k('u.name')})")
+                     AND NOT EXISTS (SELECT 1 FROM users o WHERE ((o.role = 'admin' AND o.aktif = 1) OR (o.role = 'karyawan' AND o.tipe <> 'guru')) AND o.id <> u.id AND {$k('o.name')} = {$k('u.name')})")
         ->execute([$userId]);
 }
 
 /**
- * [name_key => user_id] semua akun crew aktif (in-house, freelance, intern) — untuk menautkan crew
+ * [name_key => user_id] semua akun crew aktif (admin, in-house, freelance, intern) — untuk menautkan crew
  * yang diketik manual tanpa memilih dari daftar. Nama yang dipakai > 1 akun → null (tidak ditautkan).
  */
 function karyawan_name_map(): array
 {
     $map = [];
-    foreach (db()->query("SELECT id, name FROM users WHERE role = 'karyawan' AND tipe <> 'guru' AND aktif = 1 ORDER BY id") as $r) {
+    foreach (db()->query("SELECT id, name FROM users WHERE " . SQL_BISA_CREW . " AND aktif = 1 ORDER BY id") as $r) {
         $key = name_key($r['name']);
         $map[$key] = array_key_exists($key, $map) ? null : (int)$r['id'];
     }
     return $map;
 }
 
-/** Pilihan PIC Event di form Transaksi: Admin / Super Admin aktif (paling atas) + semua akun crew aktif */
-function pic_accounts(): array
-{
-    $admin = db()->query("SELECT id, name, jabatan FROM users WHERE role = 'admin' AND aktif = 1 ORDER BY name")->fetchAll();
-    return array_merge(array_map(fn($r) => [
-        'id' => (int)$r['id'], 'name' => $r['name'], 'tipe' => 'admin', 'jabatan' => $r['jabatan'], 'divisi' => null,
-    ], $admin), crew_accounts());
-}
+/** Akun yang bisa diplot jadi crew: Admin & Super Admin (ikut turun ke lapangan) + in-house, freelance, intern; guru tidak */
+const SQL_BISA_CREW = "(role = 'admin' OR (role = 'karyawan' AND tipe <> 'guru'))";
 
-/** Semua akun crew aktif untuk combobox Nama Crew di form Transaksi */
-function crew_accounts(): array
+/** Semua akun crew aktif untuk combobox Nama Crew & PIC Event di form Transaksi: Admin paling atas, lalu yang lain */
+function crew_accounts(bool $denganAdmin = true): array
 {
     return array_map(fn($r) => [
         'id' => (int)$r['id'], 'name' => $r['name'], 'tipe' => $r['tipe'] ?: 'inhouse',
         'jabatan' => $r['jabatan'], 'divisi' => $r['divisi'],
-    ], db()->query("SELECT id, name, tipe, jabatan, divisi FROM users WHERE role = 'karyawan' AND tipe <> 'guru' AND aktif = 1 ORDER BY name")->fetchAll());
+    ], db()->query("SELECT id, name, CASE WHEN role = 'admin' THEN 'admin' ELSE tipe END AS tipe, jabatan, divisi FROM users
+                    WHERE " . ($denganAdmin ? SQL_BISA_CREW : "role = 'karyawan' AND tipe <> 'guru'") . " AND aktif = 1
+                    ORDER BY CASE WHEN role = 'admin' THEN 0 ELSE 1 END, name")->fetchAll());
 }
-
 
 /** Tautan peta: shareloc bila berupa URL, selain itu pencarian Google Maps dari nama lokasi */
 function maps_url(?string $shareloc, ?string $location): ?string

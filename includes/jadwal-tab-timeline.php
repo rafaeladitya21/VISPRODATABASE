@@ -18,7 +18,7 @@
       <button type="button" class="seg__btn" data-days="31">31 hari</button>
     </div>
     <select class="input tg-select" id="ct-tipe" aria-label="Filter tipe">
-      <option value="">Semua crew</option><option value="inhouse">In-house</option><option value="freelance">Freelance</option><option value="intern">Intern</option>
+      <option value="">Semua crew</option><option value="admin">Admin</option><option value="inhouse">In-house</option><option value="freelance">Freelance</option><option value="intern">Intern</option>
     </select>
     <label class="check"><input type="checkbox" id="ct-busy"><span>Hanya yang ada jadwal</span></label>
   </div>

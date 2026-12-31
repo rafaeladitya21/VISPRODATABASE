@@ -1,7 +1,7 @@
 <?php
 /**
  * API Timeline crew — ADMIN
- *   GET ?from=YYYY-MM-DD&days=7|14|31  → baris = akun crew aktif (in-house, freelance, intern), kolom = tanggal
+ *   GET ?from=YYYY-MM-DD&days=7|14|31  → baris = akun crew aktif (admin, in-house, freelance, intern), kolom = tanggal
  *     events : job dari transaksi (transaction_crew.user_id, status selain Batal) per crew per tanggal
  *     tugas  : deadline tugas pasca-event (tugas.pic_id) di rentang itu
  *     tanpa_akun : jumlah baris crew yang diketik tanpa akun (tidak bisa ditaruh di baris mana pun)
@@ -20,9 +20,9 @@ try {
     $crew = array_map(function ($r) {
         return ['id' => (int)$r['id'], 'name' => $r['name'], 'tipe' => $r['tipe'], 'peran' => $r['role_kerja'] ?: ($r['jabatan'] ?: $r['divisi']),
                 'foto' => $r['foto']];
-    }, db()->query("SELECT id, name, tipe, jabatan, divisi, role_kerja, foto FROM users
-                    WHERE role = 'karyawan' AND tipe <> 'guru' AND aktif = 1
-                    ORDER BY CASE tipe WHEN 'inhouse' THEN 0 WHEN 'freelance' THEN 1 ELSE 2 END, name")->fetchAll());
+    }, db()->query("SELECT id, name, CASE WHEN role = 'admin' THEN 'admin' ELSE tipe END AS tipe, jabatan, divisi, role_kerja, foto FROM users
+                    WHERE " . SQL_BISA_CREW . " AND aktif = 1
+                    ORDER BY CASE WHEN role = 'admin' THEN 0 WHEN tipe = 'inhouse' THEN 1 WHEN tipe = 'freelance' THEN 2 ELSE 3 END, name")->fetchAll());
 
     $st = db()->prepare("SELECT DISTINCT ON (tc.user_id, t.id) tc.user_id, t.id, t.invoice_no, t.event_name, t.event_date, t.status,
             t.standby_time, t.load_in_time, t.load_out_time, t.location, tc.role, c.name AS client
