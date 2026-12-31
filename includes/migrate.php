@@ -1539,6 +1539,17 @@ const MH_MIGRATIONS = [
         ALTER TABLE admin_aktif_arsip ENABLE ROW LEVEL SECURITY;
         DELETE FROM admin_aktif;
         SQL,
+
+    // 69 — Dua anak magang batch 1 yang sudah selesai jadi freelance (permintaan pemilik) + tarif sesuai role-nya.
+    //      Periode, batch, absen & jurnal magangnya sengaja dibiarkan tersimpan. Status aktif tidak diubah.
+    69 => <<<'SQL'
+        UPDATE users SET tipe = 'freelance', gaji_pokok = 0
+         WHERE tipe = 'intern' AND ((id = 7 AND name = 'Muhammad Wirarozzan F') OR (id = 9 AND name = 'Muhammad Akbar Ghozali'));
+        INSERT INTO tarif_khusus (user_id, tarif_output_id, fee, tampil)
+        SELECT u.id, t.id, NULL, 1 FROM users u JOIN tarif_output t ON t.tipe = 'freelance' AND t.nama = 'VIDEOGRAPHER'
+         WHERE u.tipe = 'freelance' AND ((u.id = 7 AND u.name = 'Muhammad Wirarozzan F') OR (u.id = 9 AND u.name = 'Muhammad Akbar Ghozali'))
+           AND NOT EXISTS (SELECT 1 FROM tarif_khusus k WHERE k.user_id = u.id AND k.tarif_output_id = t.id);
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */
