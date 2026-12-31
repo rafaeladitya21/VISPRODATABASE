@@ -169,15 +169,35 @@
       .finally(function () { psSave.disabled = false; psSave.classList.remove('is-loading'); });
   });
 
+  // Navbar pesan: satu isian tampil satu waktu; Simpan tetap menyimpan semuanya
+  $('#ps-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-p]');
+    if (!b) return;
+    $$('[data-p]', this).forEach(function (x) { x.classList.toggle('is-active', x === b); x.setAttribute('aria-selected', x === b); });
+    $$('.field[data-p]', ps).forEach(function (x) { x.hidden = x.dataset.p !== b.dataset.p; });
+  });
+
   /* ---------- Layanan & Tugas Standar (Jadwal › Tugas) ----------
      State = [{key, label, tugas: [{judul, hari}]}]; 'umum' selalu pertama & tidak bisa dihapus. */
-  var ly = [], lyList = $('#ly-list'), lyErr = $('#ly-error'), lySaved = $('#ly-saved'), lySave = $('#ly-save');
+  var ly = [], lyOn = 0, lyTabs = $('#ly-tabs'), lyList = $('#ly-list'), lyErr = $('#ly-error'), lySaved = $('#ly-saved'), lySave = $('#ly-save');
   var lyEsc = MH.esc;
   var I_TRASH = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   var I_PLUS = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
+  function lyRenderTabs() {
+    lyTabs.innerHTML = ly.map(function (g, gi) {
+      return '<button type="button" class="seg__btn' + (gi === lyOn ? ' is-active' : '') + '" role="tab" aria-selected="' + (gi === lyOn) + '" data-ly="' + gi + '">' + lyEsc(g.label.trim() || 'Tanpa nama') + '</button>';
+    }).join('');
+  }
+  lyTabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ly]');
+    if (b) { lyOn = Number(b.dataset.ly); lyRender(); }
+  });
   function lyRender(focusSel) {
+    lyOn = Math.max(0, Math.min(lyOn, ly.length - 1));
+    lyRenderTabs();
     lyList.innerHTML = ly.map(function (g, gi) {
+      if (gi !== lyOn) return '';
       var umum = g.key === 'umum';
       return '<div class="ly-group' + (umum ? ' ly-group--umum' : '') + '" data-g="' + gi + '">' +
         '<div class="ly-group__head">' +
@@ -200,7 +220,7 @@
   lyList.addEventListener('input', function (e) {
     var g = e.target.closest('[data-g]'); if (!g) return;
     var grp = ly[Number(g.dataset.g)], t = e.target.closest('[data-t]'), f = e.target.dataset.f;
-    if (f === 'label') grp.label = e.target.value;
+    if (f === 'label') { grp.label = e.target.value; lyRenderTabs(); }
     else if (t && f === 'judul') grp.tugas[Number(t.dataset.t)].judul = e.target.value;
     else if (t && f === 'hari') grp.tugas[Number(t.dataset.t)].hari = Math.max(0, Math.min(90, parseInt(e.target.value, 10) || 0));
     lyDirty();
@@ -225,6 +245,7 @@
   });
   $('#ly-add').addEventListener('click', function () {
     ly.push({ key: 'l' + Date.now().toString(36), label: 'Layanan baru', tugas: [{ judul: '', hari: 1 }] });
+    lyOn = ly.length - 1;
     lyRender('[data-g="' + (ly.length - 1) + '"] [data-f="label"]');
     var inp = $('[data-g="' + (ly.length - 1) + '"] [data-f="label"]', lyList); if (inp) inp.select();
     lyDirty();
@@ -299,7 +320,7 @@
   });
 })();
 
-/* Tab halaman Pengaturan: Umum · Harga Alat (?tab=harga-alat). Tab awal dipilih server; di sini hanya
+/* Menu halaman Pengaturan (PENGATURAN_MENU di pengaturan.php). Bagian awal dipilih server; di sini hanya
    perpindahan tab + URL ikut berubah (replaceState) supaya refresh tetap di tab yang sama. */
 (function () {
   'use strict';
@@ -314,6 +335,7 @@
       b.tabIndex = on ? 0 : -1;
       document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
       if (on && focus) b.focus();
+      if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2;   // HP: menu bisa digeser
     });
     var url = new URL(location.href);
     if (name === btns[0].dataset.tab) url.searchParams.delete('tab'); else url.searchParams.set('tab', name);
@@ -325,11 +347,13 @@
     var b = e.target.closest('[role="tab"]');
     if (b) select(b.dataset.tab, false);
   });
-  // Panah kiri/kanan, Home/End antar tab
+  if (location.hash === '#lokasi') select('lokasi', false);   // dari banner Dashboard
+  else select(bar.querySelector('[aria-selected="true"]').dataset.tab, false);
+  // Panah, Home/End antar bagian
   bar.addEventListener('keydown', function (e) {
     var i = btns.indexOf(document.activeElement);
     if (i < 0) return;
-    var n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 }[e.key];
+    var n = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: btns.length - 1 }[e.key];
     if (n === undefined) return;
     e.preventDefault();
     select(btns[(n + btns.length) % btns.length].dataset.tab, true);

@@ -203,6 +203,4 @@
       .finally(function () { busy(btn, false); });
   });
 
-  // Dari banner dashboard (#lokasi): gulir ke bagian ini
-  if (location.hash === '#lokasi') setTimeout(function () { $('#lokasi').scrollIntoView({ behavior: 'smooth' }); }, 300);
 })();

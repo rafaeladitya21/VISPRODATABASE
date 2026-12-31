@@ -10,8 +10,8 @@
   if (!panel) return;
 
   var OV = 0;   // id tab Omah Visual (bukan rekanan; datanya dari tab Harga Alat)
-  var state = { rekanan: [], alat: [], kategori: [], omah: [], omahKat: [], aktif: OV, cat: 'Semua', q: '', loaded: false };
-  var chips = $('#rr-chips'), tabs = $('#rr-tabs'), body = $('#rr-body'), card = $('#rr-card'), empty = $('#rr-empty'), errBox = $('#rr-error');
+  var state = { rekanan: [], alat: [], kategori: [], omah: [], omahKat: [], aktif: OV, cat: '', q: '', loaded: false };
+  var chips = $('#rr-chips'), tabs = $('#rr-tabs'), body = $('#rr-body'), card = $('#rr-card'), errBox = $('#rr-error');
   var search = $('#rr-search');
 
   function harga(n) { return n === null ? '<span class="muted">—</span>' : MH.rupiah(n); }
@@ -47,13 +47,12 @@
     var ov = state.aktif === OV, r = ov ? null : rekanan(state.aktif);
     // Kolom 8 / 12 jam disembunyikan bila tidak ada satu pun alat rekanan ini yang punya harganya
     var ada = punya(tabItems());
-    empty.hidden = true;
     card.hidden = !state.loaded;
     $('#rr-title').textContent = ov ? 'Omah Visual' : r.nama;
-    $('#rr-sub').textContent = ov ? state.omah.length + ' alat · harga sewa milik sendiri per 24 jam (data tab Harga Alat) · Diskon 30% = bayar 70% · Diskon 50% = bayar setengah'
-      : r.jumlah + ' alat · harga sewa per ' + ['8', '12', '24'].filter(function (j) { return j === '24' || ada['h' + j]; }).join(' / ') + ' jam' + (r.diskon ? ' · Diskon ' + r.diskon + '% = bayar ' + (100 - r.diskon) + '% dari harga 24 jam' : '');
+    $('#rr-sub').textContent = ov ? state.omah.length + ' alat milik sendiri. Harganya sama dengan Harga Alat.'
+      : r.jumlah + ' alat' + (r.diskon ? ' · diskon ' + r.diskon + '%' : '');
     // Omah Visual: harga normal 24 jam + diskon 30% (bayar 70%) & 50% (bayar setengah), sama seperti tab Harga Alat
-    $('#rr-th1').textContent = ov ? 'Harga Normal / 24 jam' : '8 Jam';
+    $('#rr-th1').textContent = ov ? 'Harga 24 jam' : '8 Jam';
     $('#rr-th2').textContent = ov ? 'Diskon 30%' : '12 Jam';
     $('#rr-th3').textContent = ov ? 'Diskon 50%' : '24 Jam';
     $('#rr-th1').hidden = !ov && !ada.h8;
@@ -66,7 +65,6 @@
     renderTable();
   }
 
-  /** Filter kategori tab aktif (seperti Harga Alat): Semua + kategori yang punya alat, dengan jumlahnya */
   /** Harga 8 / 12 jam mana yang dipakai di daftar alat ini */
   function punya(items) {
     return {
@@ -75,35 +73,37 @@
     };
   }
 
+  /** Navbar kategori tab aktif, sama seperti Harga Alat. Saat mencari: semua kategori ikut dicari */
   function renderChips() {
-    var items = tabItems(), counts = { 'Semua': items.length };
+    var items = tabItems(), counts = {};
     items.forEach(function (a) { counts[a.kategori] = (counts[a.kategori] || 0) + 1; });
-    if (!counts[state.cat]) state.cat = 'Semua';
-    var urut = (state.aktif === OV ? state.omahKat : state.kategori).slice();
-    Object.keys(counts).forEach(function (k) { if (k !== 'Semua' && urut.indexOf(k) < 0) urut.push(k); });
-    chips.innerHTML = ['Semua'].concat(urut.filter(function (k) { return counts[k]; })).map(function (k) {
-      var on = k === state.cat;
-      return '<button type="button" class="seg__btn' + (on ? ' is-active' : '') + '" data-cat="' + esc(k) + '" aria-pressed="' + on + '">' +
-        esc(k) + ' <small>' + counts[k] + '</small></button>';
+    var urut = (state.aktif === OV ? state.omahKat : state.kategori).filter(function (k) { return counts[k]; });
+    Object.keys(counts).forEach(function (k) { if (urut.indexOf(k) < 0) urut.push(k); });
+    if (!counts[state.cat]) state.cat = urut[0] || '';
+    chips.hidden = !urut.length;
+    chips.innerHTML = urut.map(function (k) {
+      var on = !state.q && k === state.cat;
+      return '<button type="button" class="kat__btn" data-cat="' + esc(k) + '" aria-pressed="' + on + '">' + esc(k) + '<small class="num">' + counts[k] + '</small></button>';
     }).join('');
   }
 
   function renderTable() {
     var q = state.q.toLowerCase();
     var ov = state.aktif === OV, rk = ov ? null : rekanan(state.aktif), dk = rk && rk.diskon, ada = punya(tabItems());
-    var cols = 3 + (ov || ada.h8 ? 1 : 0) + (ov || ada.h12 ? 1 : 0) + (dk ? 1 : 0);
+    $('#rr-th-kat').hidden = !q;
+    var cols = 2 + (q ? 1 : 0) + (ov || ada.h8 ? 1 : 0) + (ov || ada.h12 ? 1 : 0) + (dk ? 1 : 0);
     var rows = tabItems().filter(function (a) {
-      return (state.cat === 'Semua' || a.kategori === state.cat) && (!q || (a.nama + ' ' + a.kategori + ' ' + (a.catatan || '')).toLowerCase().indexOf(q) !== -1);
+      return q ? (a.nama + ' ' + a.kategori + ' ' + (a.catatan || '')).toLowerCase().indexOf(q) !== -1 : a.kategori === state.cat;
     });
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="' + cols + '" class="empty">' + (q || state.cat !== 'Semua' ? 'Tidak ada alat yang cocok.' : ov ? 'Belum ada alat di Harga Alat.' : 'Belum ada alat — klik <strong>Tambah Alat</strong>.') + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="' + cols + '" class="empty">' + (q ? 'Tidak ada alat yang cocok.' : ov ? 'Belum ada alat di Harga Alat.' : 'Belum ada alat — klik <strong>Tambah Alat</strong>.') + '</td></tr>';
       return;
     }
     body.innerHTML = rows.map(function (a) {
       var sub = ov ? a.unit + ' unit' : a.catatan;
       return (ov ? '<tr>' : '<tr class="is-link" tabindex="0" data-id="' + a.id + '" aria-label="Ubah ' + esc(a.nama) + '">') +
         '<td><strong class="strong">' + esc(a.nama) + '</strong>' + (sub ? '<small class="eq-unit">' + esc(sub) + '</small>' : '') + '</td>' +
-        '<td><span class="badge">' + esc(a.kategori) + '</span></td>' +
+        (q ? '<td>' + esc(a.kategori) + '</td>' : '') +
         (ov ? '<td class="r">' + harga(a.harga_24) + '</td>' +
               '<td class="r">' + diskon(a.harga_24, 0.7) + '</td>' +
               '<td class="r">' + diskon(a.harga_24, 0.5) + '</td>'
@@ -119,19 +119,21 @@
     var b = e.target.closest('.seg__btn');
     if (!b) return;
     state.aktif = Number(b.dataset.id);
-    state.cat = 'Semua';
+    state.cat = '';
+    state.q = search.value = '';
     render();
   });
   chips.addEventListener('click', function (e) {
-    var b = e.target.closest('.seg__btn');
+    var b = e.target.closest('[data-cat]');
     if (!b) return;
     state.cat = b.dataset.cat;
+    state.q = search.value = '';
     renderChips();
     renderTable();
   });
   // Omah Visual hanya dibaca di sini — ubah harganya di tab Harga Alat
   $('#rr-to-eq').addEventListener('click', function () { document.getElementById('tabbtn-harga-alat').click(); });
-  search.addEventListener('input', function () { state.q = search.value.trim(); renderTable(); });
+  search.addEventListener('input', function () { state.q = search.value.trim(); renderChips(); renderTable(); });
 
   function showErr(box, msg) { box.innerHTML = MH.errorHtml(msg); box.hidden = false; }
   function busy(btn, on) { btn.disabled = on; btn.classList.toggle('is-loading', on); }
@@ -226,7 +228,7 @@
     var btn = $('#rr-save');
     busy(btn, true);
     MH.api('api/rental.php', { method: id ? 'PUT' : 'POST', body: p })
-      .then(function (d) { apply(d, p.rekanan_id); MH.closeModal(modal); MH.toast(id ? 'Alat diubah' : 'Alat ditambahkan'); })
+      .then(function (d) { if (!state.q) state.cat = p.kategori; apply(d, p.rekanan_id); MH.closeModal(modal); MH.toast(id ? 'Alat diubah' : 'Alat ditambahkan'); })
       .catch(function (e2) { showErr(err, e2.message); })
       .finally(function () { busy(btn, false); });
   });

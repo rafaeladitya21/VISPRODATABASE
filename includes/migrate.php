@@ -1532,6 +1532,13 @@ const MH_MIGRATIONS = [
         UPDATE users SET fitur_off = fitur_off || '["mapping"]'::jsonb
          WHERE role = 'admin' AND fitur_off @> '["leads"]'::jsonb AND NOT fitur_off @> '["mapping"]'::jsonb;
         SQL,
+
+    // 68 — Log Aktif Admin mulai lagi dari 0; catatan lama dipindah ke admin_aktif_arsip (tidak ditampilkan). Nomor 67 sengaja dilewati.
+    68 => <<<'SQL'
+        CREATE TABLE admin_aktif_arsip AS TABLE admin_aktif;
+        ALTER TABLE admin_aktif_arsip ENABLE ROW LEVEL SECURITY;
+        DELETE FROM admin_aktif;
+        SQL,
 ];
 
 /** Jalankan migrasi yang belum tercatat. Dipanggil db() setiap koneksi baru (cek cepat: 1–2 query). */

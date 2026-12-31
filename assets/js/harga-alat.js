@@ -5,7 +5,7 @@
   'use strict';
   var $ = MH.$;
 
-  var state = { items: [], categories: [], cat: 'Semua', q: '' };
+  var state = { items: [], categories: [], cat: '', q: '' };
 
   var body = $('#eq-body');
   var chips = $('#eq-chips');
@@ -35,30 +35,30 @@
     updated.textContent = parts.join(' · ');
   }
 
+  /** Navbar kategori. Saat mencari: semua kategori ikut dicari, jadi tidak ada yang aktif */
   function renderChips() {
-    var counts = { 'Semua': state.items.length };
+    var counts = {};
     state.items.forEach(function (it) { counts[it.category] = (counts[it.category] || 0) + 1; });
-    chips.innerHTML = ['Semua'].concat(state.categories).map(function (c) {
-      var on = c === state.cat;
-      return '<button type="button" class="seg__btn' + (on ? ' is-active' : '') + '" data-cat="' + MH.esc(c) + '" aria-pressed="' + on + '">' +
-        MH.esc(c) + ' <small>' + (counts[c] || 0) + '</small></button>';
+    var ada = state.categories.filter(function (c) { return counts[c]; });
+    if (ada.indexOf(state.cat) < 0) state.cat = ada[0] || '';
+    chips.innerHTML = ada.map(function (c) {
+      var on = !state.q && c === state.cat;
+      return '<button type="button" class="kat__btn" data-cat="' + MH.esc(c) + '" aria-pressed="' + on + '">' + MH.esc(c) + '<small class="num">' + counts[c] + '</small></button>';
     }).join('');
   }
 
   function renderTable() {
     var q = state.q.toLowerCase();
-    var rows = state.items.filter(function (it) {
-      return (state.cat === 'Semua' || it.category === state.cat) &&
-             (!q || it.name.toLowerCase().indexOf(q) !== -1);
-    });
+    var rows = state.items.filter(function (it) { return q ? it.name.toLowerCase().indexOf(q) !== -1 : it.category === state.cat; });
+    $('#eq-th-kat').hidden = !q;
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="5" class="empty">Tidak ada alat yang cocok.</td></tr>';
+      body.innerHTML = '<tr><td colspan="5" class="empty">' + (q ? 'Tidak ada alat yang cocok.' : 'Belum ada alat.') + '</td></tr>';
       return;
     }
     body.innerHTML = rows.map(function (it) {
       return '<tr class="is-link" tabindex="0" data-id="' + it.id + '" aria-label="Edit ' + MH.esc(it.name) + '">' +
         '<td><strong class="strong">' + MH.esc(it.name) + '</strong><small class="eq-unit">' + it.unit + ' unit</small></td>' +
-        '<td><span class="badge">' + MH.esc(it.category) + '</span></td>' +
+        (q ? '<td>' + MH.esc(it.category) + '</td>' : '') +
         '<td class="r">' + normal(it.price_normal) + '</td>' +
         '<td class="r">' + disc(it.price_normal, 0.7) + '</td>' +
         '<td class="r">' + disc(it.price_normal, 0.5) + '</td>' +
@@ -80,13 +80,14 @@
 
   /* --- Filter --- */
   chips.addEventListener('click', function (e) {
-    var b = e.target.closest('.seg__btn');
+    var b = e.target.closest('[data-cat]');
     if (!b) return;
     state.cat = b.dataset.cat;
+    state.q = search.value = '';
     renderChips();
     renderTable();
   });
-  search.addEventListener('input', function () { state.q = search.value.trim(); renderTable(); });
+  search.addEventListener('input', function () { state.q = search.value.trim(); renderChips(); renderTable(); });
 
   /* --- Modal tambah / edit --- */
   function openForm(item) {
@@ -94,7 +95,7 @@
     errBox.hidden = true;
     form.elements.id.value = item ? item.id : '';
     form.elements.name.value = item ? item.name : '';
-    form.elements.category.value = item ? item.category : (state.cat !== 'Semua' ? state.cat : state.categories[0]);
+    form.elements.category.value = item ? item.category : (state.cat || state.categories[0]);
     form.elements.unit.value = item ? item.unit : 1;
     MH.setMoney(form.elements.price_normal, item ? item.price_normal : 0);
     $('#eq-modal-title').textContent = item ? 'Edit Alat' : 'Tambah Alat';
@@ -136,6 +137,7 @@
       .then(function (d) {
         var idx = state.items.findIndex(function (it) { return it.id === d.item.id; });
         if (idx >= 0) state.items[idx] = d.item; else state.items.push(d.item);
+        if (!state.q) state.cat = d.item.category;   // tampilkan kategori alat yang baru disimpan
         renderUpdated(d.last_update);
         renderChips();
         renderTable();
